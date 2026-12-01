@@ -1,0 +1,106 @@
+{
+  "version": "1.0",
+  "description": "交易消息工作台 - 筛选规则配置。抓取脚本读此文件做过滤打分，只保留重要消息。",
+  "usage": {
+    "match_logic": "消息文本命中任一市场区块 -> 判定归属市场；强信号单词命中即可入选；弱信号需命中 >= weak_min_hits 个；命中排除词直接丢弃；来源权重低于 source_min_weight 直接丢弃",
+    "then": "入选消息按 scoring 计算得分，映射到 S/A/B 三级，只存 S 和 A（B 可选存档）"
+  },
+
+  "thresholds": {
+    "weak_min_hits": 1,
+    "source_min_weight": 1,
+    "min_score": 3,
+    "keep_levels": ["S", "A"],
+    "refresh_seconds": 60
+  },
+
+  "source_weights": {
+    "中国人民银行": 3, "证监会": 3, "国务院": 3, "美联储": 3, "FOMC": 3,
+    "美国商务部": 3, "BIS": 3, "官方公告": 3, "路透": 3, "Reuters": 3,
+    "财联社": 2, "金十数据": 2, "金十": 2, "华尔街见闻": 2, "第一财经": 2,
+    "CoinDesk": 2, "The Block": 2, "Bloomberg": 3, "WSJ": 3, "CNBC": 2,
+    "公司发布会": 2, "上市公司公告": 2, "财经日历": 2, "ETF资金流数据": 2,
+    "自媒体": 1, "未知来源": 1
+  },
+
+  "exclude_keywords": [
+    "广告", "推广", " sponsored", "招聘", "抽奖", "预测跳水", "独家内幕",
+    "老师带单", "加群", "稳赚", "比特币骗局"
+  ],
+
+  "strong_signals": {
+    "description": "命中任意一个即进入候选，无需其它词配合",
+    "global": ["意外降息", "意外加息", "降准", "出口管制", "实体清单", "制裁", "芯片法案", "BIS", "熔断", "流动性危机", "战争", "OPEC减产", "突然宣布", "紧急"],
+    "en_global": ["rate cut surprise", "rate hike surprise", "export controls", "entity list", "sanction", "CHIPS Act", "circuit breaker", "liquidity crisis", "emergency"],
+    "a_share": ["降息", "LPR下调", "印花税下调", "汇金增持", "国家队入市", "全面注册制"],
+    "semi": ["断供", "光刻机禁令", "EDA禁令", "HBM断供", "出口管制升级"],
+    "crypto": ["现货比特币ETF获批", "ETF净流入创", "减半", "交易所被黑", "稳定币脱锚"]
+  },
+
+  "markets": {
+    "A股": {
+      "keywords": {
+        "policy": ["央行", "证监会", "国务院", "政治局会议", "降准", "降息", "LPR", "MLF", "逆回购", "存款准备金", "IPO", "注册制", "减持", "印花税", "汇金", "增持", "回购", "公募", "险资", "社保"],
+        "macro": ["CPI", "PPI", "PMI", "社融", "M2", "GDP", "工业增加值", "地产销售", "房价", "失业率", "进出口"],
+        "industry": ["国产替代", "半导体设备", "半导体材料", "光伏", "锂电", "医药集采", "新能源车", "储能", "军工", "券商", "地产链"],
+        "funds": ["两融", "融资余额", "成交额", "ETF净流入", "涨停潮", "跌停潮", "险资举牌", "杠杆资金", "北向", "外资"]
+      },
+      "note": "北向资金实时数据2024年8月起已取消，仅季度披露，不作为实时信号"
+    },
+    "半导体": {
+      "keywords": {
+        "company": ["英伟达", "AMD", "台积电", "英特尔", "博通", "美光", "阿斯麦", "Arm", "高通", "苹果", "三星", "SK海力士", "中芯国际", "北方华创"],
+        "company_en": ["NVDA", "AMD", "TSM", "AVGO", "ASML", "MU", "INTC", "QCOM", "Arm", "AAPL", "Micron", "SK Hynix"],
+        "industry": ["AI算力", "GPU", "HBM", "先进封装", "CoWoS", "EDA", "光刻机", "晶圆代工", "资本开支", "capex", "产能", "良率", "业绩指引", "财报"],
+        "industry_en": ["AI chip", "GPU", "HBM", "advanced packaging", "CoWoS", "EDA", "lithography", "foundry", "capex", "earnings", "guidance", "production"],
+        "policy": ["出口管制", "实体清单", "芯片法案", "BIS", "对华限制", "断供"],
+        "policy_en": ["export controls", "entity list", "CHIPS Act", "BIS", "ban", "restriction"]
+      }
+    },
+    "BTC": {
+      "keywords": {
+        "policy": ["现货比特币ETF", "比特币ETF", "SEC", "CFTC", "稳定币", "MiCA", "虚拟资产", "加密法案", "加密监管", "加密政策", "ETF净流入", "ETF净流出", "灰度", "贝莱德", "IBIT"],
+        "policy_en": ["spot Bitcoin ETF", "SEC approval", "ETF inflows", "ETF outflows", "stablecoin", "MiCA", "BlackRock", "IBIT", "Grayscale"],
+        "chain": ["减半", "比特币算力", "矿工抛售", "鲸鱼转账", "交易所净流入", "交易所净流出", "爆仓", "多空双杀", "链上"],
+        "chain_en": ["halving", "hash rate", "miner sell", "whale transfer", "exchange inflow", "exchange outflow", "liquidation", "on-chain"],
+        "macro": ["美元指数", "美债收益率", "流动性", "风险偏好", "纳斯达克联动", "DXY"],
+        "macro_en": ["DXY", "Treasury yield", "liquidity", "risk appetite", "Nasdaq correlation"]
+      }
+    },
+    "全球宏观": {
+      "keywords": {
+        "policy": ["美联储", "FOMC", "议息", "点阵图", "鲍威尔", "加息", "降息", "缩表", "QE", "通胀", "CPI", "PCE", "非农", "失业率"],
+        "policy_en": ["Fed", "FOMC", "Powell", "rate cut", "rate hike", "dot plot", "inflation", "CPI", "PCE", "nonfarm payrolls", "unemployment"],
+        "geo": ["中东", "台海", "战争", "制裁", "OPEC", "原油", "地缘冲突", "关税"],
+        "geo_en": ["Middle East", "war", "sanction", "OPEC", "crude oil", "geopolitical", "tariff"]
+      },
+      "note": "全球宏观消息往往跨市场影响，命中后同时打多个市场标签"
+    }
+  },
+
+  "scoring": {
+    "description": "命中项累加得分，取总分映射到等级",
+    "weights": {
+      "strong_signal": 4,
+      "weak_keyword": 1,
+      "source_weight_3": 2,
+      "source_weight_2": 1,
+      "multi_market": 1,
+      "action_word": 1
+    },
+    "action_words": ["下调", "上调", "宣布", "发布", "获批", "升级", "创", "降", "涨", "断供", "减产", "增持", "减持", "cuts", "raises", "approves", "surges", "plunges"],
+    "level_map": [
+      { "level": "S", "min_score": 7, "label": "重大", "action": "立即反应，可改仓位" },
+      { "level": "A", "min_score": 4, "label": "重要", "action": "当日重点，需评估" },
+      { "level": "B", "min_score": 3, "label": "一般", "action": "了解即可，存档" }
+    ]
+  },
+
+  "direction_rules": {
+    "description": "方向判定（红涨绿跌）。关键词命中即打标签，可多标签",
+    "bullish": ["降息", "降准", "下调.{0,6}LPR", "下调.{0,6}利率", "下调.{0,6}准备金率", "减税", "增持", "获批", "净流入", "利好", "上调.{0,6}目标价", "上调.{0,6}评级", "创新高", "超预期", "扩大", "刺激", "approves", "inflows", "beat", "raises"],
+    "bearish": ["加息", "加息预期", "出口管制", "制裁", "断供", "净流出", "利空", "下调.{0,8}目标价", "下调.{0,8}评级", "下调.{0,8}盈利预测", "暴跌", "减持", "紧缩", "不及预期", "hike", "outflows", "miss", "sanction", "ban"],
+    "note": "方向判定用正则，支持中间插字（如'下调1年期LPR'、'下调英伟达目标价'）。'下调'是歧义词：利率下调归利好，目标价/评级下调归利空。同一条消息对不同市场方向可能不同（出口管制：SOX利空、A股国产替代利好）",
+    "note": "同一条消息可能对不同市场方向不同（如出口管制：SOX利空、A股国产替代利好），需按市场拆开判定"
+  }
+}
