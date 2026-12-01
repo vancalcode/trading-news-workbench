@@ -1,0 +1,210 @@
+{
+  "version": "1.0",
+  "description": "资金流动性评分规则（1-100分）。100=极其宽松，1=流动性危机。四条线：GA全球美元基准、A股、SOX半导体、BTC。",
+  "scale": [
+    {"min": 90, "max": 100, "label": "极其宽松", "tone": "extreme_loose", "meaning": "水漫金山，钱追着资产跑"},
+    {"min": 70, "max": 89, "label": "宽松", "tone": "loose", "meaning": "钱够多、成本低，风险资产起飞"},
+    {"min": 50, "max": 69, "label": "中性", "tone": "neutral", "meaning": "不松不紧，正常节奏"},
+    {"min": 30, "max": 49, "label": "偏紧", "tone": "tight", "meaning": "钱变贵变少，涨不动"},
+    {"min": 10, "max": 29, "label": "紧张", "tone": "very_tight", "meaning": "抽水明显，资产承压"},
+    {"min": 1, "max": 9, "label": "危机", "tone": "crisis", "meaning": "流动性枯竭，踩踏"}
+  ],
+
+  "global_base": {
+    "description": "GA全球美元流动性基准。SOX与BTC都吃这个基准的权重。",
+    "_corpus_key": "GA",
+    "dimensions": [
+      {
+        "id": "fed_policy", "name": "美联储政策", "weight": 30,
+        "source": "消息",
+        "anchor": {"name": "美元指数", "field": "dxy", "points": [[98,80],[102,60],[104,45],[106,30],[110,15]]},
+        "rules": [
+          {"pattern": "降息|降准|停止加息|结束加息|鸽派|宽松", "score": 90},
+          {"pattern": "加息25|加息50|加息.{0,3}基点|鹰派|收紧|缩表", "score": 25},
+          {"pattern": "维持利率不变|按兵不动|暂停加息|静默期", "score": 55},
+          {"pattern": "降息预期升温|押注降息", "score": 75},
+          {"pattern": "加息预期升温|押注加息", "score": 30}
+        ],
+        "default": 50
+      },
+      {
+        "id": "real_rate", "name": "美债实际利率", "weight": 25,
+        "source": "消息推断",
+        "rules": [
+          {"pattern": "实际利率.{0,8}下降|收益率.{0,8}下行|美债收益率.{0,8}跌", "score": 85},
+          {"pattern": "实际利率.{0,8}上升|收益率.{0,8}上行|美债收益率.{0,8}涨|实质收益率上升", "score": 25},
+          {"pattern": "低利率|零利率", "score": 95},
+          {"pattern": "高利率|利率高企", "score": 20}
+        ],
+        "default": 50
+      },
+      {
+        "id": "dxy", "name": "美元指数DXY", "weight": 20,
+        "source": "行情",
+        "type": "dxy",
+        "mapping": {"desc": "DXY越低越宽松。104以上偏紧，100以下偏松", "points": [[95,95],[98,85],[100,75],[102,60],[104,45],[106,30],[110,15]]},
+        "default": 50
+      },
+      {
+        "id": "sofr", "name": "离岸美元融资", "weight": 15,
+        "source": "消息推断",
+        "rules": [
+          {"pattern": "流动性充裕|美元融资宽松|融资成本下降", "score": 85},
+          {"pattern": "美元荒|融资紧张|流动性收紧|信贷收紧", "score": 20},
+          {"pattern": "信用利差.{0,6}收窄", "score": 75},
+          {"pattern": "信用利差.{0,6}走阔", "score": 30}
+        ],
+        "default": 50
+      },
+      {
+        "id": "risk_appetite", "name": "风险偏好", "weight": 10,
+        "source": "行情+消息",
+        "rules": [
+          {"pattern": "risk-on|风险偏好回升|避险情绪降温", "score": 85},
+          {"pattern": "risk-off|避险情绪升温|恐慌|暴跌|踩踏", "score": 20},
+          {"pattern": "VIX.{0,6}下降", "score": 80},
+          {"pattern": "VIX.{0,6}上升", "score": 25}
+        ],
+        "default": 50
+      }
+    ]
+  },
+
+  "a_share": {
+    "description": "A股流动性，走人民币独立逻辑",
+    "_corpus_key": "A股",
+    "dimensions": [
+      {
+        "id": "pboc_policy", "name": "央行政策", "weight": 30,
+        "source": "消息",
+        "anchor": {"name": "USD/CNH", "field": "usdcnh", "points": [[6.5,80],[6.65,60],[6.8,40],[7.0,25],[7.3,10]]},
+        "rules": [
+          {"pattern": "降准|降息|下调.{0,6}LPR|下调.{0,6}利率|逆回购净投放|MLF净投放", "score": 90},
+          {"pattern": "加息|上调.{0,6}LPR|收紧|回笼|净回笼", "score": 20},
+          {"pattern": "MLF.{0,6}续作|等量续作|按兵不动", "score": 55},
+          {"pattern": "稳增长|宽松信号|流动性合理充裕", "score": 75}
+        ],
+        "default": 50
+      },
+      {
+        "id": "credit", "name": "社融/M2", "weight": 20,
+        "source": "消息",
+        "rules": [
+          {"pattern": "社融.{0,10}超预期|社融.{0,10}增长|M2.{0,10}回升|宽信用", "score": 85},
+          {"pattern": "社融.{0,10}不及预期|社融.{0,10}下滑|M2.{0,10}回落|紧信用", "score": 25}
+        ],
+        "default": 50
+      },
+      {
+        "id": "turnover", "name": "两市成交额", "weight": 20,
+        "source": "消息",
+        "rules": [
+          {"pattern": "成交额.{0,10}万亿|放量|成交额.{0,6}创新高", "score": 85},
+          {"pattern": "缩量|成交额.{0,10}萎缩|地量", "score": 25}
+        ],
+        "default": 50
+      },
+      {
+        "id": "leverage", "name": "两融/ETF资金", "weight": 20,
+        "source": "消息",
+        "rules": [
+          {"pattern": "两融.{0,10}新高|融资余额.{0,10}增长|杠杆资金.{0,10}流入|ETF净流入|增持", "score": 85},
+          {"pattern": "两融.{0,10}下降|融资余额.{0,10}减少|杠杆资金.{0,10}流出|ETF净流出|减持", "score": 25}
+        ],
+        "default": 50
+      },
+      {
+        "id": "risk_appetite", "name": "风险偏好", "weight": 10,
+        "source": "消息",
+        "rules": [
+          {"pattern": "涨停潮|普涨|做多情绪|新基金发行火爆", "score": 85},
+          {"pattern": "跌停潮|普跌|恐慌|大跌|暴跌", "score": 20}
+        ],
+        "default": 50
+      }
+    ]
+  },
+
+  "sox": {
+    "description": "SOX半导体 = 全球基准×50% + 产业资金×50%",
+    "global_weight": 0.5,
+    "industry_weight": 0.5,
+    "industry_dimensions": [
+      {
+        "id": "capex", "name": "AI资本开支", "weight": 20,
+        "source": "消息",
+        "rules": [
+          {"pattern": "资本开支.{0,10}上调|capex.{0,10}raise|扩产|增加投资|AI.{0,6}投资.{0,6}增长", "score": 85},
+          {"pattern": "资本开支.{0,10}下调|削减投资|缩减开支", "score": 25}
+        ],
+        "default": 50
+      },
+      {
+        "id": "fund_flow", "name": "半导体资金流", "weight": 20,
+        "source": "消息+行情",
+        "rules": [
+          {"pattern": "费城半导体.{0,10}涨|存储芯片股.{0,10}走强|半导体ETF.{0,10}流入", "score": 85},
+          {"pattern": "费城半导体.{0,10}跌|半导体.{0,10}抛售|芯片股.{0,10}下跌", "score": 25}
+        ],
+        "default": 50
+      },
+      {
+        "id": "orders", "name": "HBM/封装景气", "weight": 10,
+        "source": "消息",
+        "rules": [
+          {"pattern": "HBM.{0,10}订单|先进封装.{0,10}扩产|产能.{0,10}满载|供不应求", "score": 85},
+          {"pattern": "需求疲软|订单.{0,10}下滑|产能过剩", "score": 25}
+        ],
+        "default": 50
+      }
+    ]
+  },
+
+  "btc": {
+    "description": "BTC = 全球基准×40% + 加密专属×60%",
+    "global_weight": 0.4,
+    "crypto_weight": 0.6,
+    "crypto_dimensions": [
+      {
+        "id": "etf_flow", "name": "现货ETF资金流", "weight": 25,
+        "source": "消息",
+        "rules": [
+          {"pattern": "ETF.{0,10}净流入|净流入.{0,6}创|机构增持|IBIT.{0,10}流入|ETF.{0,10}inflows|inflow.{0,10}record", "score": 90},
+          {"pattern": "ETF.{0,10}净流出|连续.{0,4}日.{0,4}流出|资金外流|创纪录.{0,6}流出|ETF.{0,10}outflows|outflow.{0,10}record|net.{0,6}outflow", "score": 15},
+          {"pattern": "ETF.{0,10}获批|新ETF.{0,6}上市|ETF.{0,10}approved|ETF.{0,10}launch", "score": 85}
+        ],
+        "default": 50
+      },
+      {
+        "id": "stablecoin", "name": "稳定币供应量", "weight": 20,
+        "source": "消息",
+        "rules": [
+          {"pattern": "稳定币.{0,10}增长|USDT.{0,10}增发|USDC.{0,10}增发|稳定币市值.{0,6}上升|stablecoin.{0,10}(supply|mint|growth)|USDT.{0,10}mint", "score": 85},
+          {"pattern": "稳定币.{0,10}减少|USDT.{0,10}赎回|稳定币.{0,6}萎缩|stablecoin.{0,10}(redeem|shrink)|depeg", "score": 25}
+        ],
+        "default": 50
+      },
+      {
+        "id": "onchain", "name": "链上资金", "weight": 15,
+        "source": "消息",
+        "rules": [
+          {"pattern": "交易所净流出|鲸鱼.{0,6}增持|长期持有者.{0,6}增持|矿工抛售减少|exchange.{0,10}outflow|whale.{0,10}accumulat|HODL", "score": 80},
+          {"pattern": "爆仓|矿工抛售|交易所净流入|巨鲸.{0,6}转账|强制抛售|liquidat|exchange.{0,10}inflow|miner.{0,10}sell|forced.{0,6}sell", "score": 20}
+        ],
+        "default": 50
+      }
+    ]
+  },
+
+  "data_sources": {
+    "新浪行情": {
+      "url": "https://hq.sinajs.cn/list=DINIW,fx_susdcnh,hf_CL,hf_GC,hf_ES,hf_NQ",
+      "codes": {
+        "DINIW": "美元指数", "fx_susdcnh": "离岸人民币",
+        "hf_CL": "纽约原油", "hf_GC": "纽约黄金",
+        "hf_ES": "标普500期货", "hf_NQ": "纳指期货"
+      }
+    },
+    "说明": "美债实际利率、VIX、SOFR等无公开行情接口，从消息文本推断；BTC稳定币供应量从消息推断（CoinGecko在沙箱不通）"
+  }
+}

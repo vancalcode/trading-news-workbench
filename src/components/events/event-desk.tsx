@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, ExternalLink, RefreshCw, Search, X } from "lucide-react";
 import { useMemo, useState } from "react";
+import { LiquidityPanel } from "@/components/liquidity/liquidity-panel";
 import { getEvents } from "@/lib/events/events.functions";
 import type { Dir, EventBoard, SideItem, Stance, TradeEvent } from "@/lib/events/engine";
 
@@ -86,8 +87,8 @@ export function EventDesk({ initial }: { initial: EventBoard }) {
       <header className="flex flex-col gap-3">
         <div className="flex items-start justify-between gap-3">
           <div className="flex flex-col gap-1">
-            <p className="text-xs tracking-widest text-brass">事件台</p>
-            <h1 className="text-2xl font-medium">先把快讯收成事件</h1>
+            <p className="text-xs tracking-widest text-brass">交易工作台</p>
+            <h1 className="text-2xl font-medium">流动性 · 事件</h1>
           </div>
           <button
             type="button"
@@ -100,7 +101,7 @@ export function EventDesk({ initial }: { initial: EventBoard }) {
           </button>
         </div>
         <p className="text-sm leading-relaxed text-muted">
-          只留能碰到 A股、半导体、BTC 的事。同一件事的多条快讯收成一张卡。点卡片看时间线，点未升格看被挡下的原文。
+          上方看四条线的资金松紧，下方把快讯收成可判断的事件。点卡片看维度或时间线。
         </p>
         <p className="text-xs text-faint">
           {clock(board.updatedAt)} 更新
@@ -110,6 +111,8 @@ export function EventDesk({ initial }: { initial: EventBoard }) {
           每 20 秒对一次源
         </p>
       </header>
+
+      <LiquidityPanel />
 
       <section className="grid grid-cols-3 gap-2">
         <Stat label="扫到" value={String(board.scanned)} hint="条快讯" />

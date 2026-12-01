@@ -8,8 +8,8 @@ export const Route = createRootRoute({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "事件台" },
-      { name: "description", content: "把 A股、半导体、BTC 的快讯收成事件。" },
+      { title: "交易工作台" },
+      { name: "description", content: "A股、半导体、BTC 的资金流动性评分与事件台。" },
       { name: "theme-color", content: "#14120e" },
     ],
     links: [

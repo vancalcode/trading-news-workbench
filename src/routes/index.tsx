@@ -17,9 +17,9 @@ function Home() {
 function Pending() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-3xl flex-col gap-3 px-4 py-8">
-      <p className="text-xs tracking-widest text-brass">事件台</p>
-      <h1 className="text-2xl font-medium">先把快讯收成事件</h1>
-      <p className="text-sm text-muted">正在对华尔街见闻和新浪快讯，第一次会稍慢。</p>
+      <p className="text-xs tracking-widest text-brass">交易工作台</p>
+      <h1 className="text-2xl font-medium">流动性 · 事件</h1>
+      <p className="text-sm text-muted">正在对源，第一次会稍慢。</p>
     </main>
   );
 }
