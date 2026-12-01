@@ -1,0 +1,450 @@
+{
+  "updated_at": "2026-12-01 20:20:51",
+  "source": "华尔街见闻+新浪7x24+CryptoNews",
+  "scanned": 75,
+  "kept": 8,
+  "dropped": 67,
+  "dedup_removed": 0,
+  "messages": [
+    {
+      "id": "crypto-16-3652",
+      "title": "Is Bitcoin responsible for the ransomware industry?",
+      "desc": "Comments",
+      "source": "Stacker News",
+      "time": "01:59",
+      "url": "https://stacker.news/items/1623383",
+      "tickers": [
+        "BTC"
+      ],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "bitcoin",
+      "level": "A",
+      "score": 5,
+      "markets": [
+        "全球宏观",
+        "BTC"
+      ],
+      "type": "geo_en",
+      "dirs": [
+        {
+          "m": "全球宏观",
+          "d": "flat"
+        },
+        {
+          "m": "BTC",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "全球宏观",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-13-62752",
+      "title": "Binance Wallet Plans $1M in Rewards for Tokenized Asset Vaults",
+      "desc": "Binance Wallet plans to offer $1 million worth of rewards to eligible users who subscribe to selected vaults in its new hub for tokenized real-world",
+      "source": "Bitcoin.com News",
+      "time": "03:30",
+      "url": "https://news.bitcoin.com/exchanges/binance-wallet-plans-1m-in-rewards-for-tokenized-asset-vaults/",
+      "tickers": [],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "bitcoin",
+      "level": "A",
+      "score": 5,
+      "markets": [
+        "全球宏观",
+        "BTC"
+      ],
+      "type": "geo_en",
+      "dirs": [
+        {
+          "m": "全球宏观",
+          "d": "flat"
+        },
+        {
+          "m": "BTC",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "全球宏观",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-5-76034",
+      "title": "‘Sathoshi’s Coins Will Be Stolen’: Hoskinson’s Quantum Scare Backfires",
+      "desc": "Charles Hoskinson hashed Anthropic's paper title and AI guessed it. Hoskinson warned Satoshi's coins could be stolen as BTC hit $57,873.",
+      "source": "Bitcoin.com News",
+      "time": "09:30",
+      "url": "https://news.bitcoin.com/featured/hoskinson-hash-anthropic-paper-title-leak-satoshi-coins/",
+      "tickers": [],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "bitcoin",
+      "level": "A",
+      "score": 5,
+      "markets": [
+        "全球宏观",
+        "BTC"
+      ],
+      "type": "geo_en",
+      "dirs": [
+        {
+          "m": "全球宏观",
+          "d": "flat"
+        },
+        {
+          "m": "BTC",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "全球宏观",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-0-83465",
+      "title": "Tether Bets on Multisig Bitcoin Loans via Banks as It Invests in Debifi",
+      "desc": "Tether backs Debifi as it expands multisig bitcoin-backed loans to banks and fintechs, offering an alternative to traditional lending.",
+      "source": "Bitcoin.com News",
+      "time": "12:00",
+      "url": "https://news.bitcoin.com/finance/tether-bets-on-multisig-bitcoin-loans-via-banks-as-it-invests-in-debifi/",
+      "tickers": [
+        "BTC"
+      ],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "bitcoin",
+      "level": "A",
+      "score": 6,
+      "markets": [
+        "BTC",
+        "半导体"
+      ],
+      "type": "company_en",
+      "dirs": [
+        {
+          "m": "BTC",
+          "d": "down"
+        },
+        {
+          "m": "半导体",
+          "d": "down"
+        }
+      ],
+      "badges": [
+        "BTC",
+        "半导体"
+      ]
+    },
+    {
+      "id": "wscn-3208635",
+      "title": "美股股指期货持续拉升，纳指期货涨幅扩大至1%，标普500指数期货涨近0.7%，英伟达盘前涨超4%，报",
+      "desc": "美股股指期货持续拉升，纳指期货涨幅扩大至1%，标普500指数期货涨近0.7%，英伟达盘前涨超4%，报道称特朗普考虑让美国政府入股英伟达，英伟达连发15篇公告，加码AI推理、太空算力与美国本土制造。",
+      "source": "华尔街见闻",
+      "time": "19:19",
+      "url": "https://wallstreetcn.com/live/3208635",
+      "tickers": [],
+      "heat": 0.0,
+      "wscn_score": 2.0,
+      "type_hint": null,
+      "market_hint": null,
+      "level": "A",
+      "score": 4,
+      "markets": [
+        "半导体"
+      ],
+      "type": "company",
+      "dirs": [
+        {
+          "m": "半导体",
+          "d": "up"
+        }
+      ],
+      "badges": [
+        "半导体"
+      ]
+    },
+    {
+      "id": "wscn-3208644",
+      "title": "英伟达美股盘前涨5%。",
+      "desc": "英伟达美股盘前涨5%。",
+      "source": "华尔街见闻",
+      "time": "19:38",
+      "url": "https://wallstreetcn.com/live/3208644",
+      "tickers": [],
+      "heat": 0.0,
+      "wscn_score": 2.0,
+      "type_hint": null,
+      "market_hint": null,
+      "level": "A",
+      "score": 4,
+      "markets": [
+        "半导体"
+      ],
+      "type": "company",
+      "dirs": [
+        {
+          "m": "半导体",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "半导体"
+      ]
+    },
+    {
+      "id": "sina-5250999",
+      "title": "德国商业银行：一项能让伊朗战争持久结束的协议将给油价带来更强的下行压力。",
+      "desc": "德国商业银行：一项能让伊朗战争持久结束的协议将给油价带来更强的下行压力。",
+      "source": "新浪7x24",
+      "time": "20:17",
+      "url": "https://finance.sina.cn/7x24/2026-12-01/detail-inkarsvy2991380.d.html",
+      "tickers": [],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": null,
+      "level": "A",
+      "score": 5,
+      "markets": [
+        "全球宏观"
+      ],
+      "type": "geo",
+      "dirs": [
+        {
+          "m": "全球宏观",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "全球宏观"
+      ]
+    },
+    {
+      "id": "sina-5251003",
+      "title": "德国商业银行：乌克兰战争结束将对油价构成下行压力，因为这可能导致俄罗斯石油供应增加。",
+      "desc": "德国商业银行：乌克兰战争结束将对油价构成下行压力，因为这可能导致俄罗斯石油供应增加。",
+      "source": "新浪7x24",
+      "time": "20:18",
+      "url": "https://finance.sina.cn/7x24/2026-12-01/detail-inkarswc2979120.d.html",
+      "tickers": [],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": null,
+      "level": "A",
+      "score": 5,
+      "markets": [
+        "全球宏观"
+      ],
+      "type": "geo",
+      "dirs": [
+        {
+          "m": "全球宏观",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "全球宏观"
+      ]
+    }
+  ],
+  "liquidity": {
+    "calculated_at": "2026-12-01 20:20:52",
+    "quotes": {
+      "dxy": 104.2043,
+      "usdcnh": 6.6661,
+      "oil": 83.756,
+      "gold": 3693.518,
+      "sp500_fut": 7400.72,
+      "sp500_chg": 0.61,
+      "nasdaq_fut": 27367.24,
+      "nasdaq_chg": 1.06
+    },
+    "lines": {
+      "GA": {
+        "score": 48,
+        "label": "偏紧",
+        "tone": "tight",
+        "meaning": "钱变贵变少，涨不动",
+        "details": [
+          {
+            "name": "美联储政策",
+            "raw": 43,
+            "weight": 30,
+            "weighted": 1290,
+            "evidence": "锚:美元指数=104.2043"
+          },
+          {
+            "name": "美债实际利率",
+            "raw": 49,
+            "weight": 25,
+            "weighted": 1225,
+            "evidence": "宏观锚DXY=104.2"
+          },
+          {
+            "name": "美元指数DXY",
+            "raw": 43,
+            "weight": 20,
+            "weighted": 860,
+            "evidence": "DXY=104.20"
+          },
+          {
+            "name": "离岸美元融资",
+            "raw": 49,
+            "weight": 15,
+            "weighted": 735,
+            "evidence": "宏观锚DXY=104.2"
+          },
+          {
+            "name": "风险偏好",
+            "raw": 65,
+            "weight": 10,
+            "weighted": 650,
+            "evidence": "期货均涨+0.83%"
+          }
+        ]
+      },
+      "A股": {
+        "score": 53,
+        "label": "中性",
+        "tone": "neutral",
+        "meaning": "不松不紧，正常节奏",
+        "details": [
+          {
+            "name": "央行政策",
+            "raw": 58,
+            "weight": 30,
+            "weighted": 1740,
+            "evidence": "锚:USD/CNH=6.6661"
+          },
+          {
+            "name": "社融/M2",
+            "raw": 49,
+            "weight": 20,
+            "weighted": 980,
+            "evidence": "宏观锚DXY=104.2"
+          },
+          {
+            "name": "两市成交额",
+            "raw": 49,
+            "weight": 20,
+            "weighted": 980,
+            "evidence": "宏观锚DXY=104.2"
+          },
+          {
+            "name": "两融/ETF资金",
+            "raw": 49,
+            "weight": 20,
+            "weighted": 980,
+            "evidence": "宏观锚DXY=104.2"
+          },
+          {
+            "name": "风险偏好",
+            "raw": 65,
+            "weight": 10,
+            "weighted": 650,
+            "evidence": "期货均涨+0.83%"
+          }
+        ]
+      },
+      "SOX": {
+        "score": 36,
+        "label": "偏紧",
+        "tone": "tight",
+        "meaning": "钱变贵变少，涨不动",
+        "industry_score": 24,
+        "global_score": 48,
+        "global_weight": 0.5,
+        "industry_weight": 0.5,
+        "details": [
+          {
+            "name": "AI资本开支",
+            "raw": 49,
+            "weight": 20,
+            "weighted": 980,
+            "evidence": "宏观锚DXY=104.2"
+          },
+          {
+            "name": "半导体资金流",
+            "raw": 49,
+            "weight": 20,
+            "weighted": 980,
+            "evidence": "宏观锚DXY=104.2"
+          },
+          {
+            "name": "HBM/封装景气",
+            "raw": 49,
+            "weight": 10,
+            "weighted": 490,
+            "evidence": "宏观锚DXY=104.2"
+          }
+        ]
+      },
+      "BTC": {
+        "score": 37,
+        "label": "偏紧",
+        "tone": "tight",
+        "meaning": "钱变贵变少，涨不动",
+        "industry_score": 29,
+        "global_score": 48,
+        "global_weight": 0.4,
+        "industry_weight": 0.6,
+        "details": [
+          {
+            "name": "现货ETF资金流",
+            "raw": 49,
+            "weight": 25,
+            "weighted": 1225,
+            "evidence": "宏观锚DXY=104.2"
+          },
+          {
+            "name": "稳定币供应量",
+            "raw": 49,
+            "weight": 20,
+            "weighted": 980,
+            "evidence": "宏观锚DXY=104.2"
+          },
+          {
+            "name": "链上资金",
+            "raw": 49,
+            "weight": 15,
+            "weighted": 735,
+            "evidence": "宏观锚DXY=104.2"
+          }
+        ]
+      }
+    },
+    "history": [
+      {
+        "slot": "2026-12-01 12",
+        "date": "26年12月01号下午",
+        "GA": 48,
+        "A股": 53,
+        "SOX": 36,
+        "BTC": 37
+      }
+    ]
+  },
+  "refresh_info": {
+    "time": "2026-12-01 20:20:52",
+    "mode": "自动",
+    "text": "26年12月1号晚上八点20分 自动刷新"
+  }
+}

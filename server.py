@@ -1,0 +1,129 @@
+#!/usr/bin/env python3
+"""
+交易消息工作台 - 本地 Web 服务
+
+启动：python3 server.py
+访问：http://localhost:8899
+
+功能：
+  - 启动即抓取消息并算一次评分（自动）
+  - 后台线程每12小时重算评分（对齐 00:00 / 12:00，可在 CONFIG 改）
+  - /api/refresh  手动刷新：重新抓取+算分，记录 mode=手动
+  - /api/data     返回最新数据（含刷新提示）
+  - /             工作台页面
+
+消息抓取仍可每次刷新时执行；评分每12小时记一个历史点。
+"""
+import os
+import sys
+import json
+import time
+import threading
+from datetime import datetime, timedelta
+
+from flask import Flask, jsonify, send_from_directory
+
+BASE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, BASE)
+
+app = Flask(__name__, static_folder=None)
+
+# ---------- 配置 ----------
+CONFIG = {
+    "host": "0.0.0.0",
+    "port": 8899,
+    "score_interval_hours": 12,   # 评分每12小时自动刷新（对齐到 00:00 / 12:00）
+}
+_data_lock = threading.Lock()
+
+
+# ---------- 核心操作 ----------
+
+def do_fetch_and_score(mode="自动"):
+    """抓取消息 + 算评分，带锁避免并发。返回 news 数据。"""
+    with _data_lock:
+        print(f"\n[{datetime.now().strftime('%H:%M:%S')}] 开始刷新（{mode}）")
+        # 1. 抓取消息
+        import fetch_news
+        fetch_news.run(verbose=True)
+        # 2. 算评分（按 mode 记录刷新方式）—— 强制算，忽略1小时间隔（那里是给纯脚本loop用的）
+        import liquidity_score
+        liquidity_score.main(refresh_mode=mode)
+        with open(os.path.join(BASE, "news.json"), "r", encoding="utf-8") as f:
+            return json.load(f)
+
+
+def background_score_scheduler():
+    """后台线程：每12小时算一次评分（对齐到 00:00 / 12:00）。"""
+    interval = CONFIG["score_interval_hours"]
+    while True:
+        now = datetime.now()
+        # 计算下一个对齐时间点：0点、12点（或按 interval 均分）
+        hours = sorted([h for h in range(24) if h % interval == 0])
+        target = None
+        for h in hours:
+            cand = now.replace(hour=h, minute=0, second=0, microsecond=0)
+            if cand > now:
+                target = cand
+                break
+        if target is None:
+            target = now.replace(hour=hours[0], minute=0, second=0, microsecond=0) + timedelta(days=1)
+        wait = (target - now).total_seconds()
+        print(f"[定时] 下次自动评分: {target.strftime('%Y-%m-%d %H:%M')}（{int(wait)}秒后，每{interval}小时）")
+        time.sleep(wait)
+        try:
+            do_fetch_and_score(mode="自动")
+        except Exception as e:
+            print(f"[定时] 评分失败: {type(e).__name__} {e}")
+
+
+# ---------- 路由 ----------
+
+@app.route("/")
+def index():
+    return send_from_directory(BASE, "index.html")
+
+
+@app.route("/api/data")
+def api_data():
+    try:
+        with open(os.path.join(BASE, "news.json"), "r", encoding="utf-8") as f:
+            return jsonify(json.load(f))
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/refresh", methods=["POST"])
+def api_refresh():
+    try:
+        data = do_fetch_and_score(mode="手动")
+        return jsonify({"ok": True, "refresh_info": data.get("refresh_info"),
+                        "updated_at": data.get("updated_at"),
+                        "scanned": data.get("scanned"), "kept": data.get("kept")})
+    except Exception as e:
+        return jsonify({"ok": False, "error": f"{type(e).__name__}: {e}"}), 500
+
+
+# ---------- 启动 ----------
+
+def main():
+    print("=" * 50)
+    print("交易消息工作台 · 本地服务")
+    print(f"访问: http://localhost:{CONFIG['port']}")
+    print("=" * 50)
+
+    # 启动即算一次（自动）
+    try:
+        do_fetch_and_score(mode="自动")
+    except Exception as e:
+        print(f"[启动] 首次刷新失败: {type(e).__name__} {e}")
+
+    # 后台每12小时定时
+    t = threading.Thread(target=background_score_scheduler, daemon=True)
+    t.start()
+
+    app.run(host=CONFIG["host"], port=CONFIG["port"], debug=False, use_reloader=False)
+
+
+if __name__ == "__main__":
+    main()

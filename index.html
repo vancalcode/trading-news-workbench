@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>交易消息工作台</title>
+<style>
+  :root{
+    --bg:#eef1f5; --surface:#fff; --surface-2:#f7f9fc;
+    --primary:#16324f; --primary-2:#24507a; --accent:#2b6cb0;
+    --text:#16202c; --muted:#64748b; --line:#e2e8f0;
+    --red:#e0342b; --red-bg:#fdecea; --orange:#e07b13; --orange-bg:#fdf0e2;
+    --blue:#2b7fc4; --blue-bg:#e8f2fb; --green:#1f9d63; --green-bg:#e6f6ee;
+    --gray:#94a3b8; --gray-bg:#eef1f5;
+    --shadow:0 1px 3px rgba(16,32,52,.08),0 8px 24px rgba(16,32,52,.05);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;background:var(--bg);color:var(--text);line-height:1.55;padding:16px 16px 40px}
+  .wrap{max-width:1400px;margin:0 auto}
+  .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:14px;flex-wrap:wrap}
+  .page-head h1{font-size:22px;color:var(--primary)}
+  .page-head h1 span{color:var(--accent)}
+  .page-head p{color:var(--muted);font-size:12px;margin-top:5px}
+  .statbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .stat{background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:7px 12px;font-size:11px;color:var(--muted);box-shadow:var(--shadow)}
+  .stat b{display:block;font-size:17px;color:var(--primary);line-height:1.2}
+  .stat.live b{color:var(--green)}
+  .refresh-box{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:6px 8px 6px 13px;box-shadow:var(--shadow)}
+  .refresh-box .rt{font-size:11px;color:var(--muted);line-height:1.4}
+  .refresh-box .rt b{color:var(--text)}
+  .refresh-box .rt .mode{font-weight:700;padding:1px 6px;border-radius:4px;font-size:10px;margin-left:4px}
+  .mode.auto{background:var(--blue-bg);color:var(--blue)}
+  .mode.manual{background:var(--red-bg);color:var(--red)}
+  .btn{border:0;background:var(--primary);color:#fff;font-size:11.5px;font-weight:600;padding:8px 14px;border-radius:7px;cursor:pointer;font-family:inherit;white-space:nowrap;transition:.15s}
+  .btn:hover{background:var(--primary-2)}
+  .btn:disabled{background:var(--gray);cursor:not-allowed}
+  .btn .spin{display:inline-block;width:10px;height:10px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;vertical-align:-1px;margin-right:5px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  .liq-panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);margin-bottom:16px;overflow:hidden}
+  .liq-head{padding:11px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:linear-gradient(90deg,#f7f9fc,#fff)}
+  .liq-head h2{font-size:14px;color:var(--primary);display:flex;align-items:center;gap:8px}
+  .liq-head h2 .ico{width:8px;height:8px;border-radius:50%;background:var(--accent);display:inline-block}
+  .liq-head .upd{font-size:10px;color:var(--muted)}
+  .liq-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:0}
+  .liq-card{padding:14px 16px;border-right:1px solid var(--line);cursor:pointer;transition:.15s}
+  .liq-card:last-child{border-right:0}
+  .liq-card:hover{background:var(--surface-2)}
+  .liq-card .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}
+  .liq-card .name{font-size:12px;font-weight:700;color:var(--text)}
+  .liq-card .score{font-size:30px;font-weight:800;line-height:1;letter-spacing:-1px}
+  .liq-card .tagline{font-size:10.5px;font-weight:600;margin-top:5px}
+  .liq-card .bar{height:5px;border-radius:3px;background:var(--gray-bg);margin-top:9px;overflow:hidden}
+  .liq-card .bar i{display:block;height:100%;border-radius:3px;transition:width .5s}
+  .liq-card .meaning{font-size:9.5px;color:var(--gray);margin-top:6px;line-height:1.4;min-height:26px}
+  .t-extreme_loose,.t-loose{color:var(--red)} .t-neutral{color:var(--orange)} .t-tight{color:var(--blue)} .t-very_tight,.t-crisis{color:var(--green)}
+  .bg-extreme_loose,.bg-loose{background:var(--red)} .bg-neutral{background:var(--orange)} .bg-tight{background:var(--blue)} .bg-very_tight,.bg-crisis{background:var(--green)}
+  .liq-detail{padding:0 16px;border-top:1px solid var(--line);background:var(--surface-2);display:none}
+  .liq-detail.open{display:block;padding:12px 16px}
+  .liq-detail h4{font-size:11px;color:var(--primary);margin-bottom:9px}
+  .liq-dim{display:flex;align-items:center;gap:10px;margin-bottom:7px;font-size:11px}
+  .liq-dim .dn{width:100px;color:var(--text);font-weight:600;flex:none}
+  .liq-dim .db{flex:1;height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+  .liq-dim .db i{display:block;height:100%;border-radius:3px}
+  .liq-dim .dv{width:34px;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums;flex:none}
+  .liq-dim .de{width:150px;color:var(--gray);font-size:9.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:none}
+  .liq-chart-wrap{margin-bottom:14px;padding-bottom:12px;border-bottom:1px dashed var(--line)}
+  .liq-chart-wrap .ct{font-size:11px;color:var(--primary);font-weight:700;margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  .liq-legend{display:flex;gap:12px;flex-wrap:wrap}
+  .liq-legend span{font-size:10px;color:var(--muted);display:flex;align-items:center;gap:4px}
+  .liq-legend i{width:9px;height:9px;border-radius:2px;display:inline-block}
+  .liq-chart{width:100%;height:auto;display:block}
+  .liq-chart .grid{stroke:var(--line);stroke-width:1}
+  .liq-chart .axis{fill:var(--gray);font-size:9px}
+  .liq-chart .line{fill:none;stroke-width:2}
+  .liq-chart .line.active{stroke-width:3}
+  .liq-chart .line.dim{opacity:.28}
+  .liq-chart .dot{stroke:#fff;stroke-width:1}
+  .liq-chart .tip{fill:var(--muted);font-size:10px}
+
+  .proto{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+  .proto-bar{background:var(--primary);color:#fff;padding:11px 18px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .proto-bar .brand{font-size:14px;font-weight:700;display:flex;align-items:center;gap:9px}
+  .proto-bar .brand i{width:8px;height:8px;border-radius:50%;background:#4fd1a5;display:inline-block;box-shadow:0 0 0 4px rgba(79,209,165,.18)}
+  .snapshot{display:flex;gap:9px;flex-wrap:wrap}
+  .snap{background:rgba(255,255,255,.1);border-radius:8px;padding:4px 10px;font-size:11px;display:flex;gap:6px}
+  .snap b{font-size:12.5px}
+  .snap .up{color:#ff8a80}.snap .down{color:#69f0ae}
+  .toolbar{padding:11px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:9px;flex-wrap:wrap;background:var(--surface-2)}
+  .tool-label{font-size:11px;color:var(--muted);font-weight:600}
+  .seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
+  .seg button{border:0;background:#fff;color:var(--muted);font-size:11.5px;padding:6px 12px;cursor:pointer;font-family:inherit;border-right:1px solid var(--line)}
+  .seg button:last-child{border-right:0}
+  .seg button.on{background:var(--primary);color:#fff;font-weight:600}
+  .search{margin-left:auto;display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:8px;padding:6px 11px;background:#fff;color:var(--gray);min-width:200px}
+  .search input{border:0;outline:0;font-size:11.5px;width:100%;font-family:inherit;color:var(--text)}
+  .board{display:grid;grid-template-columns:160px 1fr 230px;min-height:620px}
+  .rail{padding:14px 10px;background:var(--surface-2)}
+  .rail.left{border-right:1px solid var(--line)}
+  .rail.right{border-left:1px solid var(--line)}
+  .rail h4{font-size:10px;letter-spacing:1.4px;color:var(--gray);text-transform:uppercase;margin-bottom:9px;padding:0 6px}
+  .nav{display:flex;flex-direction:column;gap:3px}
+  .nav a{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--text);padding:8px 10px;border-radius:8px;cursor:pointer;user-select:none}
+  .nav a:hover{background:#e8edf3}
+  .nav a.active{background:var(--primary);color:#fff;font-weight:600}
+  .nav a .cnt{font-size:10px;background:rgba(0,0,0,.06);border-radius:10px;padding:1px 7px;color:var(--muted)}
+  .nav a.active .cnt{background:rgba(255,255,255,.2);color:#fff}
+  .feed{padding:14px 16px;overflow:auto;max-height:760px}
+  .feed-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .feed-head h2{font-size:15px;color:var(--primary)}
+  .feed-head .meta{font-size:10.5px;color:var(--muted)}
+  .group-label{display:flex;align-items:center;gap:9px;margin:16px 0 9px;font-size:11px;font-weight:700;color:var(--muted);letter-spacing:1px}
+  .group-label::after{content:"";flex:1;height:1px;background:var(--line)}
+  .group-label .gbar{width:4px;height:13px;border-radius:2px}
+  .card{border:1px solid var(--line);border-left-width:4px;border-radius:10px;padding:12px 13px;margin-bottom:9px;background:#fff;transition:.15s;animation:fade .35s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .card:hover{box-shadow:0 4px 14px rgba(16,32,52,.08)}
+  .card.s{border-left-color:var(--red)} .card.a{border-left-color:var(--orange)} .card.b{border-left-color:var(--blue)}
+  .card-top{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:6px}
+  .badge{font-size:10px;font-weight:800;padding:2px 8px;border-radius:5px}
+  .badge.s{background:var(--red-bg);color:var(--red)} .badge.a{background:var(--orange-bg);color:var(--orange)} .badge.b{background:var(--blue-bg);color:var(--blue)}
+  .tag{font-size:10px;padding:2px 7px;border:1px solid var(--line);border-radius:5px;color:var(--muted);background:var(--surface-2)}
+  .dir{font-size:10px;font-weight:700;padding:2px 7px;border-radius:5px}
+  .dir.up{background:var(--red-bg);color:var(--red)} .dir.down{background:var(--green-bg);color:var(--green)} .dir.flat{background:var(--gray-bg);color:var(--muted)}
+  .heat{font-size:10px;font-weight:700;padding:2px 7px;border-radius:5px;background:#f3e8ff;color:#7c3aed}
+  .card h3{font-size:13.5px;line-height:1.45;margin-bottom:5px}
+  .card h3 a{color:inherit;text-decoration:none} .card h3 a:hover{color:var(--accent);text-decoration:underline}
+  .card p{font-size:11.5px;color:var(--muted);line-height:1.6}
+  .card-foot{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:10.5px;color:var(--gray);flex-wrap:wrap}
+  .card-foot .tickers{display:flex;gap:5px;margin-left:auto;flex-wrap:wrap}
+  .ticker{background:#f0f4f8;border-radius:4px;padding:1px 6px;font-family:ui-monospace,Menlo,monospace;font-size:10px;color:var(--primary-2)}
+  .focus{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px}
+  .focus h4{font-size:11px;color:var(--muted);margin-bottom:9px;display:flex;align-items:center;gap:6px}
+  .focus h4 i{width:7px;height:7px;border-radius:50%;background:var(--red);display:inline-block}
+  .focus ul{list-style:none;display:flex;flex-direction:column;gap:8px}
+  .focus li{font-size:11.5px;line-height:1.5;padding-left:12px;position:relative}
+  .focus li::before{content:"";position:absolute;left:0;top:7px;width:5px;height:5px;border-radius:50%;background:var(--orange)}
+  .focus li small{display:block;color:var(--gray);font-size:10px;margin-top:2px}
+  .empty{text-align:center;color:var(--gray);font-size:12px;padding:40px 0}
+  .foot{margin-top:12px;font-size:10.5px;color:var(--muted);text-align:center;line-height:1.8}
+  .toast{position:fixed;top:20px;right:20px;background:var(--primary);color:#fff;padding:11px 16px;border-radius:9px;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,.2);z-index:999;opacity:0;transform:translateY(-10px);transition:.25s;pointer-events:none}
+  .toast.show{opacity:1;transform:none}
+  @media(max-width:1100px){.liq-grid{grid-template-columns:repeat(2,1fr)}.board{grid-template-columns:1fr}.rail{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="page-head">
+    <div>
+      <h1>交易消息 <span>工作台</span></h1>
+      <p>A股 / 费城半导体 / BTC 三线的消息与资金流动性监控。消息实时抓取，流动性评分每12小时更新。</p>
+    </div>
+    <div class="statbar">
+      <div class="stat live">本次扫描<b id="stScan">—</b></div>
+      <div class="stat">入选<b id="stKeep">—</b></div>
+      <div class="stat">数据源<b id="stSrc">—</b></div>
+      <div class="refresh-box">
+        <div class="rt" id="refreshText">加载中…</div>
+        <button class="btn" id="refreshBtn">手动刷新</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="liq-panel">
+    <div class="liq-head">
+      <h2><span class="ico"></span>资金流动性评分 <span style="font-size:10px;color:var(--muted);font-weight:400">1-100分 · 100=极其宽松 · 点击卡片看历史与维度</span></h2>
+      <div class="upd" id="liqUpd">—</div>
+    </div>
+    <div class="liq-grid" id="liqGrid"></div>
+    <div class="liq-detail" id="liqDetail"></div>
+  </div>
+
+  <div class="proto">
+    <div class="proto-bar">
+      <div class="brand"><i></i>交易消息工作台</div>
+      <div class="snapshot" id="snapshot">
+        <div class="snap">沪深300 <b>—</b></div>
+        <div class="snap">SOX <b>—</b></div>
+        <div class="snap">BTC <b>—</b></div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <span class="tool-label">市场</span>
+      <div class="seg" id="marketSeg">
+        <button class="on" data-m="全部">全部</button><button data-m="A股">A股</button><button data-m="半导体">半导体</button><button data-m="BTC">BTC</button><button data-m="全球宏观">全球宏观</button>
+      </div>
+      <div class="search">⌕ <input id="searchBox" placeholder="搜索消息 / 标的 / 关键词"></div>
+    </div>
+
+    <div class="board">
+      <aside class="rail left">
+        <h4>市场栏目</h4>
+        <div class="nav" id="marketNav"></div>
+        <h4 style="margin-top:20px">消息类型</h4>
+        <div class="nav" id="typeNav"></div>
+      </aside>
+      <main class="feed">
+        <div class="feed-head">
+          <h2 id="feedTitle">全部市场</h2>
+          <span class="meta" id="feedMeta"></span>
+        </div>
+        <div id="feed"></div>
+      </main>
+      <aside class="rail right">
+        <div class="focus">
+          <h4><i></i>跨市场联动</h4>
+          <ul id="crossList"></ul>
+        </div>
+        <div class="focus">
+          <h4 style="color:var(--muted)">待跟踪事件</h4>
+          <ul id="trackList"></ul>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <div class="foot">
+    消息源：华尔街见闻 · 新浪财经7x24 · Free Crypto News　｜　流动性评分每12小时自动更新，可手动刷新
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const API="/api";
+const state={market:"全部", query:"", messages:[], liquidity:null, refreshInfo:null, scanned:0, kept:0, dropped:0, source:""};
+const MK_COLORS={"A股":"var(--orange)","半导体":"var(--blue)","BTC":"var(--green)","全球宏观":"var(--accent)"};
+const MK_ICON={"A股":"🇨🇳","半导体":"🇺🇸","BTC":"₿","全球宏观":"🌐"};
+const DIR_TXT={up:"利好",down:"利空",flat:"中性"};
+const TYPE_LABELS={policy:"政策 / 监管",macro:"宏观数据",industry:"产业动态",funds:"资金 / 情绪",company:"公司 / 个股",综合:"综合"};
+
+function toast(msg){
+  const t=document.getElementById("toast");
+  t.textContent=msg; t.classList.add("show");
+  clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("show"),2600);
+}
+
+const LIQ_COLORS={GA:"#2b6cb0",A股:"#e07b13",SOX:"#7c3aed",BTC:"#1f9d63"};
+function buildHistoryChart(history, activeKey){
+  if(!history||!history.length) return '<div class="tip" style="padding:10px 0">暂无历史，评分每12小时自动记录</div>';
+  const W=880,H=190,padL=34,padR=14,padT=12,padB=26;
+  const iw=W-padL-padR, ih=H-padT-padB, n=history.length;
+  const X=i=> n===1 ? padL+iw/2 : padL+(i/(n-1))*iw;
+  const Y=v=> padT+ih-(Math.max(0,Math.min(100,v))/100)*ih;
+  let s=`<svg class="liq-chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">`;
+  [0,25,50,75,100].forEach(v=>{
+    const y=Y(v);
+    s+=`<line class="grid" x1="${padL}" y1="${y}" x2="${W-padR}" y2="${y}"/>`;
+    s+=`<text class="axis" x="${padL-6}" y="${y+3}" text-anchor="end">${v}</text>`;
+  });
+  Object.keys(LIQ_COLORS).forEach(k=>{
+    const c=LIQ_COLORS[k], cls=k===activeKey?'line active':'line dim';
+    const pts=history.map((h,i)=>`${X(i).toFixed(1)},${Y(h[k]).toFixed(1)}`).join(' ');
+    if(n>1) s+=`<polyline class="${cls}" points="${pts}" stroke="${c}"/>`;
+    history.forEach((h,i)=>{
+      s+=`<circle class="dot" cx="${X(i).toFixed(1)}" cy="${Y(h[k]).toFixed(1)}" r="${k===activeKey?3.5:2.5}" fill="${c}" opacity="${k===activeKey?1:.5}"/>`;
+    });
+    if(n>=1){
+      const last=history[n-1][k];
+      s+=`<text class="axis" x="${(X(n-1)+6).toFixed(1)}" y="${(Y(last)+3).toFixed(1)}" fill="${c}" font-weight="700">${last}</text>`;
+    }
+  });
+  const idxs=[0,Math.floor((n-1)/2),n-1].filter((v,i,a)=>a.indexOf(v)===i);
+  idxs.forEach(i=>{
+    const label=history[i].date||history[i].day||history[i].time||"";
+    s+=`<text class="axis" x="${X(i).toFixed(1)}" y="${H-8}" text-anchor="middle">${label}</text>`;
+  });
+  s+='</svg>';
+  if(n===1) s+='<div class="tip" style="margin-top:4px">仅1个历史点，评分每12小时自动累积</div>';
+  return s;
+}
+
+function renderLiquidity(){
+  const liq=state.liquidity;
+  const grid=document.getElementById("liqGrid"), upd=document.getElementById("liqUpd"), detail=document.getElementById("liqDetail");
+  if(!liq||!liq.lines){ grid.innerHTML='<div style="padding:18px;color:var(--gray);font-size:11px;grid-column:1/-1">加载评分中…</div>'; return; }
+  upd.textContent="计算于 "+liq.calculated_at;
+  const names={GA:"全球美元",A股:"A股",SOX:"半导体",BTC:"BTC"};
+  grid.innerHTML=Object.keys(names).map(k=>{
+    const d=liq.lines[k]; if(!d) return "";
+    const w=Math.max(2,Math.min(100,d.score));
+    return `<div class="liq-card" data-liq="${k}">
+      <div class="top"><span class="name">${names[k]}</span><span class="score t-${d.tone}">${d.score}</span></div>
+      <div class="tagline t-${d.tone}">${d.label}</div>
+      <div class="bar"><i class="bg-${d.tone}" style="width:${w}%"></i></div>
+      <div class="meaning">${d.meaning||""}</div>
+    </div>`;
+  }).join("");
+  grid.querySelectorAll('.liq-card').forEach(card=>{
+    card.addEventListener('click',()=>{
+      const k=card.dataset.liq, d=liq.lines[k];
+      grid.querySelectorAll('.liq-card').forEach(c=>c.style.background='');
+      card.style.background='var(--surface-2)';
+      const hist=liq.history||[];
+      const legend=Object.keys(LIQ_COLORS).map(mk=>`<span><i style="background:${LIQ_COLORS[mk]}"></i>${mk}</span>`).join('');
+      let html=`<div class="liq-chart-wrap">
+        <div class="ct"><span>${names[k]} · 历史分数走势（每12小时一个点，共${hist.length}个）</span><span class="liq-legend">${legend}</span></div>
+        ${buildHistoryChart(hist,k)}
+      </div>`;
+      html+=`<h4>${names[k]} · 维度拆解 ${d.global_weight!==undefined?`（全球${Math.round(d.global_weight*100)}% + 产业${Math.round(d.industry_weight*100)}%，产业分${d.industry_score||"-"}）`:""}</h4>`;
+      (d.details||[]).forEach(det=>{
+        const pct=Math.max(2,Math.min(100,det.raw));
+        const tone=pct>=70?'bg-extreme_loose':pct>=50?'bg-neutral':pct>=30?'bg-tight':'bg-very_tight';
+        html+=`<div class="liq-dim"><span class="dn">${det.name}</span><span class="db"><i class="${tone}" style="width:${pct}%"></i></span><span class="dv">${det.raw}</span><span class="de" title="${det.evidence}">${det.evidence}</span></div>`;
+      });
+      detail.innerHTML=html; detail.classList.add('open');
+    });
+  });
+}
+
+function render(){
+  const q=state.query.toLowerCase();
+  const list=state.messages.filter(m=>{
+    const inM=state.market==="全部"||(m.markets||[]).includes(state.market);
+    const inQ=!q||((m.title||"")+(m.desc||"")+(m.tickers||[]).join()).toLowerCase().includes(q);
+    return inM&&inQ;
+  });
+  const counts={"全部":state.messages.length};
+  Object.keys(MK_COLORS).forEach(mk=>counts[mk]=state.messages.filter(m=>(m.markets||[]).includes(mk)).length);
+  document.getElementById("marketNav").innerHTML=`<a class="${state.market==="全部"?"active":""}" data-mk="全部"><span>全部市场</span><span class="cnt">${counts["全部"]}</span></a>`+
+    Object.keys(MK_COLORS).map(mk=>`<a class="${state.market===mk?"active":""}" data-mk="${mk}"><span>${MK_ICON[mk]} ${mk}</span><span class="cnt">${counts[mk]}</span></a>`).join("");
+  const tcounts={}; state.messages.forEach(m=>tcounts[m.type]=(tcounts[m.type]||0)+1);
+  document.getElementById("typeNav").innerHTML=Object.entries(TYPE_LABELS).filter(([k])=>tcounts[k]).map(([k,v])=>`<a><span>${v}</span><span class="cnt">${tcounts[k]}</span></a>`).join("");
+
+  const feed=document.getElementById("feed");
+  if(!list.length){ feed.innerHTML='<div class="empty">当前筛选下没有消息</div>'; }
+  else{
+    const groups=state.market==="全部"?Object.keys(MK_COLORS):[state.market];
+    feed.innerHTML=groups.map(mk=>{
+      const items=list.filter(m=>(m.markets||[]).includes(mk));
+      if(!items.length) return "";
+      return `<div class="group-label"><span class="gbar" style="background:${MK_COLORS[mk]}"></span>${MK_ICON[mk]} ${mk}</div>`+
+        items.map(m=>{
+          const dirs=(m.dirs||[]).filter(d=>d.m===mk).map(d=>`<span class="dir ${d.d}">${DIR_TXT[d.d]}·${mk}</span>`).join("");
+          const heatBadge=(m.heat!==undefined&&m.heat>0)?`<span class="heat">热度 ${m.heat}</span>`:"";
+          const titleHtml=m.url?`<a href="${m.url}" target="_blank" rel="noopener">${m.title}</a>`:m.title;
+          return `<div class="card ${(m.level||"b").toLowerCase()}">
+            <div class="card-top"><span class="badge ${(m.level||"b").toLowerCase()}">${m.level} ${m.level==="S"?"重大":m.level==="A"?"重要":"一般"}</span><span class="tag">${TYPE_LABELS[m.type]||"综合"}</span>${heatBadge}${dirs}</div>
+            <h3>${titleHtml}</h3><p>${m.desc||""}</p>
+            <div class="card-foot"><span class="src">◷ ${m.time||""} · ${m.source||""}</span><span class="tickers">${(m.tickers||[]).map(t=>`<span class="ticker">${t}</span>`).join("")}</span></div>
+          </div>`;
+        }).join("");
+    }).join("");
+  }
+  document.getElementById("stScan").textContent=state.scanned;
+  document.getElementById("stKeep").textContent=state.kept;
+  document.getElementById("stSrc").textContent=state.source||"—";
+  document.getElementById("feedTitle").textContent=state.market==="全部"?"全部市场":state.market;
+  document.getElementById("feedMeta").textContent=`入选 ${state.kept} 条 · 已过滤 ${state.dropped} 条噪音 · 跨市场消息在多栏重复显示`;
+  const cross=state.messages.filter(m=>(m.markets||[]).length>=2).slice(0,4);
+  document.getElementById("crossList").innerHTML=cross.length?cross.map(m=>`<li>${m.title}<small>${(m.dirs||[]).map(d=>d.m+DIR_TXT[d.d]).join(" / ")}</small></li>`).join(""):'<li style="color:var(--gray)">暂无跨市场消息</li>';
+}
+
+function renderRefresh(){
+  const ri=state.refreshInfo, box=document.getElementById("refreshText");
+  if(ri){
+    const mode=ri.mode==="手动"?"manual":"auto";
+    box.innerHTML=`最近刷新 <b>${ri.text||ri.time}</b>`;
+  }else{ box.textContent="加载中…"; }
+}
+
+function applyData(data){
+  state.messages=data.messages||[];
+  state.liquidity=data.liquidity||null;
+  state.refreshInfo=data.refresh_info||null;
+  state.scanned=data.scanned||0; state.kept=data.kept||0; state.dropped=data.dropped||0;
+  state.source=data.source||"";
+  const q=(data.liquidity&&data.liquidity.quotes)||{};
+  document.getElementById("snapshot").innerHTML=
+    `<div class="snap">沪深300 <b>—</b></div>`+
+    (q.nasdaq_fut?`<div class="snap">纳指期货 <b>${q.nasdaq_fut.toFixed(0)}</b></div>`:"")+
+    (q.dxy?`<div class="snap">美元指数 <b>${q.dxy.toFixed(2)}</b></div>`:"");
+  const track=state.messages.filter(m=>/将于|下周|本周|待公布|会议|数据发布/.test(m.title||"")).slice(0,3);
+  document.getElementById("trackList").innerHTML=track.length?track.map(m=>`<li>${m.title.slice(0,26)}<small>${(m.markets||[]).join(" / ")}</small></li>`).join(""):'<li style="color:var(--gray)">暂无</li>';
+  render(); renderLiquidity(); renderRefresh();
+}
+
+async function loadData(){
+  try{
+    const resp=await fetch(API+"/data?t="+Date.now());
+    if(!resp.ok) throw new Error("http "+resp.status);
+    applyData(await resp.json());
+  }catch(e){
+    document.getElementById("refreshText").textContent="连接服务失败，请确认 server.py 已启动";
+    toast("无法连接本地服务");
+  }
+}
+
+document.getElementById("refreshBtn").addEventListener("click",async function(){
+  const btn=this;
+  btn.disabled=true; btn.innerHTML='<span class="spin"></span>刷新中';
+  try{
+    const resp=await fetch(API+"/refresh",{method:"POST"});
+    const res=await resp.json();
+    if(!res.ok) throw new Error(res.error||"刷新失败");
+    await loadData();
+    toast("已刷新："+(res.refresh_info?res.refresh_info.text:"完成"));
+  }catch(e){
+    toast("刷新失败："+e.message);
+  }finally{
+    btn.disabled=false; btn.textContent="手动刷新";
+  }
+});
+
+document.getElementById("marketSeg").addEventListener("click",e=>{
+  if(e.target.tagName!=="BUTTON")return;
+  document.querySelectorAll("#marketSeg button").forEach(b=>b.classList.remove("on"));
+  e.target.classList.add("on"); state.market=e.target.dataset.m; render();
+});
+document.getElementById("marketNav").addEventListener("click",e=>{
+  const a=e.target.closest("a"); if(!a)return;
+  state.market=a.dataset.mk;
+  document.querySelectorAll("#marketSeg button").forEach(b=>b.classList.toggle("on",b.dataset.m===state.market));
+  render();
+});
+document.getElementById("searchBox").addEventListener("input",e=>{ state.query=e.target.value; render(); });
+
+loadData();
+</script>
+</body>
+</html>

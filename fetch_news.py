@@ -1,0 +1,353 @@
+#!/usr/bin/env python3
+"""
+交易消息工作台 - 实时抓取管道（可每分钟轮询）
+
+数据源（全部为公开 HTTP 接口，脚本可直接调用，无需 MCP/TOKEN）：
+  1. 华尔街见闻 7x24 快讯  -> A股 + 全球宏观（带秒级时间戳、tags、score）
+  2. 新浪财经 7x24 直播    -> A股快讯（带精确时间）
+  3. Free Crypto News      -> BTC/加密（带来源、credibility）
+
+流程：抓取 -> 规则过滤打分 -> 生成 news.json -> 工作台展示
+
+用法：
+  python3 fetch_news.py              # 单次抓取
+  python3 fetch_news.py --loop       # 每60秒循环（按 filter_rules.json 的 refresh_seconds）
+  python3 fetch_news.py --interval 60
+"""
+import json
+import os
+import re
+import sys
+import time
+import html
+import argparse
+import urllib.request
+from datetime import datetime
+
+BASE = os.path.dirname(os.path.abspath(__file__))
+with open(os.path.join(BASE, "filter_rules.json"), "r", encoding="utf-8") as f:
+    RULES = json.load(f)
+
+UA = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36"}
+
+
+def get_json(url, timeout=12):
+    req = urllib.request.Request(url, headers=UA)
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+# ---------------- 数据源适配器 ----------------
+
+def fetch_wallstreetcn():
+    """华尔街见闻 7x24 快讯：A股 + 全球宏观"""
+    url = "https://api-one-wscn.awtmt.com/apiv1/content/lives?channel=global-channel&client=pc&limit=30"
+    try:
+        d = get_json(url)
+        items = d.get("data", {}).get("items", [])
+        out = []
+        for it in items:
+            title = (it.get("title") or "").strip()
+            text = (it.get("content_text") or "").strip()
+            if not title and not text:
+                continue
+            ts = it.get("display_time")
+            tstr = datetime.fromtimestamp(ts).strftime("%H:%M") if ts else ""
+            out.append({
+                "id": f"wscn-{it.get('id')}",
+                "title": title or text[:50],
+                "desc": text,
+                "source": "华尔街见闻",
+                "time": tstr,
+                "url": f"https://wallstreetcn.com/live/{it.get('id')}" if it.get("id") else "",
+                "tickers": [s for s in (it.get("symbols") or []) if isinstance(s, str)][:5],
+                "heat": 0,
+                "wscn_score": float(it.get("score") or 0),
+                "type_hint": None,
+                "market_hint": None,
+            })
+        return out
+    except Exception as e:
+        print(f"  [华尔街见闻] 跳过: {type(e).__name__} {str(e)[:60]}", file=sys.stderr)
+        return []
+
+
+def fetch_sina():
+    """新浪财经 7x24 直播：A股快讯"""
+    url = "https://zhibo.sina.com.cn/api/zhibo/feed?page=1&page_size=30&zhibo_id=152&tag_id=0&dire=f&dpc=1"
+    try:
+        d = get_json(url)
+        lst = d.get("result", {}).get("data", {}).get("feed", {}).get("list", [])
+        out = []
+        for it in lst:
+            text = html.unescape(re.sub(r"<[^>]+>", "", it.get("rich_text") or "")).strip()
+            if not text:
+                continue
+            ct = it.get("create_time") or ""
+            out.append({
+                "id": f"sina-{it.get('id')}",
+                "title": text[:60],
+                "desc": text,
+                "source": "新浪7x24",
+                "time": ct[11:16] if len(ct) >= 16 else "",
+                "url": it.get("docurl") or "",
+                "tickers": [],
+                "heat": 0,
+                "type_hint": None,
+                "market_hint": None,
+            })
+        return out
+    except Exception as e:
+        print(f"  [新浪7x24] 跳过: {type(e).__name__} {str(e)[:60]}", file=sys.stderr)
+        return []
+
+
+def fetch_crypto():
+    """Free Crypto News：BTC/加密"""
+    url = "https://cryptocurrency.cv/api/bitcoin?limit=30"
+    try:
+        d = get_json(url)
+        articles = d.get("articles", [])
+        out = []
+        for i, a in enumerate(articles):
+            title = (a.get("title") or "").strip()
+            if not title:
+                continue
+            pub = a.get("pubDate") or ""
+            # 只保留与加密交易强相关的新闻（标题或描述命中关键词）
+            blob = (title + " " + (a.get("description") or "")).lower()
+            if not re.search(r"bitcoin|btc|ethereum|eth|crypto|etf|sec|binance|coinbase|blockchain|mining|halving|xrp|altcoin|stablecoin|defi", blob):
+                continue
+            out.append({
+                "id": f"crypto-{i}-{hash(title)%100000}",
+                "title": title,
+                "desc": (a.get("description") or "")[:300],
+                "source": a.get("source") or "加密媒体",
+                "time": pub[11:16] if len(pub) >= 16 else "",
+                "url": a.get("link") or "",
+                "tickers": ["BTC"] if re.search(r"bitcoin|btc", title, re.I) else (["ETH"] if re.search(r"ethereum|eth", title, re.I) else []),
+                "heat": 0,   # credibility 是可信度非热度，不计入热度分
+                "type_hint": None,
+                "market_hint": ["BTC"],
+                "category": a.get("category") or "",
+            })
+        return out
+    except Exception as e:
+        print(f"  [Crypto News] 跳过: {type(e).__name__} {str(e)[:60]}", file=sys.stderr)
+        return []
+
+
+SOURCES = [fetch_wallstreetcn, fetch_sina, fetch_crypto]
+
+
+# ---------------- 过滤引擎（与 filter_rules.json 对齐） ----------------
+
+def hit(text, words):
+    """匹配词表：含正则元字符(如 .{0,6})按正则，否则按普通子串"""
+    t = (text or "")
+    matched = []
+    for w in words:
+        w = str(w)
+        if any(c in w for c in (".", "{", "}", "|", "*", "+", "?", "[", "]", "(", ")")):
+            import re as _re
+            if _re.search(w, t):
+                matched.append(w)
+        elif w.lower() in t.lower():
+            matched.append(w)
+    return matched
+
+
+def dedup_key(msg):
+    """去重键：标题前30字归一"""
+    t = re.sub(r"[\s，。！？、：""''（）()]", "", msg.get("title", ""))
+    return t[:30]
+
+
+def evaluate(msg):
+    text = msg.get("title", "") + " " + msg.get("desc", "")
+    title = msg.get("title", "")
+
+    if hit(text, RULES["exclude_keywords"]):
+        return None, "命中排除词"
+
+    src_w = RULES["source_weights"].get(msg.get("source", "未知来源"), 1)
+
+    # 市场归属
+    markets = set(msg.get("market_hint") or [])
+    weak = 0
+    for mk, groups in RULES["markets"].items():
+        for words in groups["keywords"].values():
+            h = hit(text, words)
+            if h:
+                markets.add(mk)
+                weak += len(h)
+    markets = [m for m in markets if m in RULES["markets"]]
+
+    # 强信号：标题命中
+    strong = []
+    for key, words in RULES["strong_signals"].items():
+        if key == "description":
+            continue
+        strong += hit(title, words)
+
+    # 热度：Crypto News 的 credibility 已转成 0-100；华尔街见闻 score 只做小加分
+    heat = float(msg.get("heat", 0) or 0)
+    wscn_score = float(msg.get("wscn_score", 0) or 0)
+    if heat >= 20:
+        strong.append(f"热度{int(heat)}")
+
+    is_crypto = "BTC" in (msg.get("market_hint") or []) and msg.get("source") not in ("华尔街见闻", "新浪7x24")
+
+    if not strong and weak < RULES["thresholds"]["weak_min_hits"] and not is_crypto:
+        return None, "未达入选阈值"
+
+    # 弱命中1个词时，必须来自强来源(权重>=3)或有动作词，避免噪音（加密源豁免）
+    if not strong and weak == 1 and src_w < 3 and not is_crypto:
+        if not hit(text, RULES["scoring"]["action_words"]):
+            return None, "单词弱命中且非强来源"
+
+    score = 0
+    if strong:
+        score += RULES["scoring"]["weights"]["strong_signal"]
+    score += min(weak, 3) * RULES["scoring"]["weights"]["weak_keyword"]
+    score += RULES["scoring"]["weights"]["source_weight_3"] if src_w >= 3 else (
+        RULES["scoring"]["weights"]["source_weight_2"] if src_w == 2 else 0)
+    if len(markets) >= 2:
+        score += RULES["scoring"]["weights"]["multi_market"]
+    if hit(text, RULES["scoring"]["action_words"]):
+        score += RULES["scoring"]["weights"]["action_word"]
+    if heat >= 20:
+        score += min(int(heat / 10), 3)
+    if wscn_score >= 2:
+        score += 1
+    if is_crypto:
+        score += 3   # 加密源已做主题过滤，给基础分避免全被挡
+
+    if score < RULES["thresholds"]["min_score"]:
+        return None, "得分不足"
+
+    level = "S" if score >= 7 else ("A" if score >= 4 else "B")
+    if level not in RULES["thresholds"]["keep_levels"]:
+        return None, "等级低于保留线"
+
+    # 市场不明时归全球宏观
+    if not markets:
+        markets = ["全球宏观"]
+
+    up = bool(hit(text, RULES["direction_rules"]["bullish"]))
+    down = bool(hit(text, RULES["direction_rules"]["bearish"]))
+    dirs = [{"m": m, "d": "down" if down else ("up" if up else "flat")} for m in markets]
+
+    # 类型判定
+    type_ = msg.get("type_hint")
+    if not type_:
+        for mk, groups in RULES["markets"].items():
+            for tp, words in groups["keywords"].items():
+                if hit(text, words):
+                    type_ = tp
+                    break
+            if type_:
+                break
+    type_ = type_ or "综合"
+
+    out = dict(msg)
+    out.update({
+        "level": level, "score": score, "markets": markets,
+        "type": type_, "dirs": dirs, "badges": markets,
+        "heat": round(heat, 1),
+    })
+    return out, None
+
+
+def run(verbose=True, do_score=True):
+    raw = []
+    src_names = []
+    for fn in SOURCES:
+        got = fn()
+        raw += got
+        if got:
+            label = {"fetch_wallstreetcn": "华尔街见闻", "fetch_sina": "新浪7x24", "fetch_crypto": "CryptoNews"}.get(fn.__name__, fn.__name__)
+            src_names.append(label)
+        if verbose:
+            print(f"  [{fn.__name__}] {len(got)} 条")
+
+    # 去重
+    seen = set()
+    deduped = []
+    for m in raw:
+        k = dedup_key(m)
+        if k and k in seen:
+            continue
+        seen.add(k)
+        deduped.append(m)
+
+    kept = []
+    for m in deduped:
+        r, why = evaluate(m)
+        if r:
+            kept.append(r)
+        elif verbose:
+            print(f"    丢弃[{why}] {m['title'][:36]}")
+
+    # 排序：热度优先，其次时间
+    kept.sort(key=lambda x: (-float(x.get("heat", 0) or 0), x.get("time", "")), reverse=False)
+    kept.sort(key=lambda x: float(x.get("heat", 0) or 0), reverse=True)
+
+    # 保留上一轮的流动性评分（评分每小时算一次，抓取每分钟都发生）
+    old_liquidity = None
+    try:
+        with open(os.path.join(BASE, "news.json"), "r", encoding="utf-8") as f:
+            old_liquidity = json.load(f).get("liquidity")
+    except Exception:
+        pass
+
+    payload = {
+        "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "source": "+".join(src_names) if src_names else "无源",
+        "scanned": len(raw),
+        "kept": len(kept),
+        "dropped": len(deduped) - len(kept),
+        "dedup_removed": len(raw) - len(deduped),
+        "messages": kept,
+        "liquidity": old_liquidity,   # 保留评分，跳过小时不改它
+    }
+    # 原子写入：先写临时文件再重命名，避免工作台读到写了一半的文件
+    out_path = os.path.join(BASE, "news.json")
+    tmp_path = out_path + ".tmp"
+    with open(tmp_path, "w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False, indent=2)
+    os.replace(tmp_path, out_path)
+
+    # 流动性评分由 server.py 统一调度（每12小时定时 + 手动刷新）。
+    # 独立脚本运行时若显式要评分，用 do_score=True。
+    if do_score:
+        try:
+            import liquidity_score
+            liquidity_score.main()
+        except Exception as e:
+            print(f"  [流动性评分] 跳过: {type(e).__name__} {str(e)[:60]}")
+
+    if verbose:
+        print(f"\n扫描 {len(raw)} -> 去重 {len(deduped)} -> 保留 {len(kept)} -> 丢弃 {len(deduped)-len(kept)}")
+        for m in kept[:12]:
+            print(f"  {m['level']} score={m['score']:<3} heat={m.get('heat',0):<6} {str(m['markets']):<20} {m['title'][:40]}")
+    return payload
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--loop", action="store_true")
+    ap.add_argument("--interval", type=int, default=RULES["thresholds"]["refresh_seconds"])
+    args = ap.parse_args()
+
+    if args.loop:
+        print(f"启动循环，每 {args.interval} 秒抓取一次（Ctrl+C 停止）")
+        print("工作台：用浏览器打开 消息工作台.html，或在 /workspace 起 http.server 后访问")
+        while True:
+            try:
+                run()
+            except Exception as e:
+                print(f"本轮失败: {type(e).__name__} {e}")
+            time.sleep(args.interval)
+    else:
+        run()

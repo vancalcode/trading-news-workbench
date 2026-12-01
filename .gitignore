@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+*.tmp
+.last_liquidity_score
+.codebuddy/
+.DS_Store
+*.log
