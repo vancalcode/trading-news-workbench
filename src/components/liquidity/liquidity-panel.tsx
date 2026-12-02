@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, ChevronUp } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getLiquidity } from "@/lib/liquidity/liquidity.functions";
-import type { LineScore } from "@/lib/liquidity/engine";
+import type { LineScore, LiquidityBoard } from "@/lib/liquidity/engine";
 
 function toneColor(tone: string): string {
   if (tone === "extreme_loose" || tone === "loose") return "text-up";
@@ -48,8 +48,17 @@ function ScoreCard({ line, open, onToggle }: { line: LineScore; open: boolean; o
   );
 }
 
+function formatPrev(prev: LiquidityBoard | null): string {
+  if (!prev) return "";
+  const parts = prev.lines.map((l) => `${l.name.replace("全球基准 ", "").replace("半导体 ", "")} ${l.score}`);
+  return `上次 ${parts.join(" / ")}`;
+}
+
 export function LiquidityPanel() {
   const [openId, setOpenId] = useState<string | null>(null);
+  const prevRef = useRef<LiquidityBoard | null>(null);
+  const [prevText, setPrevText] = useState("");
+
   const data = useQuery({
     queryKey: ["liquidity"],
     queryFn: () => getLiquidity(),
@@ -57,7 +66,14 @@ export function LiquidityPanel() {
     refetchInterval: 120_000,
   });
 
-  if (data.isLoading) {
+  useEffect(() => {
+    if (data.data && prevRef.current && data.data.updatedAt !== prevRef.current.updatedAt) {
+      setPrevText(formatPrev(prevRef.current));
+    }
+    if (data.data) prevRef.current = data.data;
+  }, [data.data]);
+
+  if (data.isLoading && !data.data) {
     return (
       <section className="flex flex-col gap-2">
         <p className="text-xs text-faint">资金流动性计算中…</p>
@@ -70,9 +86,11 @@ export function LiquidityPanel() {
 
   return (
     <section className="flex flex-col gap-2">
-      <div className="flex items-baseline justify-between">
+      <div className="flex items-baseline justify-between gap-3">
         <h2 className="text-sm text-muted">资金流动性</h2>
-        <p className="text-[11px] text-faint">100 = 极其宽松</p>
+        <p className="truncate text-[11px] text-faint">
+          {prevText || "100 = 极其宽松"}
+        </p>
       </div>
       <div className="flex gap-2">
         {board.lines.map((line) => (
