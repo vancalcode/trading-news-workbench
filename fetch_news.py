@@ -259,7 +259,7 @@ def evaluate(msg):
     return out, None
 
 
-def run(verbose=True, do_score=True):
+def run(verbose=True, do_score=True, write=True):
     raw = []
     src_names = []
     for fn in SOURCES:
@@ -293,11 +293,14 @@ def run(verbose=True, do_score=True):
     kept.sort(key=lambda x: (-float(x.get("heat", 0) or 0), x.get("time", "")), reverse=False)
     kept.sort(key=lambda x: float(x.get("heat", 0) or 0), reverse=True)
 
-    # 保留上一轮的流动性评分（评分每小时算一次，抓取每分钟都发生）
+    # 保留上一轮的流动性评分与刷新提示（评分每12小时算一次，抓取更频繁）
     old_liquidity = None
+    old_refresh_info = None
     try:
         with open(os.path.join(BASE, "news.json"), "r", encoding="utf-8") as f:
-            old_liquidity = json.load(f).get("liquidity")
+            prev = json.load(f)
+            old_liquidity = prev.get("liquidity")
+            old_refresh_info = prev.get("refresh_info")
     except Exception:
         pass
 
@@ -309,14 +312,17 @@ def run(verbose=True, do_score=True):
         "dropped": len(deduped) - len(kept),
         "dedup_removed": len(raw) - len(deduped),
         "messages": kept,
-        "liquidity": old_liquidity,   # 保留评分，跳过小时不改它
+        "liquidity": old_liquidity,       # 保留评分，跳过小时不改它
+        "refresh_info": old_refresh_info, # 保留最近刷新提示（手动/自动时间戳）
     }
     # 原子写入：先写临时文件再重命名，避免工作台读到写了一半的文件
-    out_path = os.path.join(BASE, "news.json")
-    tmp_path = out_path + ".tmp"
-    with open(tmp_path, "w", encoding="utf-8") as f:
-        json.dump(payload, f, ensure_ascii=False, indent=2)
-    os.replace(tmp_path, out_path)
+    # write=False 时只返回数据不落盘（供盯盘消息追查用，避免覆盖工作台数据）
+    if write:
+        out_path = os.path.join(BASE, "news.json")
+        tmp_path = out_path + ".tmp"
+        with open(tmp_path, "w", encoding="utf-8") as f:
+            json.dump(payload, f, ensure_ascii=False, indent=2)
+        os.replace(tmp_path, out_path)
 
     # 流动性评分由 server.py 统一调度（每12小时定时 + 手动刷新）。
     # 独立脚本运行时若显式要评分，用 do_score=True。
