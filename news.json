@@ -1,11 +1,39 @@
 {
-  "updated_at": "2026-12-05 00:25:23",
+  "updated_at": "2026-12-05 01:27:59",
   "source": "华尔街见闻+新浪7x24",
   "scanned": 60,
-  "kept": 10,
-  "dropped": 49,
-  "dedup_removed": 1,
+  "kept": 11,
+  "dropped": 46,
+  "dedup_removed": 3,
   "messages": [
+    {
+      "id": "wscn-3210789",
+      "title": "英伟达：CEO黄仁勋不会出席台积电美国工厂的动工仪式",
+      "desc": "英伟达：高管们将代表公司出席台积电在美国亚利桑那州的活动。\n\nCEO黄仁勋今天将侧重于Santa Clara的工作。",
+      "source": "华尔街见闻",
+      "time": "00:16",
+      "url": "https://wallstreetcn.com/live/3210789",
+      "tickers": [],
+      "heat": 0.0,
+      "wscn_score": 2.0,
+      "type_hint": null,
+      "market_hint": null,
+      "level": "A",
+      "score": 5,
+      "markets": [
+        "科技"
+      ],
+      "type": "company",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "科技"
+      ]
+    },
     {
       "id": "wscn-3210788",
       "title": "加拿大便利店巨头Couche-Tard正就收购美国连锁便利店Cumberland Farms进行独家",
@@ -63,55 +91,61 @@
       ]
     },
     {
-      "id": "wscn-3210762",
-      "title": "美国消费者信心指数创10个月新高，一年期通胀预期创2月以来新低",
-      "desc": "美国12月密歇根大学消费者信心指数初值 55.7，预期 53.2，前值 51.5。\n\n中期选举后出现的信心改善趋势延续至12月，该指数攀升至伊朗战争爆发以来的最高水平。消费者预期分项指数跃升至近两年的高点，对未来五年的经济看法也同步改善。消费者预计未来一年物价将上涨3.5%，较上月有所回落，创2月份以来新低。他们还预计未来5至10年的成本将以3.2%的年率攀升——与2024年以来的最低水平持平。",
+      "id": "wscn-3210796",
+      "title": "特朗普盟友与SPAC掌门人同步收缩近20亿美元IPO计划",
+      "desc": "在市场动荡浇冷了投资者对高风险资产的热情后，从特朗普家族的商业伙伴到《神探加杰特》（Inspector Gadget）卡通的创作者，特殊目的收购公司（SPAC）交易操盘手们正缩减近20亿美元的上市计划。\n\n根据SPAC Research的数据，自10月初以来，至少有11家特殊目的收购公司下调了交易规模。10月，美国空白支票（blank-check）上市募资额暴跌76%至4.86亿美元；11月，更无一家美国SPAC完成定价，这是两年半多来的首次。",
       "source": "华尔街见闻",
-      "time": "23:02",
-      "url": "https://wallstreetcn.com/live/3210762",
+      "time": "00:35",
+      "url": "https://wallstreetcn.com/live/3210796",
       "tickers": [],
       "heat": 0.0,
-      "wscn_score": 2.0,
+      "wscn_score": 1.0,
       "type_hint": null,
       "market_hint": null,
       "level": "A",
-      "score": 5,
+      "score": 6,
       "markets": [
-        "全球宏观"
+        "科技",
+        "A股"
       ],
       "type": "policy",
       "dirs": [
         {
-          "m": "全球宏观",
-          "d": "flat"
+          "m": "科技",
+          "d": "down"
+        },
+        {
+          "m": "A股",
+          "d": "down"
         }
       ],
       "badges": [
-        "全球宏观"
+        "科技",
+        "A股"
       ]
     },
     {
-      "id": "wscn-3210769",
-      "title": "白宫国家经济委员会主任哈塞特：如果AI放缓，美国GDP恐怕会略微偏负面。",
-      "desc": "白宫国家经济委员会主任哈塞特：如果AI放缓，美国GDP恐怕会略微偏负面。",
+      "id": "wscn-3210809",
+      "title": "贝莱德：AI融资热潮催生债券买入良机，收益率超7%吸引力胜过长期美债",
+      "desc": "贝莱德的Rick Rieder表示，随着投资者纷纷把握收益率超过7%的机会，人工智能驱动的企业债务融资热潮正在创造多年来最佳的债券买入机会之一，吸引力超过长期美国国债。\n\n“无论是债券市场还是股票市场，涌入的融资规模之大，是我从未见过的，”Rieder表示。他提到近期一家评级为A的公司发行的一笔债券，收益率达到8.5%，称这表明严守投资纪律的买家可以在避开较低评级债券的同时，找到具有吸引力的回报。\n\n“天哪，这简直是天堂，”贝莱德全球固定收益首席投资官Rieder表示。（彭博电视）",
       "source": "华尔街见闻",
-      "time": "23:18",
-      "url": "https://wallstreetcn.com/live/3210769",
+      "time": "01:03",
+      "url": "https://wallstreetcn.com/live/3210809",
       "tickers": [],
       "heat": 0.0,
-      "wscn_score": 2.0,
+      "wscn_score": 1.0,
       "type_hint": null,
       "market_hint": null,
       "level": "A",
-      "score": 5,
+      "score": 6,
       "markets": [
-        "A股",
+        "BTC",
         "科技"
       ],
-      "type": "macro",
+      "type": "industry",
       "dirs": [
         {
-          "m": "A股",
+          "m": "BTC",
           "d": "flat"
         },
         {
@@ -120,98 +154,135 @@
         }
       ],
       "badges": [
-        "A股",
+        "BTC",
         "科技"
       ]
     },
     {
-      "id": "wscn-3210777",
-      "title": "欧盟外交与安全政策高级代表卡拉斯：对“影子舰队”施压可切断俄罗斯战争资金的主要来源，即石油收入。\n\n",
-      "desc": "欧盟外交与安全政策高级代表卡拉斯：对“影子舰队”施压可切断俄罗斯战争资金的主要来源，即石油收入。\n\n没有“影子舰队”，就没有石油收入，也就没有战争。\n\n今天，数十个国家齐聚巴黎，讨论对俄罗斯“影子舰队”采取更严厉措施。\n\n从全面制裁，到登临检查并剥夺油轮船旗，欧盟正不断加大莫斯科运营“影子舰队”的成本。",
-      "source": "华尔街见闻",
-      "time": "23:37",
-      "url": "https://wallstreetcn.com/live/3210777",
+      "id": "sina-5259974",
+      "title": "【贝莱德：AI融资热潮催生债券买入良机 收益率超7%吸引力胜过长期美债】贝莱德的Rick Rieder表示，随着投资者纷",
+      "desc": "【贝莱德：AI融资热潮催生债券买入良机 收益率超7%吸引力胜过长期美债】贝莱德的Rick Rieder表示，随着投资者纷纷把握收益率超过7%的机会，人工智能驱动的企业债务融资热潮正在创造多年来最佳的债券买入机会之一，吸引力超过长期美国国债。“无论是债券市场还是股票市场，涌入的融资规模之大，是我从未见过的，”Rieder周五接受采访时表示。他提到近期一家评级为A的公司发行的一笔债券，收益率达到8.5%，称这表明严守投资纪律的买家可以在避开较低评级债券的同时，找到具有吸引力的回报。“天哪，这简直是天堂，”贝莱德全球固定收益首席投资官Rieder表示。",
+      "source": "新浪7x24",
+      "time": "01:03",
+      "url": "https://finance.sina.cn/7x24/2026-12-05/detail-inkayyxf5046019.d.html",
       "tickers": [],
       "heat": 0.0,
-      "wscn_score": 1.0,
-      "type_hint": null,
-      "market_hint": null,
-      "level": "S",
-      "score": 7,
-      "markets": [
-        "全球宏观"
-      ],
-      "type": "geo",
-      "dirs": [
-        {
-          "m": "全球宏观",
-          "d": "down"
-        }
-      ],
-      "badges": [
-        "全球宏观"
-      ]
-    },
-    {
-      "id": "wscn-3210778",
-      "title": "摩根大通：美联储无需重启准备金管理购买（RMP）即可平稳度过年末",
-      "desc": "摩根大通表示，尽管近期融资市场出现了流动性压力，但美联储本月大概率无需重启准备金管理购买（RMPs）即可平稳应对。\n\n对于部分机构而言，即便与月末结算相关的资金压力已经缓解，美国短期融资成本依然居高不下，这强化了美联储最早可能于本月恢复购买短期国库券（T-bills）的理由。\n\n摩根大通策略师Pankaj Vohra和Molly Herckis在一份报告中写道：“尽管风险天平已向重启购债的方向倾斜，但我们仍认为美联储有能力在不恢复国库券购买的情况下进行管理。”",
-      "source": "华尔街见闻",
-      "time": "23:38",
-      "url": "https://wallstreetcn.com/live/3210778",
-      "tickers": [],
-      "heat": 0.0,
-      "wscn_score": 1.0,
       "type_hint": null,
       "market_hint": null,
       "level": "A",
-      "score": 4,
+      "score": 5,
       "markets": [
         "BTC",
-        "全球宏观"
+        "科技"
       ],
-      "type": "macro",
+      "type": "industry",
       "dirs": [
         {
           "m": "BTC",
           "d": "flat"
         },
         {
-          "m": "全球宏观",
+          "m": "科技",
           "d": "flat"
         }
       ],
       "badges": [
         "BTC",
-        "全球宏观"
+        "科技"
       ]
     },
     {
-      "id": "wscn-3210782",
-      "title": "白宫国家经济委员会主任哈塞特：美联储加息似乎并不存在上行压力。\n\n财政部可通过扭转操作压低利率，从而",
-      "desc": "白宫国家经济委员会主任哈塞特：美联储加息似乎并不存在上行压力。\n\n财政部可通过扭转操作压低利率，从而减少赤字。\n\n对经济学家科克伦关于通胀的研究很感兴趣。\n\n分析显示低利率可能降低通胀。",
-      "source": "华尔街见闻",
-      "time": "23:46",
-      "url": "https://wallstreetcn.com/live/3210782",
+      "id": "sina-5259980",
+      "title": "【美联储降息或有助于抑制通胀 非主流观点令特朗普经济顾问颇感兴趣】白宫国家经济委员会主任凯文·哈塞特特别提到了一种非主流",
+      "desc": "【美联储降息或有助于抑制通胀 非主流观点令特朗普经济顾问颇感兴趣】白宫国家经济委员会主任凯文·哈塞特特别提到了一种非主流观点，即降低短期利率可能有助于抑制通胀，还能为削减预算赤字创造条件。按照标准经济理论，当通胀高企时，一国央行加息有助于遏制通胀。市场普遍预计，美联储下周将上调基准利率，这将是今年第二次加息，以压低仍远高于2%目标的通胀率。然而，哈塞特周五接受采访时，特别提到了John Cochrane等“前沿货币理论家”的研究，这些研究提出了不同的观点。他们的研究“表明，目前降低短端利率实际上可能降低通胀”。哈塞特表示，这一观点认为，美国财政部届时可以利用收益率曲线短端利率下降的机会，调整债务发行结构，增加短期国债的发行比重。这将降低债务利息成本，而哈塞特表示，这将“切切实实地大幅削减赤字”。他表示，自己对Cochrane等人的这一观点“颇感兴趣”。",
+      "source": "新浪7x24",
+      "time": "01:18",
+      "url": "https://finance.sina.cn/7x24/2026-12-05/detail-inkayyxn5338629.d.html",
       "tickers": [],
       "heat": 0.0,
-      "wscn_score": 1.0,
       "type_hint": null,
       "market_hint": null,
-      "level": "A",
-      "score": 5,
+      "level": "S",
+      "score": 9,
       "markets": [
+        "A股",
         "全球宏观"
       ],
       "type": "policy",
       "dirs": [
+        {
+          "m": "A股",
+          "d": "down"
+        },
         {
           "m": "全球宏观",
           "d": "down"
         }
       ],
       "badges": [
+        "A股",
         "全球宏观"
+      ]
+    },
+    {
+      "id": "wscn-3210814",
+      "title": "美联储降息或有助于抑制通胀 非主流观点令特朗普经济顾问颇感兴趣",
+      "desc": "白宫国家经济委员会主任凯文·哈塞特特别提到了一种非主流观点，即降低短期利率可能有助于抑制通胀，还能为削减预算赤字创造条件。按照标准经济理论，当通胀高企时，一国央行加息有助于遏制通胀。市场普遍预计，美联储下周将上调基准利率，这将是今年第二次加息，以压低仍远高于2%目标的通胀率。\n\n然而，哈塞特周五（非农日）特别提到了John Cochrane等“前沿货币理论家”的研究，这些研究提出了不同的观点。他们的研究“表明，目前降低短端利率实际上可能降低通胀”。哈塞特表示，这一观点认为，美国财政部届时可以利用收益率曲线短端利率下降的机会，调整债务发行结构，增加短期国债的发行比重。这将降低债务利息成本，而哈塞特表示，这将“切切实实地大幅削减赤字”。他表示，自己对Cochrane等人的这一观点“颇感兴趣”。",
+      "source": "华尔街见闻",
+      "time": "01:20",
+      "url": "https://wallstreetcn.com/live/3210814",
+      "tickers": [],
+      "heat": 0.0,
+      "wscn_score": 1.0,
+      "type_hint": null,
+      "market_hint": null,
+      "level": "S",
+      "score": 10,
+      "markets": [
+        "A股",
+        "全球宏观"
+      ],
+      "type": "policy",
+      "dirs": [
+        {
+          "m": "A股",
+          "d": "down"
+        },
+        {
+          "m": "全球宏观",
+          "d": "down"
+        }
+      ],
+      "badges": [
+        "A股",
+        "全球宏观"
+      ]
+    },
+    {
+      "id": "sina-5259989",
+      "title": "【英伟达创两周最大跌幅 季度报告难产及OpenAI增长放缓引担忧】英伟达创两周来最大跌幅。投资者担心这家芯片制造商可能推",
+      "desc": "【英伟达创两周最大跌幅 季度报告难产及OpenAI增长放缓引担忧】英伟达创两周来最大跌幅。投资者担心这家芯片制造商可能推迟提交季度财务报告，而OpenAI营收增幅低于目标的报道令本已深陷风波的英伟达面临更多压力。英伟达股价周五在纽约一度下跌9.3%，至136.51美元，创11月20日以来最大盘中跌幅。投资者一直在等待英伟达提交10-Q季度报告。首席财务官Colette Kress本周曾承诺，该报告将“很快”公布。英伟达通常会尽量在公布财报的前后提交这份文件，该公司是在11月中旬发布财报的。Semafor援引知情人士报道称，英伟达很可能将10-Q报告的提交时间推迟至周五之后。该媒体称，截至前一天深夜，英伟达的顾问仍未完成报告相关工作。与此同时，据报道，OpenAI的营收落后于第四季度设定的目标，引发了市场对更广泛AI行业增长可能不及预期的担忧，而AI行业是英伟达的主要营收来源。",
+      "source": "新浪7x24",
+      "time": "01:22",
+      "url": "https://finance.sina.cn/7x24/2026-12-05/detail-inkayyxf5054094.d.html",
+      "tickers": [],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": null,
+      "level": "A",
+      "score": 4,
+      "markets": [
+        "科技"
+      ],
+      "type": "company",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "down"
+        }
+      ],
+      "badges": [
+        "科技"
       ]
     },
     {
@@ -229,50 +300,23 @@
       "level": "A",
       "score": 6,
       "markets": [
-        "A股",
-        "科技"
+        "科技",
+        "A股"
       ],
       "type": "macro",
       "dirs": [
         {
-          "m": "A股",
+          "m": "科技",
           "d": "flat"
         },
         {
-          "m": "科技",
+          "m": "A股",
           "d": "flat"
         }
       ],
       "badges": [
-        "A股",
-        "科技"
-      ]
-    },
-    {
-      "id": "sina-5259920",
-      "title": "伊朗外交部发言人巴加埃： 在美国对伊朗实施非法单边强制措施与制裁的背景下，于德黑兰举办的第 18 届经济合作组织峰会传递",
-      "desc": "伊朗外交部发言人巴加埃： 在美国对伊朗实施非法单边强制措施与制裁的背景下，于德黑兰举办的第 18 届经济合作组织峰会传递出明确信号：地区各国清楚，区域未来的发展不能以排斥任何一个国家为代价。地缘区位、共同历史、共同利益以及经济发展的现实需求，让集体合作成为本地区所有国家实现可持续发展、维护政治独立的战略必然选择。",
-      "source": "新浪7x24",
-      "time": "23:54",
-      "url": "https://finance.sina.cn/7x24/2026-12-04/detail-inkayyxn5307987.d.html",
-      "tickers": [],
-      "heat": 0.0,
-      "type_hint": null,
-      "market_hint": null,
-      "level": "A",
-      "score": 5,
-      "markets": [
-        "全球宏观"
-      ],
-      "type": "geo",
-      "dirs": [
-        {
-          "m": "全球宏观",
-          "d": "down"
-        }
-      ],
-      "badges": [
-        "全球宏观"
+        "科技",
+        "A股"
       ]
     },
     {
@@ -311,20 +355,20 @@
     }
   ],
   "liquidity": {
-    "calculated_at": "2026-12-05 00:25:23",
+    "calculated_at": "2026-12-05 01:41:51",
     "quotes": {
-      "dxy": 104.8494,
-      "usdcnh": 6.6655,
-      "oil": 82.342,
-      "gold": 3781.848,
-      "sp500_fut": 7331.2,
-      "sp500_chg": -1.11,
-      "nasdaq_fut": 27052.28,
-      "nasdaq_chg": -2.26
+      "dxy": 104.8859,
+      "usdcnh": 6.6652,
+      "oil": 82.766,
+      "gold": 3789.31,
+      "sp500_fut": 7317.738,
+      "sp500_chg": -1.29,
+      "nasdaq_fut": 26973.772,
+      "nasdaq_chg": -2.54
     },
     "lines": {
       "GA": {
-        "score": 68,
+        "score": 55,
         "label": "中性",
         "tone": "neutral",
         "meaning": "不松不紧，正常节奏",
@@ -338,84 +382,84 @@
           },
           {
             "name": "美债实际利率",
-            "raw": 95,
+            "raw": 47,
             "weight": 25,
-            "weighted": 2375,
-            "evidence": "消息命中[低利率|零利率]"
+            "weighted": 1175,
+            "evidence": "宏观锚DXY=104.9"
           },
           {
             "name": "美元指数DXY",
-            "raw": 39,
+            "raw": 38,
             "weight": 20,
-            "weighted": 780,
-            "evidence": "DXY=104.85"
+            "weighted": 760,
+            "evidence": "DXY=104.89"
           },
           {
             "name": "离岸美元融资",
             "raw": 47,
             "weight": 15,
             "weighted": 705,
-            "evidence": "宏观锚DXY=104.8"
+            "evidence": "宏观锚DXY=104.9"
           },
           {
             "name": "风险偏好",
-            "raw": 20,
+            "raw": 16,
             "weight": 10,
-            "weighted": 200,
-            "evidence": "期货均涨-1.69%"
+            "weighted": 160,
+            "evidence": "期货均涨-1.92%"
           }
         ]
       },
       "A股": {
-        "score": 48,
+        "score": 36,
         "label": "偏紧",
         "tone": "tight",
         "meaning": "钱变贵变少，涨不动",
         "details": [
           {
             "name": "央行政策",
-            "raw": 58,
+            "raw": 20,
             "weight": 30,
-            "weighted": 1740,
-            "evidence": "锚:USD/CNH=6.6655"
+            "weighted": 600,
+            "evidence": "消息命中[加息|上调.{0,6}LPR|收紧|回笼|净回笼]"
           },
           {
             "name": "社融/M2",
             "raw": 47,
             "weight": 20,
             "weighted": 940,
-            "evidence": "宏观锚DXY=104.8"
+            "evidence": "宏观锚DXY=104.9"
           },
           {
             "name": "两市成交额",
             "raw": 47,
             "weight": 20,
             "weighted": 940,
-            "evidence": "宏观锚DXY=104.8"
+            "evidence": "宏观锚DXY=104.9"
           },
           {
             "name": "两融/ETF资金",
             "raw": 47,
             "weight": 20,
             "weighted": 940,
-            "evidence": "宏观锚DXY=104.8"
+            "evidence": "宏观锚DXY=104.9"
           },
           {
             "name": "风险偏好",
-            "raw": 20,
+            "raw": 18,
             "weight": 10,
-            "weighted": 200,
-            "evidence": "期货均涨-1.69%"
+            "weighted": 180,
+            "evidence": "期货均涨-1.92% 修正[跌停潮|普跌|恐慌|大跌|暴跌]"
           }
         ]
       },
       "SOX": {
-        "score": 46,
+        "score": 40,
         "label": "偏紧",
         "tone": "tight",
         "meaning": "钱变贵变少，涨不动",
         "industry_score": 24,
-        "global_score": 68,
+        "global_score": 55,
         "global_weight": 0.5,
         "industry_weight": 0.5,
         "details": [
@@ -424,31 +468,31 @@
             "raw": 47,
             "weight": 20,
             "weighted": 940,
-            "evidence": "宏观锚DXY=104.8"
+            "evidence": "宏观锚DXY=104.9"
           },
           {
             "name": "半导体资金流",
             "raw": 47,
             "weight": 20,
             "weighted": 940,
-            "evidence": "宏观锚DXY=104.8"
+            "evidence": "宏观锚DXY=104.9"
           },
           {
             "name": "HBM/封装景气",
             "raw": 47,
             "weight": 10,
             "weighted": 470,
-            "evidence": "宏观锚DXY=104.8"
+            "evidence": "宏观锚DXY=104.9"
           }
         ]
       },
       "BTC": {
-        "score": 44,
+        "score": 39,
         "label": "偏紧",
         "tone": "tight",
         "meaning": "钱变贵变少，涨不动",
         "industry_score": 28,
-        "global_score": 68,
+        "global_score": 55,
         "global_weight": 0.4,
         "industry_weight": 0.6,
         "details": [
@@ -457,21 +501,21 @@
             "raw": 47,
             "weight": 25,
             "weighted": 1175,
-            "evidence": "宏观锚DXY=104.8"
+            "evidence": "宏观锚DXY=104.9"
           },
           {
             "name": "稳定币供应量",
             "raw": 47,
             "weight": 20,
             "weighted": 940,
-            "evidence": "宏观锚DXY=104.8"
+            "evidence": "宏观锚DXY=104.9"
           },
           {
             "name": "链上资金",
             "raw": 47,
             "weight": 15,
             "weighted": 705,
-            "evidence": "宏观锚DXY=104.8"
+            "evidence": "宏观锚DXY=104.9"
           }
         ]
       }
@@ -496,16 +540,16 @@
       {
         "slot": "2026-12-05 00",
         "date": "26年12月05号上午",
-        "GA": 68,
-        "A股": 48,
-        "SOX": 46,
-        "BTC": 44
+        "GA": 55,
+        "A股": 36,
+        "SOX": 40,
+        "BTC": 39
       }
     ]
   },
   "refresh_info": {
-    "time": "2026-12-05 00:25:23",
-    "mode": "自动",
-    "text": "26年12月5号凌晨十二点25分 自动刷新"
+    "time": "2026-12-05 01:41:51",
+    "mode": "手动",
+    "text": "26年12月5号凌晨一点41分 手动刷新"
   }
 }
