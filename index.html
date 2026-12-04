@@ -138,6 +138,18 @@
   .focus li small{display:block;color:var(--gray);font-size:10px;margin-top:2px}
   .empty{text-align:center;color:var(--gray);font-size:12px;padding:40px 0}
   .foot{margin-top:12px;font-size:10.5px;color:var(--muted);text-align:center;line-height:1.8}
+
+  /* ===== 顶部 Tab 导航 ===== */
+  .tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:5px;box-shadow:var(--shadow);margin-bottom:16px}
+  .tab{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;padding:11px 14px;border:0;background:transparent;border-radius:9px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;transition:.18s;white-space:nowrap}
+  .tab:hover{background:var(--surface-2);color:var(--primary-2)}
+  .tab.on{background:var(--primary);color:#fff;box-shadow:0 2px 8px rgba(22,50,79,.2)}
+  .tab .ic{font-size:15px;line-height:1}
+  .tab-pane{display:none}
+  .tab-pane.on{display:block;animation:fadein .2s}
+  @keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  .pane-title{font-size:12px;color:var(--muted);margin:0 0 12px 2px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .pane-title .live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block}
   .toast{position:fixed;top:20px;right:20px;background:var(--primary);color:#fff;padding:11px 16px;border-radius:9px;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,.2);z-index:999;opacity:0;transform:translateY(-10px);transition:.25s;pointer-events:none}
   .toast.show{opacity:1;transform:none}
   @media(max-width:1100px){.liq-grid{grid-template-columns:repeat(2,1fr)}.board{grid-template-columns:1fr}.rail{display:none}}
@@ -211,6 +223,34 @@
   .ff-legend{display:flex;gap:14px;font-size:10px;color:var(--muted);padding:6px 0 0}
   .ff-legend b{font-weight:600}
   @media(max-width:760px){.ff-head{flex-direction:column;align-items:flex-start}}
+
+  /* ===== 移动端整体优化 ===== */
+  @media(max-width:640px){
+    body{padding:14px 10px 40px}
+    .wrap{max-width:100%}
+    .page-head h1{font-size:19px}
+    .page-head p{font-size:11px}
+    .statbar{width:100%;gap:6px}
+    .stat{flex:1;min-width:70px;text-align:center;font-size:10px;padding:6px 4px}
+    .stat b{font-size:14px}
+    .refresh-box{width:100%;margin-top:4px}
+    .rt{font-size:10px}
+    .tabs{gap:3px;padding:4px}
+    .tab{padding:10px 8px;font-size:12px;gap:5px}
+    .tab .ic{font-size:14px}
+    .liq-grid{grid-template-columns:repeat(2,1fr);gap:8px}
+    .liq-head,.mon-head,.ff-head{padding:12px}
+    .liq-head h2,.mon-head h2,.ff-head h2{font-size:13px}
+    .pane-title{font-size:10.5px}
+    .ff-body{padding:8px}
+    .ff-table{font-size:10.5px;min-width:780px}
+    .ff-table th,.ff-table td{padding:7px 8px}
+    .proto-bar{flex-wrap:wrap;gap:8px}
+    .toolbar{flex-wrap:wrap;gap:8px}
+    .search{width:100%}
+    .search input{width:100%}
+    .foot{font-size:9.5px}
+  }
 </style>
 </head>
 <body>
@@ -231,6 +271,16 @@
     </div>
   </div>
 
+  <!-- ===== Tab 导航 ===== -->
+  <div class="tabs" id="tabs">
+    <button class="tab on" data-tab="news"><span class="ic">▤</span>消息工作台</button>
+    <button class="tab" data-tab="monitor"><span class="ic">◈</span>盯盘中心</button>
+  </div>
+
+  <!-- ===== Tab 1: 消息工作台 ===== -->
+  <div class="tab-pane on" id="pane-news">
+  <p class="pane-title"><span class="live-dot"></span>消息实时抓取 · 流动性评分每12小时更新 · 点击评分卡看历史走势</p>
+
   <div class="liq-panel">
     <div class="liq-head">
       <h2><span class="ico"></span>资金流动性评分 <span style="font-size:10px;color:var(--muted);font-weight:400">1-100分 · 100=极其宽松 · 点击卡片看历史与维度</span></h2>
@@ -238,33 +288,6 @@
     </div>
     <div class="liq-grid" id="liqGrid"></div>
     <div class="liq-detail" id="liqDetail"></div>
-  </div>
-
-  <div class="mon-panel">
-    <div class="mon-head">
-      <h2><span class="dot"></span>盘中盯盘助手 <span style="font-size:10px;color:var(--muted);font-weight:400">开盘关键点位自动巡检 · 异常追查消息 · 发邮件提醒</span></h2>
-      <div class="mon-actions">
-        <span class="mail-status" id="mailStatus">邮件未配置</span>
-        <button class="btn-ghost" id="mailTestBtn">测试邮件</button>
-        <button class="btn-scan" id="scanBtn">立即巡检</button>
-      </div>
-    </div>
-    <div class="mon-body" id="monBody">
-      <div class="mon-empty">暂无巡检记录。点击「立即巡检」开始，或等待下一个开盘时点自动巡检。</div>
-    </div>
-  </div>
-
-  <div class="ff-panel">
-    <div class="ff-head">
-      <h2><span class="ico"></span>板块资金流看板 <span class="ff-sub">17个热门板块 · 主力净流入 · 近3日/5日趋势对比</span></h2>
-      <div class="ff-actions">
-        <span class="ff-upd" id="ffUpd">—</span>
-        <button class="btn-ghost" id="ffRefreshBtn">刷新资金流</button>
-      </div>
-    </div>
-    <div class="ff-body" id="ffBody">
-      <div class="mon-empty">资金流数据加载中…</div>
-    </div>
   </div>
 
   <div class="proto">
@@ -312,6 +335,39 @@
     </div>
   </div>
 
+  </div><!-- /pane-news -->
+
+  <!-- ===== Tab 2: 盯盘中心 ===== -->
+  <div class="tab-pane" id="pane-monitor">
+  <p class="pane-title"><span class="live-dot"></span>开盘关键点位自动巡检 · 异常追查消息 · 17板块资金流趋势</p>
+
+  <div class="mon-panel">
+    <div class="mon-head">
+      <h2><span class="dot"></span>盘中盯盘助手 <span style="font-size:10px;color:var(--muted);font-weight:400">开盘关键点位自动巡检 · 异常追查消息 · 发邮件提醒</span></h2>
+      <div class="mon-actions">
+        <span class="mail-status" id="mailStatus">邮件未配置</span>
+        <button class="btn-ghost" id="mailTestBtn">测试邮件</button>
+        <button class="btn-scan" id="scanBtn">立即巡检</button>
+      </div>
+    </div>
+    <div class="mon-body" id="monBody">
+      <div class="mon-empty">暂无巡检记录。点击「立即巡检」开始，或等待下一个开盘时点自动巡检。</div>
+    </div>
+  </div>
+
+  <div class="ff-panel">
+    <div class="ff-head">
+      <h2><span class="ico"></span>板块资金流看板 <span class="ff-sub">17个热门板块 · 主力净流入 · 近3日/5日趋势对比</span></h2>
+      <div class="ff-actions">
+        <span class="ff-upd" id="ffUpd">—</span>
+        <button class="btn-ghost" id="ffRefreshBtn">刷新资金流</button>
+      </div>
+    </div>
+    <div class="ff-body" id="ffBody">
+      <div class="mon-empty">资金流数据加载中…</div>
+    </div>
+  </div>
+
   <div class="foot">
     消息源：华尔街见闻 · 新浪财经7x24 · Free Crypto News　｜　流动性评分每12小时自动更新，可手动刷新
   </div>
@@ -320,6 +376,21 @@
 
 <script>
 const API="/api";
+
+/* ===== Tab 切换 ===== */
+function switchTab(name){
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("on", t.dataset.tab===name));
+  document.querySelectorAll(".tab-pane").forEach(p=>p.classList.toggle("on", p.id==="pane-"+name));
+  try{ localStorage.setItem("wb_active_tab", name); }catch(e){}
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+document.getElementById("tabs").addEventListener("click",e=>{
+  const btn=e.target.closest(".tab"); if(!btn)return;
+  switchTab(btn.dataset.tab);
+});
+// 恢复上次选中的 tab
+(function(){ try{ const t=localStorage.getItem("wb_active_tab"); if(t==="monitor"||t==="news") switchTab(t); }catch(e){} })();
+
 const state={market:"全部", query:"", messages:[], liquidity:null, refreshInfo:null, scanned:0, kept:0, dropped:0, source:""};
 const MK_COLORS={"A股":"var(--orange)","半导体":"var(--blue)","BTC":"var(--green)","全球宏观":"var(--accent)"};
 const MK_ICON={"A股":"🇨🇳","半导体":"🇺🇸","BTC":"₿","全球宏观":"🌐"};
