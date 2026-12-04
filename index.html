@@ -258,7 +258,7 @@
   <div class="page-head">
     <div>
       <h1>交易消息 <span>工作台</span></h1>
-      <p>A股 / 费城半导体 / BTC 三线的消息与资金流动性监控。消息实时抓取，流动性评分每12小时更新。</p>
+      <p>A股 / 科技 / BTC 三线的消息与资金流动性监控。消息实时抓取，流动性评分每12小时更新。</p>
     </div>
     <div class="statbar">
       <div class="stat live">本次扫描<b id="stScan">—</b></div>
@@ -303,7 +303,7 @@
     <div class="toolbar">
       <span class="tool-label">市场</span>
       <div class="seg" id="marketSeg">
-        <button class="on" data-m="全部">全部</button><button data-m="A股">A股</button><button data-m="半导体">半导体</button><button data-m="BTC">BTC</button><button data-m="全球宏观">全球宏观</button>
+        <button class="on" data-m="全部">全部</button><button data-m="A股">A股</button><button data-m="科技">科技</button><button data-m="BTC">BTC</button><button data-m="全球宏观">全球宏观</button>
       </div>
       <div class="search">⌕ <input id="searchBox" placeholder="搜索消息 / 标的 / 关键词"></div>
     </div>
@@ -392,8 +392,8 @@ document.getElementById("tabs").addEventListener("click",e=>{
 (function(){ try{ const t=localStorage.getItem("wb_active_tab"); if(t==="monitor"||t==="news") switchTab(t); }catch(e){} })();
 
 const state={market:"全部", query:"", messages:[], liquidity:null, refreshInfo:null, scanned:0, kept:0, dropped:0, source:""};
-const MK_COLORS={"A股":"var(--orange)","半导体":"var(--blue)","BTC":"var(--green)","全球宏观":"var(--accent)"};
-const MK_ICON={"A股":"🇨🇳","半导体":"🇺🇸","BTC":"₿","全球宏观":"🌐"};
+const MK_COLORS={"A股":"var(--orange)","科技":"var(--blue)","BTC":"var(--green)","全球宏观":"var(--accent)"};
+const MK_ICON={"A股":"🇨🇳","科技":"🔬","BTC":"₿","全球宏观":"🌐"};
 const DIR_TXT={up:"利好",down:"利空",flat:"中性"};
 const TYPE_LABELS={policy:"政策 / 监管",macro:"宏观数据",industry:"产业动态",funds:"资金 / 情绪",company:"公司 / 个股",综合:"综合"};
 
