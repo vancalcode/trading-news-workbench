@@ -33,7 +33,7 @@
     "global": ["意外降息", "意外加息", "降准", "出口管制", "实体清单", "制裁", "芯片法案", "BIS", "熔断", "流动性危机", "战争", "OPEC减产", "突然宣布", "紧急"],
     "en_global": ["rate cut surprise", "rate hike surprise", "export controls", "entity list", "sanction", "CHIPS Act", "circuit breaker", "liquidity crisis", "emergency"],
     "a_share": ["降息", "LPR下调", "印花税下调", "汇金增持", "国家队入市", "全面注册制"],
-    "semi": ["断供", "光刻机禁令", "EDA禁令", "HBM断供", "出口管制升级"],
+    "tech": ["断供", "光刻机禁令", "EDA禁令", "HBM断供", "出口管制升级", "AI大模型发布", "算力禁令", "芯片法案升级"],
     "crypto": ["现货比特币ETF获批", "ETF净流入创", "减半", "交易所被黑", "稳定币脱锚"]
   },
 
@@ -47,14 +47,15 @@
       },
       "note": "北向资金实时数据2024年8月起已取消，仅季度披露，不作为实时信号"
     },
-    "半导体": {
+    "科技": {
+      "note": "科技线：不局限于半导体，涵盖芯片、AI、算力、软件、互联网、消费电子、通信等科技赛道",
       "keywords": {
-        "company": ["英伟达", "AMD", "台积电", "英特尔", "博通", "美光", "阿斯麦", "Arm", "高通", "苹果", "三星", "SK海力士", "中芯国际", "北方华创"],
-        "company_en": ["NVDA", "AMD", "TSM", "AVGO", "ASML", "MU", "INTC", "QCOM", "Arm", "AAPL", "Micron", "SK Hynix"],
-        "industry": ["AI算力", "GPU", "HBM", "先进封装", "CoWoS", "EDA", "光刻机", "晶圆代工", "资本开支", "capex", "产能", "良率", "业绩指引", "财报"],
-        "industry_en": ["AI chip", "GPU", "HBM", "advanced packaging", "CoWoS", "EDA", "lithography", "foundry", "capex", "earnings", "guidance", "production"],
-        "policy": ["出口管制", "实体清单", "芯片法案", "BIS", "对华限制", "断供"],
-        "policy_en": ["export controls", "entity list", "CHIPS Act", "BIS", "ban", "restriction"]
+        "company": ["英伟达", "AMD", "台积电", "英特尔", "博通", "美光", "阿斯麦", "Arm", "高通", "苹果", "三星", "SK海力士", "中芯国际", "北方华创", "谷歌", "微软", "亚马逊", "Meta", "特斯拉", "OpenAI", "字节跳动", "腾讯", "阿里", "百度", "华为", "小米", "大疆"],
+        "company_en": ["NVDA", "AMD", "TSM", "AVGO", "ASML", "MU", "INTC", "QCOM", "Arm", "AAPL", "Micron", "SK Hynix", "Google", "Microsoft", "Amazon", "Meta", "Tesla", "OpenAI", "Alphabet", "Huawei", "Xiaomi"],
+        "industry": ["AI算力", "GPU", "HBM", "先进封装", "CoWoS", "EDA", "光刻机", "晶圆代工", "资本开支", "capex", "产能", "良率", "业绩指引", "财报", "人工智能", "大模型", "AI", "算力", "数据中心", "机器人", "自动驾驶", "智能驾驶", "软件", "云计算", "半导体", "芯片", "消费电子", "通信", "6G", "元宇宙", "AR", "VR", "可穿戴", "互联网", "平台经济", "科技股"],
+        "industry_en": ["AI chip", "GPU", "HBM", "advanced packaging", "CoWoS", "EDA", "lithography", "foundry", "capex", "earnings", "guidance", "production", "artificial intelligence", "AI model", "LLM", "data center", "robot", "autonomous driving", "cloud computing", "software", "semiconductor", "tech stock", "consumer electronics"],
+        "policy": ["出口管制", "实体清单", "芯片法案", "BIS", "对华限制", "断供", "科技管制", "AI监管", "反垄断", "数据安全"],
+        "policy_en": ["export controls", "entity list", "CHIPS Act", "BIS", "ban", "restriction", "AI regulation", "antitrust", "data security"]
       }
     },
     "BTC": {
