@@ -1,146 +1,421 @@
 {
-  "updated_at": "2026-12-04 16:42:05",
+  "updated_at": "2026-12-05 00:25:23",
   "source": "华尔街见闻+新浪7x24",
   "scanned": 60,
-  "kept": 1,
-  "dropped": 58,
+  "kept": 10,
+  "dropped": 49,
   "dedup_removed": 1,
   "messages": [
     {
-      "id": "wscn-3210552",
-      "title": "“券商界奥斯卡”爆大乌龙！多家券商澄清：未参加新财富最佳分析师评选",
-      "desc": "12月4日，方正证券在微信公众号发布澄清声明，公司及旗下分析师并未报名参加2026年第二十四届新财富最佳分析师评选，却被主办方擅自列入评选名单。\n\n同一日，招商证券、东吴证券、中信建投证券等也在微信公众号发布澄清声明，公司未参加2026年第二十四届新财富最佳分析师评选。",
+      "id": "wscn-3210788",
+      "title": "加拿大便利店巨头Couche-Tard正就收购美国连锁便利店Cumberland Farms进行独家",
+      "desc": "加拿大便利店巨头Couche-Tard正就收购美国连锁便利店Cumberland Farms进行独家谈判。（路透）",
       "source": "华尔街见闻",
-      "time": "16:18",
-      "url": "https://wallstreetcn.com/live/3210552",
+      "time": "00:16",
+      "url": "https://wallstreetcn.com/live/3210788",
+      "tickers": [],
+      "heat": 0.0,
+      "wscn_score": 1.0,
+      "type_hint": null,
+      "market_hint": null,
+      "level": "A",
+      "score": 4,
+      "markets": [
+        "科技"
+      ],
+      "type": "company",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "科技"
+      ]
+    },
+    {
+      "id": "wscn-3210791",
+      "title": "OpenAI 在新闻机构版权诉讼中的胜诉判决被推翻。（彭博法律BLAW）",
+      "desc": "OpenAI 在新闻机构版权诉讼中的胜诉判决被推翻。（彭博法律BLAW）",
+      "source": "华尔街见闻",
+      "time": "00:19",
+      "url": "https://wallstreetcn.com/live/3210791",
+      "tickers": [],
+      "heat": 0.0,
+      "wscn_score": 1.0,
+      "type_hint": null,
+      "market_hint": null,
+      "level": "A",
+      "score": 4,
+      "markets": [
+        "科技"
+      ],
+      "type": "company",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "科技"
+      ]
+    },
+    {
+      "id": "wscn-3210762",
+      "title": "美国消费者信心指数创10个月新高，一年期通胀预期创2月以来新低",
+      "desc": "美国12月密歇根大学消费者信心指数初值 55.7，预期 53.2，前值 51.5。\n\n中期选举后出现的信心改善趋势延续至12月，该指数攀升至伊朗战争爆发以来的最高水平。消费者预期分项指数跃升至近两年的高点，对未来五年的经济看法也同步改善。消费者预计未来一年物价将上涨3.5%，较上月有所回落，创2月份以来新低。他们还预计未来5至10年的成本将以3.2%的年率攀升——与2024年以来的最低水平持平。",
+      "source": "华尔街见闻",
+      "time": "23:02",
+      "url": "https://wallstreetcn.com/live/3210762",
       "tickers": [],
       "heat": 0.0,
       "wscn_score": 2.0,
       "type_hint": null,
       "market_hint": null,
       "level": "A",
-      "score": 4,
+      "score": 5,
       "markets": [
-        "A股"
+        "全球宏观"
       ],
-      "type": "industry",
+      "type": "policy",
       "dirs": [
         {
-          "m": "A股",
+          "m": "全球宏观",
           "d": "flat"
         }
       ],
       "badges": [
-        "A股"
+        "全球宏观"
+      ]
+    },
+    {
+      "id": "wscn-3210769",
+      "title": "白宫国家经济委员会主任哈塞特：如果AI放缓，美国GDP恐怕会略微偏负面。",
+      "desc": "白宫国家经济委员会主任哈塞特：如果AI放缓，美国GDP恐怕会略微偏负面。",
+      "source": "华尔街见闻",
+      "time": "23:18",
+      "url": "https://wallstreetcn.com/live/3210769",
+      "tickers": [],
+      "heat": 0.0,
+      "wscn_score": 2.0,
+      "type_hint": null,
+      "market_hint": null,
+      "level": "A",
+      "score": 5,
+      "markets": [
+        "A股",
+        "科技"
+      ],
+      "type": "macro",
+      "dirs": [
+        {
+          "m": "A股",
+          "d": "flat"
+        },
+        {
+          "m": "科技",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "A股",
+        "科技"
+      ]
+    },
+    {
+      "id": "wscn-3210777",
+      "title": "欧盟外交与安全政策高级代表卡拉斯：对“影子舰队”施压可切断俄罗斯战争资金的主要来源，即石油收入。\n\n",
+      "desc": "欧盟外交与安全政策高级代表卡拉斯：对“影子舰队”施压可切断俄罗斯战争资金的主要来源，即石油收入。\n\n没有“影子舰队”，就没有石油收入，也就没有战争。\n\n今天，数十个国家齐聚巴黎，讨论对俄罗斯“影子舰队”采取更严厉措施。\n\n从全面制裁，到登临检查并剥夺油轮船旗，欧盟正不断加大莫斯科运营“影子舰队”的成本。",
+      "source": "华尔街见闻",
+      "time": "23:37",
+      "url": "https://wallstreetcn.com/live/3210777",
+      "tickers": [],
+      "heat": 0.0,
+      "wscn_score": 1.0,
+      "type_hint": null,
+      "market_hint": null,
+      "level": "S",
+      "score": 7,
+      "markets": [
+        "全球宏观"
+      ],
+      "type": "geo",
+      "dirs": [
+        {
+          "m": "全球宏观",
+          "d": "down"
+        }
+      ],
+      "badges": [
+        "全球宏观"
+      ]
+    },
+    {
+      "id": "wscn-3210778",
+      "title": "摩根大通：美联储无需重启准备金管理购买（RMP）即可平稳度过年末",
+      "desc": "摩根大通表示，尽管近期融资市场出现了流动性压力，但美联储本月大概率无需重启准备金管理购买（RMPs）即可平稳应对。\n\n对于部分机构而言，即便与月末结算相关的资金压力已经缓解，美国短期融资成本依然居高不下，这强化了美联储最早可能于本月恢复购买短期国库券（T-bills）的理由。\n\n摩根大通策略师Pankaj Vohra和Molly Herckis在一份报告中写道：“尽管风险天平已向重启购债的方向倾斜，但我们仍认为美联储有能力在不恢复国库券购买的情况下进行管理。”",
+      "source": "华尔街见闻",
+      "time": "23:38",
+      "url": "https://wallstreetcn.com/live/3210778",
+      "tickers": [],
+      "heat": 0.0,
+      "wscn_score": 1.0,
+      "type_hint": null,
+      "market_hint": null,
+      "level": "A",
+      "score": 4,
+      "markets": [
+        "BTC",
+        "全球宏观"
+      ],
+      "type": "macro",
+      "dirs": [
+        {
+          "m": "BTC",
+          "d": "flat"
+        },
+        {
+          "m": "全球宏观",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "BTC",
+        "全球宏观"
+      ]
+    },
+    {
+      "id": "wscn-3210782",
+      "title": "白宫国家经济委员会主任哈塞特：美联储加息似乎并不存在上行压力。\n\n财政部可通过扭转操作压低利率，从而",
+      "desc": "白宫国家经济委员会主任哈塞特：美联储加息似乎并不存在上行压力。\n\n财政部可通过扭转操作压低利率，从而减少赤字。\n\n对经济学家科克伦关于通胀的研究很感兴趣。\n\n分析显示低利率可能降低通胀。",
+      "source": "华尔街见闻",
+      "time": "23:46",
+      "url": "https://wallstreetcn.com/live/3210782",
+      "tickers": [],
+      "heat": 0.0,
+      "wscn_score": 1.0,
+      "type_hint": null,
+      "market_hint": null,
+      "level": "A",
+      "score": 5,
+      "markets": [
+        "全球宏观"
+      ],
+      "type": "policy",
+      "dirs": [
+        {
+          "m": "全球宏观",
+          "d": "down"
+        }
+      ],
+      "badges": [
+        "全球宏观"
+      ]
+    },
+    {
+      "id": "wscn-3210783",
+      "title": "英国国王召见英伟达、Anthropic，共商AI护栏原则",
+      "desc": "英国国王查尔斯三世在白金汉宫举办了一场招待会，他与人工智能（AI）领先企业（含谷歌DeepMind、英伟达、OpenAI、Anthropic PBC、微软、亚马逊）的多位高管共同发布了一整套原则，旨在确保人工智能的未来开发与部署能够最大程度地服务于人类尊严并造福社会。\n\n这套原则名为《邓弗里斯之家人工智能原则》（Dumfries House Principles for AI），其中警示称，必须秉持审慎以保护人类免遭技术滥用，并指出开发者和部署者应对可预见的危害分担”与之相称的责任”。\n\n英国正寻求在起草全球人工智能护栏、同时规避其最严重危害的进程中扮演角色；首相安迪·伯纳姆（Andy Burnham）呼吁在人工智能的开发和使用方面建立更严格的护栏，并希望英国在塑造全球规则方面发挥核心作用。",
+      "source": "华尔街见闻",
+      "time": "23:51",
+      "url": "https://wallstreetcn.com/live/3210783",
+      "tickers": [],
+      "heat": 0.0,
+      "wscn_score": 1.0,
+      "type_hint": null,
+      "market_hint": null,
+      "level": "A",
+      "score": 6,
+      "markets": [
+        "A股",
+        "科技"
+      ],
+      "type": "macro",
+      "dirs": [
+        {
+          "m": "A股",
+          "d": "flat"
+        },
+        {
+          "m": "科技",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "A股",
+        "科技"
+      ]
+    },
+    {
+      "id": "sina-5259920",
+      "title": "伊朗外交部发言人巴加埃： 在美国对伊朗实施非法单边强制措施与制裁的背景下，于德黑兰举办的第 18 届经济合作组织峰会传递",
+      "desc": "伊朗外交部发言人巴加埃： 在美国对伊朗实施非法单边强制措施与制裁的背景下，于德黑兰举办的第 18 届经济合作组织峰会传递出明确信号：地区各国清楚，区域未来的发展不能以排斥任何一个国家为代价。地缘区位、共同历史、共同利益以及经济发展的现实需求，让集体合作成为本地区所有国家实现可持续发展、维护政治独立的战略必然选择。",
+      "source": "新浪7x24",
+      "time": "23:54",
+      "url": "https://finance.sina.cn/7x24/2026-12-04/detail-inkayyxn5307987.d.html",
+      "tickers": [],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": null,
+      "level": "A",
+      "score": 5,
+      "markets": [
+        "全球宏观"
+      ],
+      "type": "geo",
+      "dirs": [
+        {
+          "m": "全球宏观",
+          "d": "down"
+        }
+      ],
+      "badges": [
+        "全球宏观"
+      ]
+    },
+    {
+      "id": "wscn-3210786",
+      "title": "花旗集团：看空2027年的欧洲利率市场，预计英国国债表现将好于欧洲其他主权债。\n\n预计英国央行的降息",
+      "desc": "花旗集团：看空2027年的欧洲利率市场，预计英国国债表现将好于欧洲其他主权债。\n\n预计英国央行的降息时间将早于欧洲央行。",
+      "source": "华尔街见闻",
+      "time": "23:55",
+      "url": "https://wallstreetcn.com/live/3210786",
+      "tickers": [],
+      "heat": 0.0,
+      "wscn_score": 1.0,
+      "type_hint": null,
+      "market_hint": null,
+      "level": "S",
+      "score": 10,
+      "markets": [
+        "A股",
+        "全球宏观"
+      ],
+      "type": "policy",
+      "dirs": [
+        {
+          "m": "A股",
+          "d": "up"
+        },
+        {
+          "m": "全球宏观",
+          "d": "up"
+        }
+      ],
+      "badges": [
+        "A股",
+        "全球宏观"
       ]
     }
   ],
   "liquidity": {
-    "calculated_at": "2026-12-04 16:42:05",
+    "calculated_at": "2026-12-05 00:25:23",
     "quotes": {
-      "dxy": 105.144,
-      "usdcnh": 6.6699,
-      "oil": 83.132,
-      "gold": 3669.976,
-      "sp500_fut": 7337.665,
-      "sp500_chg": -1.02,
-      "nasdaq_fut": 27047.618,
-      "nasdaq_chg": -2.27
+      "dxy": 104.8494,
+      "usdcnh": 6.6655,
+      "oil": 82.342,
+      "gold": 3781.848,
+      "sp500_fut": 7331.2,
+      "sp500_chg": -1.11,
+      "nasdaq_fut": 27052.28,
+      "nasdaq_chg": -2.26
     },
     "lines": {
       "GA": {
-        "score": 39,
-        "label": "偏紧",
-        "tone": "tight",
-        "meaning": "钱变贵变少，涨不动",
+        "score": 68,
+        "label": "中性",
+        "tone": "neutral",
+        "meaning": "不松不紧，正常节奏",
         "details": [
           {
             "name": "美联储政策",
-            "raw": 36,
+            "raw": 90,
             "weight": 30,
-            "weighted": 1080,
-            "evidence": "锚:美元指数=105.144"
+            "weighted": 2700,
+            "evidence": "消息命中[降息|降准|停止加息|结束加息|鸽派|宽松]"
           },
           {
             "name": "美债实际利率",
-            "raw": 47,
+            "raw": 95,
             "weight": 25,
-            "weighted": 1175,
-            "evidence": "宏观锚DXY=105.1"
+            "weighted": 2375,
+            "evidence": "消息命中[低利率|零利率]"
           },
           {
             "name": "美元指数DXY",
-            "raw": 36,
+            "raw": 39,
             "weight": 20,
-            "weighted": 720,
-            "evidence": "DXY=105.14"
+            "weighted": 780,
+            "evidence": "DXY=104.85"
           },
           {
             "name": "离岸美元融资",
             "raw": 47,
             "weight": 15,
             "weighted": 705,
-            "evidence": "宏观锚DXY=105.1"
+            "evidence": "宏观锚DXY=104.8"
           },
           {
             "name": "风险偏好",
             "raw": 20,
             "weight": 10,
             "weighted": 200,
-            "evidence": "期货均涨-1.65%"
+            "evidence": "期货均涨-1.69%"
           }
         ]
       },
       "A股": {
-        "score": 47,
+        "score": 48,
         "label": "偏紧",
         "tone": "tight",
         "meaning": "钱变贵变少，涨不动",
         "details": [
           {
             "name": "央行政策",
-            "raw": 57,
+            "raw": 58,
             "weight": 30,
-            "weighted": 1710,
-            "evidence": "锚:USD/CNH=6.6699"
+            "weighted": 1740,
+            "evidence": "锚:USD/CNH=6.6655"
           },
           {
             "name": "社融/M2",
             "raw": 47,
             "weight": 20,
             "weighted": 940,
-            "evidence": "宏观锚DXY=105.1"
+            "evidence": "宏观锚DXY=104.8"
           },
           {
             "name": "两市成交额",
             "raw": 47,
             "weight": 20,
             "weighted": 940,
-            "evidence": "宏观锚DXY=105.1"
+            "evidence": "宏观锚DXY=104.8"
           },
           {
             "name": "两融/ETF资金",
             "raw": 47,
             "weight": 20,
             "weighted": 940,
-            "evidence": "宏观锚DXY=105.1"
+            "evidence": "宏观锚DXY=104.8"
           },
           {
             "name": "风险偏好",
             "raw": 20,
             "weight": 10,
             "weighted": 200,
-            "evidence": "期货均涨-1.65%"
+            "evidence": "期货均涨-1.69%"
           }
         ]
       },
       "SOX": {
-        "score": 32,
+        "score": 46,
         "label": "偏紧",
         "tone": "tight",
         "meaning": "钱变贵变少，涨不动",
         "industry_score": 24,
-        "global_score": 39,
+        "global_score": 68,
         "global_weight": 0.5,
         "industry_weight": 0.5,
         "details": [
@@ -149,31 +424,31 @@
             "raw": 47,
             "weight": 20,
             "weighted": 940,
-            "evidence": "宏观锚DXY=105.1"
+            "evidence": "宏观锚DXY=104.8"
           },
           {
             "name": "半导体资金流",
             "raw": 47,
             "weight": 20,
             "weighted": 940,
-            "evidence": "宏观锚DXY=105.1"
+            "evidence": "宏观锚DXY=104.8"
           },
           {
             "name": "HBM/封装景气",
             "raw": 47,
             "weight": 10,
             "weighted": 470,
-            "evidence": "宏观锚DXY=105.1"
+            "evidence": "宏观锚DXY=104.8"
           }
         ]
       },
       "BTC": {
-        "score": 32,
+        "score": 44,
         "label": "偏紧",
         "tone": "tight",
         "meaning": "钱变贵变少，涨不动",
         "industry_score": 28,
-        "global_score": 39,
+        "global_score": 68,
         "global_weight": 0.4,
         "industry_weight": 0.6,
         "details": [
@@ -182,21 +457,21 @@
             "raw": 47,
             "weight": 25,
             "weighted": 1175,
-            "evidence": "宏观锚DXY=105.1"
+            "evidence": "宏观锚DXY=104.8"
           },
           {
             "name": "稳定币供应量",
             "raw": 47,
             "weight": 20,
             "weighted": 940,
-            "evidence": "宏观锚DXY=105.1"
+            "evidence": "宏观锚DXY=104.8"
           },
           {
             "name": "链上资金",
             "raw": 47,
             "weight": 15,
             "weighted": 705,
-            "evidence": "宏观锚DXY=105.1"
+            "evidence": "宏观锚DXY=104.8"
           }
         ]
       }
@@ -213,16 +488,24 @@
       {
         "slot": "2026-12-04 12",
         "date": "26年12月04号下午",
-        "GA": 39,
-        "A股": 47,
-        "SOX": 32,
-        "BTC": 32
+        "GA": 73,
+        "A股": 50,
+        "SOX": 49,
+        "BTC": 47
+      },
+      {
+        "slot": "2026-12-05 00",
+        "date": "26年12月05号上午",
+        "GA": 68,
+        "A股": 48,
+        "SOX": 46,
+        "BTC": 44
       }
     ]
   },
   "refresh_info": {
-    "time": "2026-12-04 16:42:05",
+    "time": "2026-12-05 00:25:23",
     "mode": "自动",
-    "text": "26年12月4号下午四点42分 自动刷新"
+    "text": "26年12月5号凌晨十二点25分 自动刷新"
   }
 }
