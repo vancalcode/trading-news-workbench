@@ -21,13 +21,10 @@
   .page-head h1{font-size:22px;color:var(--primary)}
   .page-head h1 span{color:var(--accent)}
   .page-head p{color:var(--muted);font-size:12px;margin-top:5px}
-  .statbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-  .stat{background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:7px 12px;font-size:11px;color:var(--muted);box-shadow:var(--shadow)}
-  .stat b{display:block;font-size:17px;color:var(--primary);line-height:1.2}
-  .stat.live b{color:var(--green)}
-  .refresh-box{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:6px 8px 6px 13px;box-shadow:var(--shadow)}
-  .refresh-box .rt{font-size:11px;color:var(--muted);line-height:1.4}
-  .refresh-box .rt b{color:var(--text)}
+  .refresh-box{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 8px 8px 14px;box-shadow:var(--shadow)}
+  .refresh-box .rt{font-size:11px;color:var(--muted);line-height:1.5;display:flex;flex-direction:column;gap:2px}
+  .refresh-box .rt .rt-label{font-size:10px;color:var(--muted)}
+  .refresh-box .rt b{color:var(--primary);font-size:12.5px;font-variant-numeric:tabular-nums}
   .refresh-box .rt .mode{font-weight:700;padding:1px 6px;border-radius:4px;font-size:10px;margin-left:4px}
   .mode.auto{background:var(--blue-bg);color:var(--blue)}
   .mode.manual{background:var(--red-bg);color:var(--red)}
@@ -230,11 +227,8 @@
     .wrap{max-width:100%}
     .page-head h1{font-size:19px}
     .page-head p{font-size:11px}
-    .statbar{width:100%;gap:6px}
-    .stat{flex:1;min-width:70px;text-align:center;font-size:10px;padding:6px 4px}
-    .stat b{font-size:14px}
-    .refresh-box{width:100%;margin-top:4px}
-    .rt{font-size:10px}
+    .refresh-box{width:100%;margin-top:8px;justify-content:space-between}
+    .refresh-box .rt b{font-size:12px}
     .tabs{gap:3px;padding:4px}
     .tab{padding:10px 8px;font-size:12px;gap:5px}
     .tab .ic{font-size:14px}
@@ -260,14 +254,9 @@
       <h1>交易消息 <span>工作台</span></h1>
       <p>A股 / 科技 / BTC 三线的消息与资金流动性监控。消息实时抓取，流动性评分每12小时更新。</p>
     </div>
-    <div class="statbar">
-      <div class="stat live">本次扫描<b id="stScan">—</b></div>
-      <div class="stat">入选<b id="stKeep">—</b></div>
-      <div class="stat">数据源<b id="stSrc">—</b></div>
-      <div class="refresh-box">
-        <div class="rt" id="refreshText">加载中…</div>
-        <button class="btn" id="refreshBtn">手动刷新</button>
-      </div>
+    <div class="refresh-box">
+      <div class="rt"><span class="rt-label">消息更新于</span><b id="refreshText">加载中…</b></div>
+      <button class="btn" id="refreshBtn">↻ 刷新消息</button>
     </div>
   </div>
 
@@ -293,11 +282,7 @@
   <div class="proto">
     <div class="proto-bar">
       <div class="brand"><i></i>交易消息工作台</div>
-      <div class="snapshot" id="snapshot">
-        <div class="snap">沪深300 <b>—</b></div>
-        <div class="snap">SOX <b>—</b></div>
-        <div class="snap">BTC <b>—</b></div>
-      </div>
+      <div class="snapshot" id="snapshot"></div>
     </div>
 
     <div class="toolbar">
@@ -328,7 +313,7 @@
           <ul id="crossList"></ul>
         </div>
         <div class="focus">
-          <h4 style="color:var(--muted)">待跟踪事件</h4>
+          <h4 style="color:var(--muted)">重大消息 · S级</h4>
           <ul id="trackList"></ul>
         </div>
       </aside>
@@ -501,20 +486,19 @@ function render(){
         items.map(m=>{
           const dirs=(m.dirs||[]).filter(d=>d.m===mk).map(d=>`<span class="dir ${d.d}">${DIR_TXT[d.d]}·${mk}</span>`).join("");
           const heatBadge=(m.heat!==undefined&&m.heat>0)?`<span class="heat">热度 ${m.heat}</span>`:"";
-          const titleHtml=m.url?`<a href="${m.url}" target="_blank" rel="noopener">${m.title}</a>`:m.title;
+          const cleanTitle=(m.title||"").replace(/^【(.+?)】/,"$1");
+          const titleHtml=m.url?`<a href="${m.url}" target="_blank" rel="noopener">${cleanTitle}</a>`:cleanTitle;
           return `<div class="card ${(m.level||"b").toLowerCase()}">
             <div class="card-top"><span class="badge ${(m.level||"b").toLowerCase()}">${m.level} ${m.level==="S"?"重大":m.level==="A"?"重要":"一般"}</span><span class="tag">${TYPE_LABELS[m.type]||"综合"}</span>${heatBadge}${dirs}</div>
             <h3>${titleHtml}</h3><p>${m.desc||""}</p>
-            <div class="card-foot"><span class="src">◷ ${m.time||""} · ${m.source||""}</span><span class="tickers">${(m.tickers||[]).map(t=>`<span class="ticker">${t}</span>`).join("")}</span></div>
+            <div class="card-foot"><span class="src" title="${m.time||""}">◷ ${fmtCardTime(m.time)} · ${m.source||""}</span><span class="tickers">${(m.tickers||[]).map(t=>`<span class="ticker">${t}</span>`).join("")}</span></div>
           </div>`;
         }).join("");
     }).join("");
   }
-  document.getElementById("stScan").textContent=state.scanned;
-  document.getElementById("stKeep").textContent=state.kept;
-  document.getElementById("stSrc").textContent=state.source||"—";
   document.getElementById("feedTitle").textContent=state.market==="全部"?"全部市场":state.market;
-  document.getElementById("feedMeta").textContent=`入选 ${state.kept} 条 · 已过滤 ${state.dropped} 条噪音 · 跨市场消息在多栏重复显示`;
+  const shown=state.market==="全部"?state.messages.length:(state.messages.filter(m=>(m.markets||[]).includes(state.market)).length);
+  document.getElementById("feedMeta").textContent=`共 ${shown} 条 · 按发布时间倒序`;
   const cross=state.messages.filter(m=>(m.markets||[]).length>=2).slice(0,4);
   document.getElementById("crossList").innerHTML=cross.length?cross.map(m=>`<li>${m.title}<small>${(m.dirs||[]).map(d=>d.m+DIR_TXT[d.d]).join(" / ")}</small></li>`).join(""):'<li style="color:var(--gray)">暂无跨市场消息</li>';
 }
@@ -522,8 +506,9 @@ function render(){
 function renderRefresh(){
   const ri=state.refreshInfo, box=document.getElementById("refreshText");
   if(ri){
-    const mode=ri.mode==="手动"?"manual":"auto";
-    box.innerHTML=`最近刷新 <b>${ri.text||ri.time}</b>`;
+    const manual=ri.mode==="手动";
+    const tag=manual?'<span class="mode manual">手动</span>':'<span class="mode auto">自动</span>';
+    box.innerHTML=`${ri.time||ri.text||""} ${tag}`;
   }else{ box.textContent="加载中…"; }
 }
 
@@ -534,12 +519,17 @@ function applyData(data){
   state.scanned=data.scanned||0; state.kept=data.kept||0; state.dropped=data.dropped||0;
   state.source=data.source||"";
   const q=(data.liquidity&&data.liquidity.quotes)||{};
+  // 市场情绪：从消息方向标签统计利好/利空
+  let bull=0,bear=0;
+  (data.messages||[]).forEach(m=>(m.dirs||[]).forEach(d=>{ if(d.d==="up")bull++; else if(d.d==="down")bear++; }));
+  const mood=bull+bear===0?"—":(bull>bear?`<span style="color:var(--red)">偏多 ${bull}</span>`:bear>bull?`<span style="color:var(--green)">偏空 ${bear}</span>`:"多空均衡");
   document.getElementById("snapshot").innerHTML=
-    `<div class="snap">沪深300 <b>—</b></div>`+
-    (q.nasdaq_fut?`<div class="snap">纳指期货 <b>${q.nasdaq_fut.toFixed(0)}</b></div>`:"")+
-    (q.dxy?`<div class="snap">美元指数 <b>${q.dxy.toFixed(2)}</b></div>`:"");
-  const track=state.messages.filter(m=>/将于|下周|本周|待公布|会议|数据发布/.test(m.title||"")).slice(0,3);
-  document.getElementById("trackList").innerHTML=track.length?track.map(m=>`<li>${m.title.slice(0,26)}<small>${(m.markets||[]).join(" / ")}</small></li>`).join(""):'<li style="color:var(--gray)">暂无</li>';
+    `<div class="snap">消息 <b>${(data.messages||[]).length}</b></div>`+
+    `<div class="snap">情绪 <b>${mood}</b></div>`+
+    (q.dxy?`<div class="snap">美元指数 <b>${q.dxy.toFixed(2)}</b></div>`:"")+
+    (q.nasdaq_fut?`<div class="snap">纳指期货 <b>${q.nasdaq_fut.toFixed(0)}</b></div>`:"");
+  const major=state.messages.filter(m=>m.level==="S").slice(0,4);
+  document.getElementById("trackList").innerHTML=major.length?major.map(m=>`<li>${escHtml((m.title||"").replace(/^【(.+?)】/,"$1").slice(0,30))}<small>${(m.markets||[]).join(" / ")}</small></li>`).join(""):'<li style="color:var(--gray)">暂无重大消息</li>';
   render(); renderLiquidity(); renderRefresh();
 }
 
@@ -549,8 +539,8 @@ async function loadData(){
     if(!resp.ok) throw new Error("http "+resp.status);
     applyData(await resp.json());
   }catch(e){
-    document.getElementById("refreshText").textContent="连接服务失败，请确认 server.py 已启动";
-    toast("无法连接本地服务");
+    document.getElementById("refreshText").textContent="连接失败";
+    toast("暂时无法获取消息，请稍后重试");
   }
 }
 
@@ -562,11 +552,12 @@ document.getElementById("refreshBtn").addEventListener("click",async function(){
     const res=await resp.json();
     if(!res.ok) throw new Error(res.error||"刷新失败");
     await loadData();
-    toast("已刷新："+(res.refresh_info?res.refresh_info.text:"完成"));
+    const t=state.refreshInfo&&state.refreshInfo.time;
+    toast("消息已更新 · "+(t||"刚刚"));
   }catch(e){
     toast("刷新失败："+e.message);
   }finally{
-    btn.disabled=false; btn.textContent="手动刷新";
+    btn.disabled=false; btn.textContent="↻ 刷新消息";
   }
 });
 
@@ -645,6 +636,12 @@ setInterval(loadFundFlow, 120000);  // 每2分钟刷新资金流
 
 /* ============ 盘中盯盘面板 ============ */
 function escHtml(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+// 卡片时间：2026-12-05 01:32:42 -> 12-05 01:32:42（完整时间在 title）
+function fmtCardTime(t){
+  if(!t) return "";
+  const m=String(t).match(/^\d{4}-(\d{2}-\d{2} \d{2}:\d{2}:\d{2})$/);
+  return m?m[1]:t;
+}
 // 报告文本里带 <br> 和 <b> 标签，做白名单保留
 function fmtBlk(t){
   return String(t||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
