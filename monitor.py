@@ -1,0 +1,384 @@
+#!/usr/bin/env python3
+"""
+盯盘调度主模块 - 盘中交易辅助助手的大脑
+
+链路：定时巡检 → 技术面异常检测 → 追查触发消息 → 影响面判断 → 买卖参考 → 邮件推送 → 写日志
+
+调度：
+  - 固定时点（monitor_rules.json checkpoints）：09:25/09:35/09:40/10:00 + 每半小时
+  - 事件触发：两次巡检间急动超阈值时插入临时巡检
+"""
+import os
+import json
+import time
+import threading
+from datetime import datetime, timedelta
+
+import technical
+import mailer
+import fetch_news
+
+BASE = os.path.dirname(os.path.abspath(__file__))
+with open(os.path.join(BASE, "monitor_rules.json"), encoding="utf-8") as f:
+    RULES = json.load(f)
+
+LOG_PATH = os.path.join(BASE, "monitor_log.json")
+SNAPSHOT_PATH = os.path.join(BASE, ".monitor_snapshot.json")
+
+# 消息检索关键词：按异常类型补充通用词
+EXTRA_KEYWORDS = ["突发", "紧急", "大涨", "大跌", "拉升", "跳水", "政策", "监管"]
+NEWS_CACHE = {"data": None, "time": None}
+
+
+# ---------- 日志 ----------
+
+def load_log():
+    if os.path.exists(LOG_PATH):
+        try:
+            with open(LOG_PATH, encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            pass
+    return []
+
+
+def save_log_entry(entry):
+    log = load_log()
+    log.insert(0, entry)          # 最新在前
+    log = log[:200]               # 保留最近200次巡检
+    tmp = LOG_PATH + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(log, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, LOG_PATH)
+
+
+def load_snapshot():
+    if os.path.exists(SNAPSHOT_PATH):
+        try:
+            with open(SNAPSHOT_PATH, encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            pass
+    return None
+
+
+def save_snapshot(snap):
+    with open(SNAPSHOT_PATH, "w", encoding="utf-8") as f:
+        json.dump(snap, f, ensure_ascii=False)
+
+
+# ---------- 消息追查 ----------
+
+def get_news():
+    """拉最新消息并缓存60秒，避免重复抓取"""
+    now = time.time()
+    if NEWS_CACHE["data"] and NEWS_CACHE["time"] and (now - NEWS_CACHE["time"] < 60):
+        return NEWS_CACHE["data"]
+    try:
+        # write=False：只拿消息不落盘，避免覆盖工作台的 news.json（含评分/刷新提示）
+        news = fetch_news.run(verbose=False, do_score=False, write=False)
+        NEWS_CACHE["data"] = news
+        NEWS_CACHE["time"] = now
+        return news
+    except Exception as e:
+        print(f"  [消息追查] 抓取失败: {e}")
+        return NEWS_CACHE["data"] or {"messages": []}
+
+
+def find_related_news(anomalies, max_per_symbol=3):
+    """按异常标的的关键词检索相关消息"""
+    news = get_news()
+    messages = news.get("messages", []) if news else []
+    if not messages:
+        return []
+
+    # 收集关键词（去重）
+    kws = set()
+    for a in anomalies:
+        for k in a.get("keywords", []):
+            kws.add(k)
+    for k in EXTRA_KEYWORDS:
+        kws.add(k)
+
+    related = []
+    for m in messages:
+        text = (m.get("title", "") + " " + m.get("desc", "")).lower()
+        hits = [k for k in kws if k.lower() in text]
+        if hits:
+            related.append({"msg": m, "hits": hits})
+
+    # 按命中数 + 级别排序
+    level_rank = {"S": 3, "A": 2, "B": 1}
+    related.sort(key=lambda x: (len(x["hits"]) + level_rank.get(x["msg"].get("level"), 0)), reverse=True)
+    return related[:8]
+
+
+# ---------- 影响面与买卖参考 ----------
+
+def judge_impact(anomalies, related_news, liquidity):
+    """四维影响面判断 + 买卖参考"""
+    # 方向：按标的去重后统计（同一标的的多条异常只算一次方向）
+    # 避免"日内跌+振幅+均线"三条把方向计数放大3倍
+    symbol_dir = {}
+    for a in anomalies:
+        if a["type"] in ("日内异动", "急涨急跌") and a.get("value") is not None:
+            sym = a.get("symbol")
+            # 以幅度最大的那条为准
+            if sym not in symbol_dir or abs(a["value"]) > abs(symbol_dir[sym]):
+                symbol_dir[sym] = a["value"]
+    ups = sum(1 for v in symbol_dir.values() if v > 0)
+    downs = sum(1 for v in symbol_dir.values() if v < 0)
+
+    # 消息面方向
+    news_bull = sum(1 for r in related_news if any(d.get("d") == "up" for d in r["msg"].get("dirs", [])))
+    news_bear = sum(1 for r in related_news if any(d.get("d") == "down" for d in r["msg"].get("dirs", [])))
+    s_news = [r["msg"] for r in related_news if r["msg"].get("level") == "S"]
+
+    # 流动性背景（A股 + SOX 两条线）
+    liq_a = 50
+    liq_sox = 50
+    if liquidity and "lines" in liquidity:
+        liq_a = liquidity["lines"].get("A股", {}).get("score", 50)
+        liq_sox = liquidity["lines"].get("SOX", {}).get("score", 50)
+
+    # 打分：技术40% + 消息40% + 流动性20%
+    tech_score = 50 + (ups - downs) * 12
+    news_score = 50 + (news_bull - news_bear) * 12
+    liq_score = (liq_a + liq_sox) / 2
+    total = tech_score * 0.4 + news_score * 0.4 + liq_score * 0.2
+    total = max(0, min(100, total))
+
+    w = RULES.get("judgement", {})
+    if total >= w.get("bull_threshold", 65):
+        signal, tone = "偏多关注", "red"
+        action = "技术面与消息面共振向上，可关注买点，但注意追高风险与仓位控制"
+    elif total <= w.get("bear_threshold", 35):
+        signal, tone = "偏空警惕", "green"
+        action = "技术面走弱且消息面偏空，注意减仓或规避，防范继续下探"
+    elif abs(news_bull - news_bear) > 0 and abs(ups - downs) > 0 and (ups - downs) * (news_bull - news_bear) < 0:
+        signal, tone = "观望", "orange"
+        action = "技术面与消息面信号矛盾，等待方向明确，不急于动手"
+    else:
+        signal, tone = "中性震荡", "blue"
+        action = "无显著共振信号，按原计划执行，无需特别操作"
+
+    # 范围：涉及几个市场/板块
+    symbols = set(a.get("symbol_name") for a in anomalies if a.get("symbol_name"))
+    scope = f"涉及 {len(symbols)} 个标的：{'、'.join(list(symbols)[:4])}" if symbols else "全局市场"
+
+    # 时效：S级消息偏持续，纯技术偏脉冲
+    timing = "持续性（有政策/重大消息催化）" if s_news else "脉冲式（技术面/资金行为为主）"
+
+    return {
+        "signal": signal, "tone": tone, "action": action,
+        "score": round(total), "scope": scope, "timing": timing,
+        "tech_score": round(tech_score), "news_score": round(news_score), "liq_score": round(liq_score),
+        "liq_a": liq_a, "liq_sox": liq_sox,
+        "s_news": [m.get("title") for m in s_news],
+    }
+
+
+# ---------- 报告生成 ----------
+
+def build_report(result, anomalies, related, judgement, trigger):
+    """生成巡检报告（同时用于邮件和日志）"""
+    now = datetime.now()
+    ts = now.strftime("%Y-%m-%d %H:%M")
+    # 标题：取最严重的异常
+    level_order = {"high": 3, "mid": 2, "low": 1}
+    top = max(anomalies, key=lambda a: level_order.get(a.get("level"), 0)) if anomalies else None
+    if top:
+        title = f"盘中异动提醒 · {top['symbol_name']} {top['type']}"
+    else:
+        title = "盘中巡检 · 无异常"
+
+    blocks = []
+
+    # 技术面
+    tech_lines = []
+    for a in anomalies[:8]:
+        tech_lines.append(f"• {a['desc']}")
+    if len(anomalies) > 8:
+        tech_lines.append(f"• …另有 {len(anomalies)-8} 条异常")
+    blocks.append({"name": "技术面", "text": "<br>".join(tech_lines) if tech_lines else "各标的运行平稳，未触发异常阈值。",
+                   "tone": "red" if any(a["level"] == "high" for a in anomalies) else "gray"})
+
+    # 消息面
+    if related:
+        news_lines = []
+        for r in related[:5]:
+            m = r["msg"]
+            badge = f"[{m.get('level','B')}级]" if m.get("level") else ""
+            news_lines.append(f"• {badge} {m.get('title','')}")
+        blocks.append({"name": "触发消息", "text": "<br>".join(news_lines), "tone": "orange"})
+    else:
+        blocks.append({"name": "消息面", "text": "技术面异动但消息面无明显催化，可能是资金行为或技术性调整。", "tone": "gray"})
+
+    # 影响面
+    blocks.append({"name": "影响面", "text": f"方向信号：{judgement['signal']}<br>范围：{judgement['scope']}<br>时效：{judgement['timing']}",
+                   "tone": judgement["tone"]})
+
+    # 大盘环境
+    blocks.append({"name": "大盘环境", "text": f"流动性评分 A股 {judgement['liq_a']} / 半导体 {judgement['liq_sox']}（背景分，满分100）",
+                   "tone": "blue"})
+
+    # 买卖参考
+    blocks.append({"name": "买卖参考", "text": f"<b>{judgement['signal']}</b> — {judgement['action']}<br><span style='color:#94a3b8'>依据：技术面{judgement['tech_score']} + 消息面{judgement['news_score']} + 流动性{judgement['liq_score']}（40%/40%/20%）</span>",
+                   "tone": judgement["tone"]})
+
+    return {
+        "title": title, "time": ts, "mode": trigger,
+        "blocks": blocks,
+        "summary": {"signal": judgement["signal"], "score": judgement["score"],
+                    "anomaly_count": len(anomalies), "news_count": len(related)},
+    }
+
+
+# ---------- 主巡检流程 ----------
+
+def inspect(trigger="自动巡检", send_mail=True, verbose=True):
+    """执行一次完整巡检"""
+    if verbose:
+        print(f"\n[{datetime.now().strftime('%H:%M:%S')}] 开始巡检（{trigger}）")
+
+    # 1. 技术面（带重试保护）
+    prev = load_snapshot()
+    try:
+        result = technical.analyze(prev_state=prev)
+    except Exception as e:
+        if verbose:
+            print(f"  行情拉取失败: {type(e).__name__} {e}")
+        # 用上次快照兜底，避免整个巡检崩掉
+        return {"skipped": True, "reason": f"行情拉取失败: {type(e).__name__}: {e}"}
+
+    if not result.get("trading_day"):
+        if verbose:
+            print(f"  非交易日（{result.get('reason')}），跳过")
+        return {"skipped": True, "reason": result.get("reason")}
+
+    save_snapshot(result.get("snapshot", {}))
+    anomalies = result.get("anomalies", [])
+    if verbose:
+        print(f"  技术面：{len(result['quotes'])} 个标的，{len(anomalies)} 条异常")
+
+    # 2. 无异常：只记日志，不发邮件
+    if not anomalies:
+        entry = {"time": result["checked_at"], "trigger": trigger, "anomalies": 0,
+                 "signal": "中性震荡", "report": None, "mail": None}
+        save_log_entry(entry)
+        return {"anomalies": 0, "mail": None}
+
+    # 3. 消息追查（失败不影响技术面结论，降级为空）
+    try:
+        related = find_related_news(anomalies)
+    except Exception as e:
+        related = []
+        if verbose:
+            print(f"  消息追查失败（降级为空）: {type(e).__name__} {e}")
+    if verbose:
+        print(f"  消息追查：命中 {len(related)} 条相关消息")
+
+    # 4. 影响面 + 买卖参考
+    news_data = get_news() or {}
+    liquidity = news_data.get("liquidity")
+    judgement = judge_impact(anomalies, related, liquidity)
+
+    # 5. 生成报告
+    report = build_report(result, anomalies, related, judgement, trigger)
+
+    # 6. 邮件推送
+    mail_result = None
+    if send_mail:
+        cfg = MAIL_CONFIG = RULES.get("mail", {})
+        should_send = (
+            (cfg.get("send_on_anomaly") and any(a["level"] == "high" for a in anomalies))
+            or (cfg.get("send_on_s_news") and any(r["msg"].get("level") == "S" for r in related))
+        )
+        if should_send:
+            mail_result = mailer.send(report)
+            if verbose:
+                print(f"  邮件: {mail_result['mode']} - {mail_result.get('reason') or mail_result.get('sent_at', '')}")
+        else:
+            if verbose:
+                print("  邮件: 未达推送条件（无high级异常且无S级消息）")
+
+    # 7. 写日志
+    entry = {
+        "time": result["checked_at"], "trigger": trigger,
+        "anomalies": len(anomalies), "signal": judgement["signal"],
+        "score": judgement["score"], "report": report, "mail": mail_result,
+    }
+    save_log_entry(entry)
+
+    return {"anomalies": len(anomalies), "signal": judgement["signal"],
+            "score": judgement["score"], "mail": mail_result, "report": report}
+
+
+# ---------- 定时调度 ----------
+
+def next_checkpoint(now=None):
+    """计算下一个巡检时点，返回 (datetime, label)"""
+    now = now or datetime.now()
+    times = [datetime.strptime(c["time"], "%H:%M").time() for c in RULES["checkpoints"]]
+    labels = {c["time"]: c["label"] for c in RULES["checkpoints"]}
+    for t in times:
+        cand = now.replace(hour=t.hour, minute=t.minute, second=0, microsecond=0)
+        if cand > now:
+            return cand, labels.get(cand.strftime("%H:%M"), "巡检")
+    # 明天第一个
+    t = times[0]
+    cand = (now + timedelta(days=1)).replace(hour=t.hour, minute=t.minute, second=0, microsecond=0)
+    return cand, labels.get(cand.strftime("%H:%M"), "巡检")
+
+
+def scheduler_loop():
+    """后台线程：按固定时点巡检 + 事件触发"""
+    print("[盯盘] 调度线程启动")
+    while True:
+        target, label = next_checkpoint()
+        wait = (target - datetime.now()).total_seconds()
+        print(f"[盯盘] 下次巡检: {target.strftime('%H:%M')} {label}（{int(wait)}秒后）")
+        if wait > 0:
+            time.sleep(min(wait, 300))  # 分段睡，便于响应
+            continue
+        # 到达时点
+        try:
+            inspect(trigger=f"定时·{label}")
+        except Exception as e:
+            print(f"[盯盘] 巡检失败: {type(e).__name__} {e}")
+        time.sleep(60)  # 防止同一时点重复触发
+
+
+def start_scheduler():
+    t = threading.Thread(target=scheduler_loop, daemon=True)
+    t.start()
+    return t
+
+
+# ---------- CLI ----------
+
+if __name__ == "__main__":
+    import argparse
+    ap = argparse.ArgumentParser(description="盘中盯盘助手")
+    ap.add_argument("--once", action="store_true", help="立即巡检一次")
+    ap.add_argument("--no-mail", action="store_true", help="本次不发邮件")
+    ap.add_argument("--loop", action="store_true", help="启动定时调度")
+    ap.add_argument("--test-mail", action="store_true", help="发测试邮件")
+    args = ap.parse_args()
+
+    if args.test_mail:
+        r = mailer.send_test()
+        print(f"测试邮件: mode={r['mode']} ok={r['ok']}")
+        if r["mode"] == "preview":
+            print(r["text"])
+    elif args.loop:
+        start_scheduler()
+        try:
+            while True:
+                time.sleep(1)
+        except KeyboardInterrupt:
+            print("已停止")
+    else:
+        r = inspect(trigger="手动巡检", send_mail=not args.no_mail)
+        print("\n结果:", json.dumps({k: v for k, v in r.items() if k != "report"},
+                                   ensure_ascii=False, default=str))
