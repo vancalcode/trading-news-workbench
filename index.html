@@ -141,6 +141,76 @@
   .toast{position:fixed;top:20px;right:20px;background:var(--primary);color:#fff;padding:11px 16px;border-radius:9px;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,.2);z-index:999;opacity:0;transform:translateY(-10px);transition:.25s;pointer-events:none}
   .toast.show{opacity:1;transform:none}
   @media(max-width:1100px){.liq-grid{grid-template-columns:repeat(2,1fr)}.board{grid-template-columns:1fr}.rail{display:none}}
+
+  /* ===== 盘中盯盘面板 ===== */
+  .mon-panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);margin-bottom:16px;overflow:hidden}
+  .mon-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,#f7f9fc,transparent)}
+  .mon-head h2{font-size:15px;color:var(--primary);display:flex;align-items:center;gap:8px;margin:0}
+  .mon-head h2 .dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px var(--green-bg)}
+  .mon-head h2 .dot.live{background:var(--red);box-shadow:0 0 0 3px var(--red-bg);animation:pulse 1.6s infinite}
+  @keyframes pulse{50%{opacity:.4}}
+  .mon-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .mail-status{font-size:11px;padding:4px 9px;border-radius:6px;background:var(--gray-bg);color:var(--muted)}
+  .mail-status.ok{background:var(--green-bg);color:var(--green)}
+  .btn-scan{background:var(--accent);color:#fff;border:0;border-radius:7px;padding:7px 13px;font-size:12px;font-weight:600;cursor:pointer}
+  .btn-scan:hover{background:var(--primary-2)}
+  .btn-scan:disabled{opacity:.6;cursor:wait}
+  .btn-ghost{background:var(--surface);color:var(--primary-2);border:1px solid var(--line);border-radius:7px;padding:6px 11px;font-size:11px;cursor:pointer}
+  .btn-ghost:hover{background:var(--surface-2)}
+  .mon-body{padding:14px 18px}
+  .mon-empty{color:var(--muted);font-size:12px;text-align:center;padding:22px}
+  .mon-item{border:1px solid var(--line);border-radius:10px;margin-bottom:10px;overflow:hidden}
+  .mon-item:last-child{margin-bottom:0}
+  .mon-item-h{display:flex;align-items:center;gap:10px;padding:10px 13px;background:var(--surface-2);flex-wrap:wrap}
+  .mon-item-h .sig{font-size:11px;font-weight:700;padding:3px 9px;border-radius:5px}
+  .sig.red{background:var(--red-bg);color:var(--red)} .sig.green{background:var(--green-bg);color:var(--green)}
+  .sig.orange{background:var(--orange-bg);color:var(--orange)} .sig.blue{background:var(--blue-bg);color:var(--blue)}
+  .mon-item-h .ttl{font-size:12.5px;font-weight:600;color:var(--primary);flex:1;min-width:180px}
+  .mon-item-h .tm{font-size:10.5px;color:var(--muted)}
+  .mon-item-h .trg{font-size:10px;color:var(--accent);background:var(--blue-bg);padding:2px 7px;border-radius:4px}
+  .mon-blocks{padding:8px 13px 12px}
+  .mon-blk{display:grid;grid-template-columns:74px 1fr;gap:8px;padding:6px 0;font-size:11.5px;line-height:1.65;border-top:1px dashed var(--line)}
+  .mon-blk:first-child{border-top:0}
+  .mon-blk .bn{color:var(--muted);font-weight:600}
+  .mon-blk .bt{color:var(--text)}
+  .mon-mail{font-size:10px;padding:2px 7px;border-radius:4px;margin-left:6px}
+  .mon-mail.sent{background:var(--green-bg);color:var(--green)}
+  .mon-mail.preview{background:var(--orange-bg);color:var(--orange)}
+  @media(max-width:760px){.mon-head{flex-direction:column;align-items:flex-start;gap:10px}.mon-blk{grid-template-columns:1fr}}
+
+  /* ===== 板块资金流看板 ===== */
+  .ff-panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);margin-bottom:16px;overflow:hidden}
+  .ff-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,#f7f9fc,transparent);flex-wrap:wrap;gap:10px}
+  .ff-head h2{font-size:15px;color:var(--primary);display:flex;align-items:center;gap:8px;margin:0}
+  .ff-head h2 .ico{width:8px;height:8px;border-radius:2px;background:var(--purple)}
+  .ff-head .ff-sub{font-size:10px;color:var(--muted);font-weight:400}
+  .ff-actions{display:flex;align-items:center;gap:8px}
+  .ff-upd{font-size:10.5px;color:var(--muted)}
+  .ff-body{padding:12px 16px 16px;overflow-x:auto}
+  .ff-table{width:100%;border-collapse:collapse;font-size:11.5px;min-width:900px}
+  .ff-table th{background:var(--surface-2);color:var(--primary);font-weight:700;text-align:right;padding:9px 10px;border-bottom:2px solid var(--line);white-space:nowrap;position:sticky;top:0}
+  .ff-table th:first-child,.ff-table td:first-child{text-align:left}
+  .ff-table th:nth-child(2),.ff-table td:nth-child(2){text-align:center}
+  .ff-table td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+  .ff-table tr:hover td{background:#fafcff}
+  .ff-name{font-weight:700;color:var(--primary)}
+  .ff-chg{font-weight:700;padding:2px 7px;border-radius:4px;font-size:10.5px}
+  .ff-chg.up{background:var(--red-bg);color:var(--red)}
+  .ff-chg.down{background:var(--green-bg);color:var(--green)}
+  .ff-pos{color:var(--red);font-weight:600}
+  .ff-neg{color:var(--green);font-weight:600}
+  .ff-trend{font-size:10px;font-weight:700;padding:3px 8px;border-radius:5px;display:inline-block}
+  .ff-trend.strong-up{background:var(--red-bg);color:var(--red)}
+  .ff-trend.up{background:#fdeee0;color:#c2560a}
+  .ff-trend.strong-down{background:var(--green-bg);color:var(--green)}
+  .ff-trend.down{background:#e0f2ea;color:#0f7a4d}
+  .ff-trend.flat{background:var(--gray-bg);color:var(--muted)}
+  .ff-spark{display:inline-flex;align-items:flex-end;gap:2px;height:26px;vertical-align:middle}
+  .ff-spark i{width:6px;border-radius:1px 1px 0 0;display:block;min-height:2px}
+  .ff-spark i.pos{background:var(--red)} .ff-spark i.neg{background:var(--green)}
+  .ff-legend{display:flex;gap:14px;font-size:10px;color:var(--muted);padding:6px 0 0}
+  .ff-legend b{font-weight:600}
+  @media(max-width:760px){.ff-head{flex-direction:column;align-items:flex-start}}
 </style>
 </head>
 <body>
@@ -168,6 +238,33 @@
     </div>
     <div class="liq-grid" id="liqGrid"></div>
     <div class="liq-detail" id="liqDetail"></div>
+  </div>
+
+  <div class="mon-panel">
+    <div class="mon-head">
+      <h2><span class="dot"></span>盘中盯盘助手 <span style="font-size:10px;color:var(--muted);font-weight:400">开盘关键点位自动巡检 · 异常追查消息 · 发邮件提醒</span></h2>
+      <div class="mon-actions">
+        <span class="mail-status" id="mailStatus">邮件未配置</span>
+        <button class="btn-ghost" id="mailTestBtn">测试邮件</button>
+        <button class="btn-scan" id="scanBtn">立即巡检</button>
+      </div>
+    </div>
+    <div class="mon-body" id="monBody">
+      <div class="mon-empty">暂无巡检记录。点击「立即巡检」开始，或等待下一个开盘时点自动巡检。</div>
+    </div>
+  </div>
+
+  <div class="ff-panel">
+    <div class="ff-head">
+      <h2><span class="ico"></span>板块资金流看板 <span class="ff-sub">17个热门板块 · 主力净流入 · 近3日/5日趋势对比</span></h2>
+      <div class="ff-actions">
+        <span class="ff-upd" id="ffUpd">—</span>
+        <button class="btn-ghost" id="ffRefreshBtn">刷新资金流</button>
+      </div>
+    </div>
+    <div class="ff-body" id="ffBody">
+      <div class="mon-empty">资金流数据加载中…</div>
+    </div>
   </div>
 
   <div class="proto">
@@ -414,6 +511,144 @@ document.getElementById("marketNav").addEventListener("click",e=>{
   render();
 });
 document.getElementById("searchBox").addEventListener("input",e=>{ state.query=e.target.value; render(); });
+
+/* ============ 板块资金流看板 ============ */
+const TREND_CLS={"持续增强":"strong-up","转为增强":"up","增强":"up","震荡":"flat","持平":"flat","转为减弱":"down","减弱":"down","持续减弱":"strong-down"};
+function fmtYi(v){ const n=Number(v||0); return (n>=0?"+":"")+n.toFixed(2)+"亿"; }
+function clsOf(v){ return Number(v||0)>=0?"ff-pos":"ff-neg"; }
+function sparkline(days){
+  if(!days||!days.length) return "";
+  // 归一化到0-26px高度，正红负绿
+  const max=Math.max(...days.map(d=>Math.abs(d.net)),0.01);
+  return '<span class="ff-spark">'+days.map(d=>{
+    const h=Math.max(2,Math.abs(d.net)/max*24);
+    const cls=d.net>=0?"pos":"neg";
+    return `<i class="${cls}" style="height:${h}px" title="${d.date} ${d.net>=0?'+':''}${d.net}亿"></i>`;
+  }).join("")+'</span>';
+}
+function renderFundFlow(d){
+  const body=document.getElementById("ffBody");
+  if(!d||!d.sectors||!d.sectors.length){
+    body.innerHTML='<div class="mon-empty">暂无资金流数据</div>'; return;
+  }
+  document.getElementById("ffUpd").textContent="更新 "+(d.updated_at||"").slice(5);
+  let rows=d.sectors.map(s=>{
+    const chgCls=s.change>=0?"up":"down";
+    const trCls=TREND_CLS[s.trend]||"flat";
+    const d3=s.d3?`${fmtYi(s.d3.recent)} <span style="color:var(--muted);font-size:10px">vs前 ${fmtYi(s.d3.previous)}</span>`:"—";
+    const d5=s.d5?`${fmtYi(s.d5.recent)} <span style="color:var(--muted);font-size:10px">vs前 ${fmtYi(s.d5.previous)}</span>`:"—";
+    return `<tr>
+      <td class="ff-name">${escHtml(s.name)}</td>
+      <td><span class="ff-chg ${chgCls}">${s.change>=0?"+":""}${s.change.toFixed(2)}%</span></td>
+      <td class="${clsOf(s.today_net)}">${fmtYi(s.today_net)}</td>
+      <td class="${clsOf(s.today_main)}">${fmtYi(s.today_main)}</td>
+      <td>${d3}</td>
+      <td>${d5}</td>
+      <td><span class="ff-trend ${trCls}">${escHtml(s.trend)}</span></td>
+      <td>${sparkline(s.history_5d)}</td>
+    </tr>`;
+  }).join("");
+  body.innerHTML=`<table class="ff-table">
+    <thead><tr><th>板块</th><th>今日涨跌</th><th>今日净流入</th><th>主力净额</th><th>近3日(对比前3日)</th><th>近5日(对比前5日)</th><th>趋势</th><th>近5日走势</th></tr></thead>
+    <tbody>${rows}</tbody></table>
+    <div class="ff-legend"><span><b style="color:var(--red)">红柱/红字</b> = 资金净流入</span><span><b style="color:var(--green)">绿柱/绿字</b> = 资金净流出</span><span><b>趋势</b> = 近3/5日净流入额 vs 前3/5日：增强=资金流入增加或流出收窄，减弱=流入减少或流出扩大（不代表当日正负）</span></div>`;
+}
+async function loadFundFlow(){
+  try{
+    const r=await fetch("/api/fundflow"); const d=await r.json();
+    renderFundFlow(d);
+  }catch(e){}
+}
+document.getElementById("ffRefreshBtn").addEventListener("click",async function(){
+  const btn=this; btn.disabled=true; const old=btn.textContent; btn.textContent="刷新中…";
+  toast("正在刷新 17 个板块资金流…");
+  try{
+    const r=await fetch("/api/fundflow/refresh",{method:"POST"}); const d=await r.json();
+    if(d.ok){ toast("资金流已更新："+d.count+"个板块"); loadFundFlow(); }
+    else toast("刷新失败："+d.error);
+  }catch(e){ toast("刷新失败："+e.message); }
+  finally{ btn.disabled=false; btn.textContent=old; }
+});
+loadFundFlow();
+setInterval(loadFundFlow, 120000);  // 每2分钟刷新资金流
+
+/* ============ 盘中盯盘面板 ============ */
+function escHtml(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+// 报告文本里带 <br> 和 <b> 标签，做白名单保留
+function fmtBlk(t){
+  return String(t||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+    .replace(/&lt;br&gt;/g,"<br>").replace(/&lt;\/?b&gt;/g,m=>m.includes("/")?"</b>":"<b>")
+    .replace(/&lt;span[^&]*&gt;/g,"").replace(/&lt;\/span&gt;/g,"");
+}
+function renderMonitor(log){
+  const box=document.getElementById("monBody");
+  if(!log||!log.length){
+    box.innerHTML='<div class="mon-empty">暂无巡检记录。点击「立即巡检」开始，或等待下一个开盘时点自动巡检。</div>';
+    return;
+  }
+  box.innerHTML=log.slice(0,8).map(e=>{
+    if(e.skipped||!e.report){
+      return `<div class="mon-item"><div class="mon-item-h"><span class="tm">${escHtml(e.time||e.reason||"")}</span><span class="trg">${escHtml(e.trigger||"")}</span></div></div>`;
+    }
+    const r=e.report, sig=(r.summary&&r.summary.signal)||e.signal||"—";
+    const tone=(sig.includes("多")?"red":sig.includes("空")?"green":sig.includes("观望")?"orange":"blue");
+    const mailTag=e.mail?(e.mail.mode==="sent"?'<span class="mon-mail sent">邮件已发</span>':'<span class="mon-mail preview">邮件预览</span>'):"";
+    const blocks=(r.blocks||[]).map(b=>`<div class="mon-blk"><div class="bn">${escHtml(b.name)}</div><div class="bt">${fmtBlk(b.text)}</div></div>`).join("");
+    return `<div class="mon-item">
+      <div class="mon-item-h">
+        <span class="sig ${tone}">${escHtml(sig)}</span>
+        <span class="ttl">${escHtml(r.title)}</span>
+        <span class="trg">${escHtml(e.trigger||"")}</span>
+        <span class="tm">${escHtml(r.time)}</span>${mailTag}
+      </div>
+      <div class="mon-blocks">${blocks}</div>
+    </div>`;
+  }).join("");
+}
+async function loadMonitor(){
+  try{
+    const r=await fetch("/api/monitor/log");
+    const d=await r.json();
+    if(d.ok) renderMonitor(d.log);
+  }catch(e){}
+}
+async function loadMailStatus(){
+  try{
+    const r=await fetch("/api/monitor/mail/config");
+    const d=await r.json();
+    const el=document.getElementById("mailStatus");
+    if(d.configured){ el.textContent="邮件已配置"; el.className="mail-status ok"; }
+    else{ el.textContent="邮件未配置"; el.className="mail-status"; }
+  }catch(e){}
+}
+// 手动巡检
+document.getElementById("scanBtn").addEventListener("click",async function(){
+  const btn=this; btn.disabled=true; btn.textContent="巡检中…";
+  toast("正在巡检 6 个标的…");
+  try{
+    const r=await fetch("/api/monitor/inspect",{method:"POST"});
+    const d=await r.json();
+    if(d.ok){
+      toast(`巡检完成：${d.anomalies||0} 条异常 · ${d.signal||"无信号"}`);
+      loadMonitor();
+    }else toast("巡检失败："+d.error);
+  }catch(e){ toast("巡检失败："+e.message); }
+  finally{ btn.disabled=false; btn.textContent="立即巡检"; }
+});
+// 测试邮件
+document.getElementById("mailTestBtn").addEventListener("click",async function(){
+  const btn=this; btn.disabled=true; const old=btn.textContent; btn.textContent="发送中…";
+  try{
+    const r=await fetch("/api/monitor/mail/test",{method:"POST"});
+    const d=await r.json();
+    if(d.mode==="sent") toast("测试邮件已发送");
+    else toast("未配置邮件："+(d.reason||"请先在 monitor_rules.json 填写"));
+  }catch(e){ toast("测试失败："+e.message); }
+  finally{ btn.disabled=false; btn.textContent=old; }
+});
+loadMonitor();
+loadMailStatus();
+setInterval(loadMonitor, 60000);  // 每60秒刷新盯盘日志
 
 loadData();
 </script>
