@@ -164,6 +164,7 @@ def analyze(prev_state=None):
     # A股行情：非交易日跳过（但美股照常拉，因时差原因周末凌晨仍可能是美股交易时段）
     quotes = fetch_quotes() if ok else {}
     anomalies = []
+    analyze._klines = {}   # 缓存本轮日K，供 ICT+PA 研判复用，避免重复请求
 
     for s in SYMBOLS:
         key = s["key"]
@@ -171,6 +172,7 @@ def analyze(prev_state=None):
         if not q:
             continue
         kline = fetch_kline(key)
+        analyze._klines[key] = kline   # 供 ICT+PA 复用
         closes = [k["close"] for k in kline]
         volumes = [k["volume"] for k in kline]
 
@@ -357,9 +359,20 @@ def analyze(prev_state=None):
     snapshot.update({k: {"price": v["price"], "time": datetime.now().strftime("%H:%M:%S")}
                      for k, v in us_quotes.items()})
 
+    # ICT+PA 技术研判（基于已拉的日K，带观点而非复述行情）
+    views = {}
+    if RULES.get("ictpa", {}).get("enabled", True):
+        try:
+            import ictpa
+            stock_klines = getattr(analyze, "_klines", {})  # analyze 内用局部缓存
+            views = ictpa.build_view_all(quotes, us_quotes, lambda k: stock_klines.get(k, []))
+        except Exception as e:
+            print(f"  [ICT/PA] 研判生成失败: {type(e).__name__} {e}")
+
     return {"trading_day": ok, "a_share_reason": reason,
             "quotes": quotes, "anomalies": anomalies,
             "us_quotes": us_quotes, "us_anomalies": us_anomalies,
+            "views": views,
             "snapshot": snapshot, "checked_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S")}
 
 

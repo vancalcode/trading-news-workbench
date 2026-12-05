@@ -174,5 +174,15 @@
     "weights": {"technical": 0.4, "news": 0.4, "liquidity": 0.2},
     "bull_threshold": 65,
     "bear_threshold": 35
+  },
+
+  "_ictpa_note": "ICT+PA技术研判引擎。支撑/压力为区间(聚类摆动点)；流动性点位BSL=前高/等高池、SSL=前低/等低池；结构=HH/HL、LH/LL、BOS、CHoCH；reaction=价格到位后的影线拒绝/收盘位置/流动性下扫后收回(sweep)。研判为概率语言非投资建议。美股无日K→降级52周区间分析。",
+  "ictpa": {
+    "enabled": true,
+    "kline_bars": 40,
+    "swing_order": 2,
+    "zone_tolerance_pct": 0.5,
+    "equal_tolerance_pct": 0.3,
+    "premium_lookback": 20
   }
 }

@@ -25,6 +25,7 @@ with open(os.path.join(BASE, "monitor_rules.json"), encoding="utf-8") as f:
 LOG_PATH = os.path.join(BASE, "monitor_log.json")
 US_QUOTES_PATH = os.path.join(BASE, "us_quotes.json")
 SNAPSHOT_PATH = os.path.join(BASE, ".monitor_snapshot.json")
+TECH_VIEW_PATH = os.path.join(BASE, "technical_view.json")   # ICT+PA 技术研判落盘
 
 # 消息检索关键词：按异常类型补充通用词
 EXTRA_KEYWORDS = ["突发", "紧急", "大涨", "大跌", "拉升", "跳水", "政策", "监管"]
@@ -266,7 +267,7 @@ def build_report(result, anomalies, related, judgement, trigger, us_anomalies=No
 
     blocks = []
 
-    # 技术面
+    # 技术面（异常事实）
     tech_lines = []
     for a in anomalies[:8]:
         tech_lines.append(f"• {a['desc']}")
@@ -274,6 +275,28 @@ def build_report(result, anomalies, related, judgement, trigger, us_anomalies=No
         tech_lines.append(f"• …另有 {len(anomalies)-8} 条异常")
     blocks.append({"name": "技术面", "text": "<br>".join(tech_lines) if tech_lines else "各标的运行平稳，未触发异常阈值。",
                    "tone": "red" if any(a["level"] == "high" for a in anomalies) else "gray"})
+
+    # ★ ICT+PA 技术研判（带观点，不是复述）—— 针对异动标的
+    views = (result.get("views") or {})
+    if views:
+        focus_keys = list(dict.fromkeys([a.get("symbol") for a in anomalies + us_anomalies if a.get("symbol")]))
+        # 最多展示3个异动标的的研判
+        view_lines = []
+        for key in focus_keys[:3]:
+            v = views.get(key)
+            if not v:
+                continue
+            vw = v.get("view", {})
+            stance = vw.get("stance", "中性")
+            color = "var(--red)" if "偏多" in stance else ("var(--green)" if "偏空" in stance else "var(--muted)")
+            view_lines.append(
+                f"• <b style='color:{color}'>{v['name']} · {stance}</b>：{vw.get('headline','')}<br>"
+                f"  <span style='color:#64748b'>依据：{vw.get('reasoning','')}</span><br>"
+                f"  <span style='color:#64748b'>位：{vw.get('trigger','')}；失效：{vw.get('invalidation','')}</span>"
+            )
+        if view_lines:
+            blocks.append({"name": "ICT/PA研判", "text": "<br>".join(view_lines),
+                           "tone": "orange"})
 
     # 事件驱动（带明确时间戳）
     if related:
@@ -354,6 +377,17 @@ def inspect(trigger="自动巡检", send_mail=True, verbose=True):
             json.dump(uq_payload, f, ensure_ascii=False, indent=2)
         os.replace(tmp, US_QUOTES_PATH)
 
+    # ICT+PA 技术研判落盘，供前端盯盘中心展示（原子写入）
+    views = result.get("views", {})
+    if views:
+        tv_payload = {"updated_at": result["checked_at"], "views": views}
+        tmp = TECH_VIEW_PATH + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(tv_payload, f, ensure_ascii=False, indent=2)
+        os.replace(tmp, TECH_VIEW_PATH)
+        if verbose:
+            print(f"  技术研判：{len(views)} 个标的已生成 ICT/PA 研判")
+
     anomalies = result.get("anomalies", [])
     if verbose:
         print(f"  技术面：A股{len(result['quotes'])}标的/{len(anomalies)}异常，美股{len(us_quotes)}标的/{len(us_anomalies)}异常")
@@ -428,6 +462,29 @@ def inspect(trigger="自动巡检", send_mail=True, verbose=True):
 
 
 # ---------- 定时调度 ----------
+
+def generate_technical_view(verbose=True):
+    """
+    轻量生成 ICT+PA 技术研判并落盘（不写日志、不发邮件）。
+    用于服务启动时预生成，让前端一打开就有研判可看。
+    """
+    try:
+        result = technical.analyze()
+    except Exception as e:
+        if verbose:
+            print(f"  [研判预生成] 行情拉取失败: {type(e).__name__} {e}")
+        return {"ok": False, "reason": str(e)}
+    views = result.get("views", {})
+    if views:
+        tv_payload = {"updated_at": result["checked_at"], "views": views}
+        tmp = TECH_VIEW_PATH + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(tv_payload, f, ensure_ascii=False, indent=2)
+        os.replace(tmp, TECH_VIEW_PATH)
+    if verbose:
+        print(f"  [研判预生成] {len(views)} 个标的 ICT/PA 研判已落盘")
+    return {"ok": True, "count": len(views)}
+
 
 def next_checkpoint(now=None):
     """计算下一个巡检时点（A股+美股），返回 (datetime, label)"""

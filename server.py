@@ -146,6 +146,16 @@ def api_monitor_us():
         return jsonify({"ok": False, "error": str(e)}), 500
 
 
+@app.route("/api/monitor/tech")
+def api_monitor_tech():
+    """ICT+PA 技术研判（带观点的盯盘分析）"""
+    try:
+        with open(os.path.join(BASE, "technical_view.json"), "r", encoding="utf-8") as f:
+            return jsonify(json.load(f))
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
 @app.route("/api/monitor/log")
 def api_monitor_log():
     try:
@@ -194,12 +204,18 @@ def api_mail_test():
 # ---------- 启动 ----------
 
 def initial_refresh_async():
-    """后台执行首次数据刷新（抓消息+评分+资金流），不阻塞服务启动"""
+    """后台执行首次数据刷新（抓消息+评分+资金流+ICT/PA研判），不阻塞服务启动"""
     try:
         do_fetch_and_score(mode="自动")
         print("[启动] 首次数据刷新完成")
     except Exception as e:
         print(f"[启动] 首次刷新失败: {type(e).__name__} {e}")
+    # 预生成 ICT+PA 研判，让前端一打开就有带观点的分析
+    try:
+        import monitor
+        monitor.generate_technical_view()
+    except Exception as e:
+        print(f"[启动] 研判预生成失败: {type(e).__name__} {e}")
 
 
 def main():

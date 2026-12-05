@@ -1,11 +1,91 @@
 {
-  "updated_at": "2026-12-05 12:41:21",
+  "updated_at": "2026-12-05 13:05:42",
   "source": "华尔街见闻+新浪7x24",
   "scanned": 60,
-  "kept": 5,
+  "kept": 4,
   "dropped": 50,
-  "dedup_removed": 5,
+  "dedup_removed": 6,
   "messages": [
+    {
+      "id": "sina-5260455",
+      "title": "【美银警告：市场正闪现2008金融危机与日本房地产泡沫破裂前信号】在一轮紧缩周期中，债市往往会成为刺破股市泡沫的尖刀。回",
+      "desc": "【美银警告：市场正闪现2008金融危机与日本房地产泡沫破裂前信号】在一轮紧缩周期中，债市往往会成为刺破股市泡沫的尖刀。回顾历史，经通胀调整的美债实际利率达到3%，引发了2008年的全球金融危机，而互联网泡沫与日本房地产泡沫，都是被4%的实际利率戳破的。眼下让美银担忧的是，如今美国10年期通胀保值国债（TIPS）的收益率正逼近3%。从下周开始，全球将迎来新一轮央行议息会议，市场普遍预期，包括美联储在内多家主要经济体央行计划加息，这对现阶段受AI交易波动的投资者风险偏好而言可能是致命打击。“太阳底下并无新事。”美国银行首席投资策略师迈克尔·哈特内特在周五发布的《资金流向》（Flow Show）报告中写道。",
+      "source": "新浪7x24",
+      "time": "2026-12-05 13:01:32",
+      "url": "https://finance.sina.cn/7x24/2026-12-05/detail-inkcaakt4803759.d.html",
+      "tickers": [],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": null,
+      "level": "A",
+      "score": 5,
+      "markets": [
+        "科技",
+        "全球宏观",
+        "A股",
+        "BTC"
+      ],
+      "type": "policy",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "down"
+        },
+        {
+          "m": "全球宏观",
+          "d": "down"
+        },
+        {
+          "m": "A股",
+          "d": "down"
+        },
+        {
+          "m": "BTC",
+          "d": "down"
+        }
+      ],
+      "badges": [
+        "科技",
+        "全球宏观",
+        "A股",
+        "BTC"
+      ]
+    },
+    {
+      "id": "wscn-3210973",
+      "title": "谷歌将停止信任使用P‑256 的CA密钥，加速后量子迁移",
+      "desc": "美国当地时间12月3日，谷歌与火狐浏览器开发商Mozilla分别宣布将弃用椭圆曲线加密算法 P-256（secp256r1）。谷歌称，自2027年3月15日起，Chrome将不再信任证书链中含使用P-256密钥的根证书或中间CA密钥的站点，并向用户显示整页警告。Mozilla则未在TLS证书上设定硬性期限。",
+      "source": "华尔街见闻",
+      "time": "2026-12-05 12:56:22",
+      "ts": 1796446582.0,
+      "url": "https://wallstreetcn.com/live/3210973",
+      "tickers": [],
+      "heat": 0.0,
+      "wscn_score": 1.0,
+      "type_hint": null,
+      "market_hint": null,
+      "level": "A",
+      "score": 5,
+      "markets": [
+        "科技",
+        "BTC"
+      ],
+      "type": "company",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "flat"
+        },
+        {
+          "m": "BTC",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "科技",
+        "BTC"
+      ]
+    },
     {
       "id": "wscn-3210963",
       "title": "国家级脑机接口数据中心启动筹建#",
@@ -69,176 +149,90 @@
         "科技",
         "A股"
       ]
-    },
-    {
-      "id": "sina-5260424",
-      "title": "【对冲基金原油多头创四个月最快增仓】中东局势升级触发原油仓位急转，全球对冲基金正以8月以来最快的速度加码布伦特原油的看涨",
-      "desc": "【对冲基金原油多头创四个月最快增仓】中东局势升级触发原油仓位急转，全球对冲基金正以8月以来最快的速度加码布伦特原油的看涨押注。市场分析认为，本轮资金集中加仓，核心原因是中东能源通道安全风险持续存在。路透援引航运追踪机构Vortexa初步数据称，11月波斯湾原油、凝析油以及成品油装载量维持在冲突前水平的八成以上，较10月小幅回落；伊朗在11月至12月持续袭击途经霍尔木兹海峡的油气轮，也门胡塞武装打击沙特能源基础设施，两条关键供应线共同对海湾能源出口构成威胁，为油价提供支撑。不过机构对后续行情的判断分歧明显。瑞典SEB首席大宗商品分析师Bjarne Schieldrop表示，市场关注点已经转向2027年的供应盈余，而非中东危机，同时提到各方袭击仍不时发生，但在海湾地区已经形成一种新的常态化运行状态。（中国基金报）",
-      "source": "新浪7x24",
-      "time": "2026-12-05 11:41:15",
-      "url": "https://finance.sina.cn/7x24/2026-12-05/detail-inkcaaky4961443.d.html",
-      "tickers": [],
-      "heat": 0.0,
-      "type_hint": null,
-      "market_hint": null,
-      "level": "A",
-      "score": 5,
-      "markets": [
-        "科技",
-        "全球宏观"
-      ],
-      "type": "industry",
-      "dirs": [
-        {
-          "m": "科技",
-          "d": "flat"
-        },
-        {
-          "m": "全球宏观",
-          "d": "flat"
-        }
-      ],
-      "badges": [
-        "科技",
-        "全球宏观"
-      ]
-    },
-    {
-      "id": "sina-5260420",
-      "title": "美军：12月4日，美军中央司令部部队成功营救了一名在阿曼近海紧急弹射逃生的美国空军F-16飞行员。事件的确切原因仍在调查",
-      "desc": "美军：12月4日，美军中央司令部部队成功营救了一名在阿曼近海紧急弹射逃生的美国空军F-16飞行员。事件的确切原因仍在调查中。该飞行员目前状况良好。",
-      "source": "新浪7x24",
-      "time": "2026-12-05 11:35:58",
-      "url": "https://finance.sina.cn/7x24/2026-12-05/detail-inkcaakt4745536.d.html",
-      "tickers": [],
-      "heat": 0.0,
-      "type_hint": null,
-      "market_hint": null,
-      "level": "A",
-      "score": 4,
-      "markets": [
-        "全球宏观"
-      ],
-      "type": "综合",
-      "dirs": [
-        {
-          "m": "全球宏观",
-          "d": "flat"
-        }
-      ],
-      "badges": [
-        "全球宏观"
-      ]
-    },
-    {
-      "id": "wscn-3210939",
-      "title": "技术迭代带动产业链价值重构，光通信行业并购整合提速",
-      "desc": "剑桥科技拟以15.2亿元入股苏州鼎芯，豪威集团拟以84.29亿元收购镭芯光电99.1671%股份……光通信行业的并购整合持续提速。记者梳理发现，随着AI算力对光互连需求快速增长，光芯片市场爆发，磷化铟成为AI算力产业链最紧缺的上游材料之一。在此背景下，国内外光通信公司纷纷通过投资、并购等方式，加快向产业链上游布局。与此同时，新玩家也在跨界进入，带动产业链整合提速。（上海证券报）",
-      "source": "华尔街见闻",
-      "time": "2026-12-05 09:06:11",
-      "ts": 1796432771.0,
-      "url": "https://wallstreetcn.com/live/3210939",
-      "tickers": [],
-      "heat": 0.0,
-      "wscn_score": 1.0,
-      "type_hint": null,
-      "market_hint": null,
-      "level": "A",
-      "score": 5,
-      "markets": [
-        "科技",
-        "BTC"
-      ],
-      "type": "industry",
-      "dirs": [
-        {
-          "m": "科技",
-          "d": "flat"
-        },
-        {
-          "m": "BTC",
-          "d": "flat"
-        }
-      ],
-      "badges": [
-        "科技",
-        "BTC"
-      ]
     }
   ],
   "liquidity": {
-    "calculated_at": "2026-12-05 12:41:26",
-    "quotes": {},
+    "calculated_at": "2026-12-05 13:05:42",
+    "quotes": {
+      "dxy": 104.9478,
+      "usdcnh": 6.665,
+      "oil": 82.956,
+      "gold": 3820.236,
+      "sp500_fut": 7298.27,
+      "sp500_chg": -1.55,
+      "nasdaq_fut": 26915.438,
+      "nasdaq_chg": -2.75
+    },
     "lines": {
       "GA": {
-        "score": 50,
-        "label": "中性",
-        "tone": "neutral",
-        "meaning": "不松不紧，正常节奏",
+        "score": 39,
+        "label": "偏紧",
+        "tone": "tight",
+        "meaning": "钱变贵变少，涨不动",
         "details": [
           {
             "name": "美联储政策",
-            "raw": 50,
+            "raw": 38,
             "weight": 30,
-            "weighted": 1500,
-            "evidence": "默认值"
+            "weighted": 1140,
+            "evidence": "锚:美元指数=104.9478"
           },
           {
             "name": "美债实际利率",
-            "raw": 50,
+            "raw": 47,
             "weight": 25,
-            "weighted": 1250,
-            "evidence": "默认值"
+            "weighted": 1175,
+            "evidence": "宏观锚DXY=104.9"
           },
           {
             "name": "美元指数DXY",
-            "raw": 50,
+            "raw": 38,
             "weight": 20,
-            "weighted": 1000,
-            "evidence": "默认值"
+            "weighted": 760,
+            "evidence": "DXY=104.95"
           },
           {
             "name": "离岸美元融资",
-            "raw": 50,
+            "raw": 47,
             "weight": 15,
-            "weighted": 750,
-            "evidence": "默认值"
+            "weighted": 705,
+            "evidence": "宏观锚DXY=104.9"
           },
           {
             "name": "风险偏好",
-            "raw": 50,
+            "raw": 11,
             "weight": 10,
-            "weighted": 500,
-            "evidence": "默认值"
+            "weighted": 110,
+            "evidence": "期货均涨-2.15%"
           }
         ]
       },
       "A股": {
-        "score": 57,
+        "score": 54,
         "label": "中性",
         "tone": "neutral",
         "meaning": "不松不紧，正常节奏",
         "details": [
           {
             "name": "央行政策",
-            "raw": 50,
+            "raw": 58,
             "weight": 30,
-            "weighted": 1500,
-            "evidence": "默认值"
+            "weighted": 1740,
+            "evidence": "锚:USD/CNH=6.665"
           },
           {
             "name": "社融/M2",
-            "raw": 50,
+            "raw": 47,
             "weight": 20,
-            "weighted": 1000,
-            "evidence": "默认值"
+            "weighted": 940,
+            "evidence": "宏观锚DXY=104.9"
           },
           {
             "name": "两市成交额",
-            "raw": 50,
+            "raw": 47,
             "weight": 20,
-            "weighted": 1000,
-            "evidence": "默认值"
+            "weighted": 940,
+            "evidence": "宏观锚DXY=104.9"
           },
           {
             "name": "两融/ETF资金",
@@ -249,76 +243,76 @@
           },
           {
             "name": "风险偏好",
-            "raw": 50,
+            "raw": 11,
             "weight": 10,
-            "weighted": 500,
-            "evidence": "默认值"
+            "weighted": 110,
+            "evidence": "期货均涨-2.15%"
           }
         ]
       },
       "SOX": {
-        "score": 38,
+        "score": 32,
         "label": "偏紧",
         "tone": "tight",
         "meaning": "钱变贵变少，涨不动",
-        "industry_score": 25,
-        "global_score": 50,
+        "industry_score": 24,
+        "global_score": 39,
         "global_weight": 0.5,
         "industry_weight": 0.5,
         "details": [
           {
             "name": "AI资本开支",
-            "raw": 50,
+            "raw": 47,
             "weight": 20,
-            "weighted": 1000,
-            "evidence": "默认值"
+            "weighted": 940,
+            "evidence": "宏观锚DXY=104.9"
           },
           {
             "name": "半导体资金流",
-            "raw": 50,
+            "raw": 47,
             "weight": 20,
-            "weighted": 1000,
-            "evidence": "默认值"
+            "weighted": 940,
+            "evidence": "宏观锚DXY=104.9"
           },
           {
             "name": "HBM/封装景气",
-            "raw": 50,
+            "raw": 47,
             "weight": 10,
-            "weighted": 500,
-            "evidence": "默认值"
+            "weighted": 470,
+            "evidence": "宏观锚DXY=104.9"
           }
         ]
       },
       "BTC": {
-        "score": 38,
+        "score": 32,
         "label": "偏紧",
         "tone": "tight",
         "meaning": "钱变贵变少，涨不动",
-        "industry_score": 30,
-        "global_score": 50,
+        "industry_score": 28,
+        "global_score": 39,
         "global_weight": 0.4,
         "industry_weight": 0.6,
         "details": [
           {
             "name": "现货ETF资金流",
-            "raw": 50,
+            "raw": 47,
             "weight": 25,
-            "weighted": 1250,
-            "evidence": "默认值"
+            "weighted": 1175,
+            "evidence": "宏观锚DXY=104.9"
           },
           {
             "name": "稳定币供应量",
-            "raw": 50,
+            "raw": 47,
             "weight": 20,
-            "weighted": 1000,
-            "evidence": "默认值"
+            "weighted": 940,
+            "evidence": "宏观锚DXY=104.9"
           },
           {
             "name": "链上资金",
-            "raw": 50,
+            "raw": 47,
             "weight": 15,
-            "weighted": 750,
-            "evidence": "默认值"
+            "weighted": 705,
+            "evidence": "宏观锚DXY=104.9"
           }
         ]
       }
@@ -351,16 +345,16 @@
       {
         "slot": "2026-12-05 12",
         "date": "26年12月05号下午",
-        "GA": 50,
-        "A股": 57,
-        "SOX": 38,
-        "BTC": 38
+        "GA": 39,
+        "A股": 54,
+        "SOX": 32,
+        "BTC": 32
       }
     ]
   },
   "refresh_info": {
-    "time": "2026-12-05 12:41:26",
+    "time": "2026-12-05 13:05:42",
     "mode": "自动",
-    "text": "26年12月5号下午十二点41分 自动刷新"
+    "text": "26年12月5号下午一点5分 自动刷新"
   }
 }

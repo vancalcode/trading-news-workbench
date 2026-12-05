@@ -1,0 +1,527 @@
+{
+  "updated_at": "2026-12-05 13:05:50",
+  "views": {
+    "gb_sox": {
+      "key": "gb_sox",
+      "name": "费城半导体",
+      "price": 9362.482,
+      "pct": -6.4,
+      "data_level": "limited",
+      "zones": {
+        "supports": [
+          {
+            "low": 9278.7837,
+            "high": 9330.9555,
+            "center": 9304.8696,
+            "touches": 1,
+            "dist_pct": 0.9
+          }
+        ],
+        "resistances": [
+          {
+            "low": 9487.4711,
+            "high": 9539.6429,
+            "center": 9513.557,
+            "touches": 1,
+            "dist_pct": -1.86
+          }
+        ]
+      },
+      "liquidity": {
+        "bsl": [],
+        "ssl": []
+      },
+      "structure": {
+        "trend": "数据受限",
+        "event": "无日K，无法判定BOS/CHoCH",
+        "detail": "美股K线接口不可用，仅用52周区间+当日高低做粗略定位"
+      },
+      "fvg": [],
+      "premium": null,
+      "reaction": {
+        "at": "52周区间定位(非精确支撑压力)",
+        "zone": null,
+        "signals": [
+          "52周位置33.6%",
+          "当日收盘偏弱"
+        ],
+        "verdict": "数据受限"
+      },
+      "view": {
+        "stance": "中性",
+        "confidence": "低",
+        "headline": "费城半导体 中性（美股数据受限）",
+        "reasoning": "52周位置33.6%——52周区间中枢，方向未明；当日收盘偏弱。因美股无可用日K，ICT结构/FVG/精确支撑压力暂无法计算，研判仅供参考",
+        "trigger": "需接入美股日K数据源后才能给出精确点位",
+        "invalidation": "—",
+        "target": "—",
+        "score": 0
+      },
+      "asof": "2026-12-05 13:05"
+    },
+    "gb_ixic": {
+      "key": "gb_ixic",
+      "name": "纳斯达克",
+      "price": 24186.7792,
+      "pct": -2.37,
+      "data_level": "limited",
+      "zones": {
+        "supports": [
+          {
+            "low": 24063.1336,
+            "high": 24156.7504,
+            "center": 24109.942,
+            "touches": 1,
+            "dist_pct": 0.51
+          }
+        ],
+        "resistances": [
+          {
+            "low": 24437.6007,
+            "high": 24531.2175,
+            "center": 24484.4091,
+            "touches": 1,
+            "dist_pct": -1.4
+          }
+        ]
+      },
+      "liquidity": {
+        "bsl": [],
+        "ssl": []
+      },
+      "structure": {
+        "trend": "数据受限",
+        "event": "无日K，无法判定BOS/CHoCH",
+        "detail": "美股K线接口不可用，仅用52周区间+当日高低做粗略定位"
+      },
+      "fvg": [],
+      "premium": null,
+      "reaction": {
+        "at": "52周区间定位(非精确支撑压力)",
+        "zone": null,
+        "signals": [
+          "52周位置49.7%",
+          "当日收盘偏弱"
+        ],
+        "verdict": "数据受限"
+      },
+      "view": {
+        "stance": "中性",
+        "confidence": "低",
+        "headline": "纳斯达克 中性（美股数据受限）",
+        "reasoning": "52周位置49.7%——52周区间中枢，方向未明；当日收盘偏弱。因美股无可用日K，ICT结构/FVG/精确支撑压力暂无法计算，研判仅供参考",
+        "trigger": "需接入美股日K数据源后才能给出精确点位",
+        "invalidation": "—",
+        "target": "—",
+        "score": 0
+      },
+      "asof": "2026-12-05 13:05"
+    },
+    "gb_inx": {
+      "key": "gb_inx",
+      "name": "标普500",
+      "price": 7297.0698,
+      "pct": -1.47,
+      "data_level": "limited",
+      "zones": {
+        "supports": [
+          {
+            "low": 7269.2002,
+            "high": 7289.7882,
+            "center": 7279.4942,
+            "touches": 1,
+            "dist_pct": 0.38
+          }
+        ],
+        "resistances": [
+          {
+            "low": 7351.5521,
+            "high": 7372.1401,
+            "center": 7361.8461,
+            "touches": 1,
+            "dist_pct": -1.02
+          }
+        ]
+      },
+      "liquidity": {
+        "bsl": [],
+        "ssl": []
+      },
+      "structure": {
+        "trend": "数据受限",
+        "event": "无日K，无法判定BOS/CHoCH",
+        "detail": "美股K线接口不可用，仅用52周区间+当日高低做粗略定位"
+      },
+      "fvg": [],
+      "premium": null,
+      "reaction": {
+        "at": "52周区间定位(非精确支撑压力)",
+        "zone": null,
+        "signals": [
+          "52周位置64.2%",
+          "当日收盘偏弱"
+        ],
+        "verdict": "数据受限"
+      },
+      "view": {
+        "stance": "中性",
+        "confidence": "低",
+        "headline": "标普500 中性（美股数据受限）",
+        "reasoning": "52周位置64.2%——52周区间中枢，方向未明；当日收盘偏弱。因美股无可用日K，ICT结构/FVG/精确支撑压力暂无法计算，研判仅供参考",
+        "trigger": "需接入美股日K数据源后才能给出精确点位",
+        "invalidation": "—",
+        "target": "—",
+        "score": 0
+      },
+      "asof": "2026-12-05 13:05"
+    },
+    "gb_nvda": {
+      "key": "gb_nvda",
+      "name": "英伟达",
+      "price": 138.81,
+      "pct": -7.81,
+      "data_level": "limited",
+      "zones": {
+        "supports": [
+          {
+            "low": 136.51,
+            "high": 137.444,
+            "center": 136.977,
+            "touches": 1,
+            "dist_pct": 1.68
+          }
+        ],
+        "resistances": [
+          {
+            "low": 140.246,
+            "high": 141.18,
+            "center": 140.713,
+            "touches": 1,
+            "dist_pct": -1.68
+          }
+        ]
+      },
+      "liquidity": {
+        "bsl": [],
+        "ssl": []
+      },
+      "structure": {
+        "trend": "数据受限",
+        "event": "无日K，无法判定BOS/CHoCH",
+        "detail": "美股K线接口不可用，仅用52周区间+当日高低做粗略定位"
+      },
+      "fvg": [],
+      "premium": null,
+      "reaction": {
+        "at": "52周区间定位(非精确支撑压力)",
+        "zone": null,
+        "signals": [
+          "52周位置12.2%",
+          "当日多空均衡"
+        ],
+        "verdict": "数据受限"
+      },
+      "view": {
+        "stance": "偏空(低位)",
+        "confidence": "低",
+        "headline": "英伟达 偏空(低位)（美股数据受限）",
+        "reasoning": "52周位置12.2%——52周低位区，可能有 SSL 流动性，等待下扫后企稳信号；当日多空均衡。因美股无可用日K，ICT结构/FVG/精确支撑压力暂无法计算，研判仅供参考",
+        "trigger": "需接入美股日K数据源后才能给出精确点位",
+        "invalidation": "—",
+        "target": "—",
+        "score": 0
+      },
+      "asof": "2026-12-05 13:05"
+    },
+    "gb_msft": {
+      "key": "gb_msft",
+      "name": "微软",
+      "price": 450.0,
+      "pct": -3.66,
+      "data_level": "limited",
+      "zones": {
+        "supports": [
+          {
+            "low": 446.13,
+            "high": 448.736,
+            "center": 447.433,
+            "touches": 1,
+            "dist_pct": 0.87
+          }
+        ],
+        "resistances": [
+          {
+            "low": 456.554,
+            "high": 459.16,
+            "center": 457.857,
+            "touches": 1,
+            "dist_pct": -1.99
+          }
+        ]
+      },
+      "liquidity": {
+        "bsl": [],
+        "ssl": []
+      },
+      "structure": {
+        "trend": "数据受限",
+        "event": "无日K，无法判定BOS/CHoCH",
+        "detail": "美股K线接口不可用，仅用52周区间+当日高低做粗略定位"
+      },
+      "fvg": [],
+      "premium": null,
+      "reaction": {
+        "at": "52周区间定位(非精确支撑压力)",
+        "zone": null,
+        "signals": [
+          "52周位置48.7%",
+          "当日收盘偏弱"
+        ],
+        "verdict": "数据受限"
+      },
+      "view": {
+        "stance": "中性",
+        "confidence": "低",
+        "headline": "微软 中性（美股数据受限）",
+        "reasoning": "52周位置48.7%——52周区间中枢，方向未明；当日收盘偏弱。因美股无可用日K，ICT结构/FVG/精确支撑压力暂无法计算，研判仅供参考",
+        "trigger": "需接入美股日K数据源后才能给出精确点位",
+        "invalidation": "—",
+        "target": "—",
+        "score": 0
+      },
+      "asof": "2026-12-05 13:05"
+    },
+    "gb_aapl": {
+      "key": "gb_aapl",
+      "name": "苹果",
+      "price": 345.87,
+      "pct": -0.28,
+      "data_level": "limited",
+      "zones": {
+        "supports": [
+          {
+            "low": 344.27,
+            "high": 345.6,
+            "center": 344.935,
+            "touches": 1,
+            "dist_pct": 0.46
+          }
+        ],
+        "resistances": [
+          {
+            "low": 349.5899,
+            "high": 350.9199,
+            "center": 350.2549,
+            "touches": 1,
+            "dist_pct": -1.44
+          }
+        ]
+      },
+      "liquidity": {
+        "bsl": [],
+        "ssl": []
+      },
+      "structure": {
+        "trend": "数据受限",
+        "event": "无日K，无法判定BOS/CHoCH",
+        "detail": "美股K线接口不可用，仅用52周区间+当日高低做粗略定位"
+      },
+      "fvg": [],
+      "premium": null,
+      "reaction": {
+        "at": "52周区间定位(非精确支撑压力)",
+        "zone": null,
+        "signals": [
+          "52周位置87.4%",
+          "当日收盘偏弱"
+        ],
+        "verdict": "数据受限"
+      },
+      "view": {
+        "stance": "偏多(高位)",
+        "confidence": "低",
+        "headline": "苹果 偏多(高位)（美股数据受限）",
+        "reasoning": "52周位置87.4%——52周高位区，追多性价比低，注意 BSL 上方流动性；当日收盘偏弱。因美股无可用日K，ICT结构/FVG/精确支撑压力暂无法计算，研判仅供参考",
+        "trigger": "需接入美股日K数据源后才能给出精确点位",
+        "invalidation": "—",
+        "target": "—",
+        "score": 0
+      },
+      "asof": "2026-12-05 13:05"
+    },
+    "gb_ant": {
+      "key": "gb_ant",
+      "name": "Anthropic",
+      "price": 126.0,
+      "pct": 4.1,
+      "data_level": "limited",
+      "zones": {
+        "supports": [
+          {
+            "low": 111.52,
+            "high": 114.87,
+            "center": 113.195,
+            "touches": 1,
+            "dist_pct": 12.98
+          }
+        ],
+        "resistances": [
+          {
+            "low": 124.92,
+            "high": 128.27,
+            "center": 126.595,
+            "touches": 1,
+            "dist_pct": -1.77
+          }
+        ]
+      },
+      "liquidity": {
+        "bsl": [],
+        "ssl": []
+      },
+      "structure": {
+        "trend": "数据受限",
+        "event": "无日K，无法判定BOS/CHoCH",
+        "detail": "美股K线接口不可用，仅用52周区间+当日高低做粗略定位"
+      },
+      "fvg": [],
+      "premium": null,
+      "reaction": {
+        "at": "52周区间定位(非精确支撑压力)",
+        "zone": null,
+        "signals": [
+          "52周位置95.8%",
+          "当日收盘偏强"
+        ],
+        "verdict": "数据受限"
+      },
+      "view": {
+        "stance": "偏多(高位)",
+        "confidence": "低",
+        "headline": "Anthropic 偏多(高位)（美股数据受限）",
+        "reasoning": "52周位置95.8%——52周高位区，追多性价比低，注意 BSL 上方流动性；当日收盘偏强。因美股无可用日K，ICT结构/FVG/精确支撑压力暂无法计算，研判仅供参考",
+        "trigger": "需接入美股日K数据源后才能给出精确点位",
+        "invalidation": "—",
+        "target": "—",
+        "score": 0
+      },
+      "asof": "2026-12-05 13:05"
+    },
+    "gb_amd": {
+      "key": "gb_amd",
+      "name": "AMD",
+      "price": 451.14,
+      "pct": -8.01,
+      "data_level": "limited",
+      "zones": {
+        "supports": [
+          {
+            "low": 441.35,
+            "high": 446.28,
+            "center": 443.815,
+            "touches": 1,
+            "dist_pct": 2.22
+          }
+        ],
+        "resistances": [
+          {
+            "low": 461.07,
+            "high": 466.0,
+            "center": 463.535,
+            "touches": 1,
+            "dist_pct": -3.19
+          }
+        ]
+      },
+      "liquidity": {
+        "bsl": [],
+        "ssl": []
+      },
+      "structure": {
+        "trend": "数据受限",
+        "event": "无日K，无法判定BOS/CHoCH",
+        "detail": "美股K线接口不可用，仅用52周区间+当日高低做粗略定位"
+      },
+      "fvg": [],
+      "premium": null,
+      "reaction": {
+        "at": "52周区间定位(非精确支撑压力)",
+        "zone": null,
+        "signals": [
+          "52周位置55.9%",
+          "当日收盘偏弱"
+        ],
+        "verdict": "数据受限"
+      },
+      "view": {
+        "stance": "中性",
+        "confidence": "低",
+        "headline": "AMD 中性（美股数据受限）",
+        "reasoning": "52周位置55.9%——52周区间中枢，方向未明；当日收盘偏弱。因美股无可用日K，ICT结构/FVG/精确支撑压力暂无法计算，研判仅供参考",
+        "trigger": "需接入美股日K数据源后才能给出精确点位",
+        "invalidation": "—",
+        "target": "—",
+        "score": 0
+      },
+      "asof": "2026-12-05 13:05"
+    },
+    "gb_tsm": {
+      "key": "gb_tsm",
+      "name": "台积电",
+      "price": 358.41,
+      "pct": -4.69,
+      "data_level": "limited",
+      "zones": {
+        "supports": [
+          {
+            "low": 356.34,
+            "high": 357.8585,
+            "center": 357.0992,
+            "touches": 1,
+            "dist_pct": 0.58
+          }
+        ],
+        "resistances": [
+          {
+            "low": 362.414,
+            "high": 363.9325,
+            "center": 363.1732,
+            "touches": 1,
+            "dist_pct": -1.52
+          }
+        ]
+      },
+      "liquidity": {
+        "bsl": [],
+        "ssl": []
+      },
+      "structure": {
+        "trend": "数据受限",
+        "event": "无日K，无法判定BOS/CHoCH",
+        "detail": "美股K线接口不可用，仅用52周区间+当日高低做粗略定位"
+      },
+      "fvg": [],
+      "premium": null,
+      "reaction": {
+        "at": "52周区间定位(非精确支撑压力)",
+        "zone": null,
+        "signals": [
+          "52周位置40.1%",
+          "当日收盘偏弱"
+        ],
+        "verdict": "数据受限"
+      },
+      "view": {
+        "stance": "中性",
+        "confidence": "低",
+        "headline": "台积电 中性（美股数据受限）",
+        "reasoning": "52周位置40.1%——52周区间中枢，方向未明；当日收盘偏弱。因美股无可用日K，ICT结构/FVG/精确支撑压力暂无法计算，研判仅供参考",
+        "trigger": "需接入美股日K数据源后才能给出精确点位",
+        "invalidation": "—",
+        "target": "—",
+        "score": 0
+      },
+      "asof": "2026-12-05 13:05"
+    }
+  }
+}
