@@ -101,6 +101,16 @@
     "move_pct": 0.4
   },
 
+  "event_driven": {
+    "_note": "核心策略：只有『技术异动 + 明确催化事件』才记录和发邮件；纯市场行为（无事件驱动）不记录。用户举例：OpenAI发布营收不及预期→科技股下跌，属于明确事件驱动。",
+    "enabled": true,
+    "time_window_minutes": 90,
+    "event_patterns": ["发布", "公布", "宣布", "获批", "批准", "下降", "上升", "不及预期", "超预期", "出口管制", "制裁", "降息", "加息", "降准", "减产", "涨价", "收购", "合并", "财报", "营收", "业绩", "暴跌", "暴涨", "意外", "紧急", "突发", "禁令", "限制", "launch", "announce", "approve", "beat", "miss", "guidance", "earnings", "ban", "tariff"],
+    "min_hits": 1,
+    "require_time_match": true,
+    "silent_market_behavior": true
+  },
+
   "fund_flow": {
     "_note": "资金流看板：新浪资金流历史接口，netamount=净流入，r0_net=超大单(主力)。近3/5日对比判断增强/减弱。",
     "enabled": true,

@@ -285,6 +285,7 @@
   <div class="tabs" id="tabs">
     <button class="tab on" data-tab="news"><span class="ic">▤</span>消息工作台</button>
     <button class="tab" data-tab="monitor"><span class="ic">◈</span>盯盘中心</button>
+    <button class="tab" data-tab="fund"><span class="ic">▥</span>资金流动</button>
   </div>
 
   <!-- ===== Tab 1: 消息工作台 ===== -->
@@ -379,9 +380,17 @@
     </div>
   </div>
 
+  </div><!-- /pane-monitor -->
+
+  <!-- ===== Tab 3: 资金流动 ===== -->
+  <div class="tab-pane" id="pane-fund">
+  <div class="pane-bar">
+    <p class="pane-title"><span class="live-dot"></span>17个热门板块 · 主力净流入 · 近3日/5日趋势对比</p>
+  </div>
+
   <div class="ff-panel">
     <div class="ff-head">
-      <h2><span class="ico"></span>板块资金流看板 <span class="ff-sub">17个热门板块 · 主力净流入 · 近3日/5日趋势对比</span></h2>
+      <h2><span class="ico"></span>板块资金流看板 <span class="ff-sub">主力净流入 · 近3日/5日趋势 · 近5日走势</span></h2>
       <div class="ff-actions">
         <span class="ff-upd" id="ffUpd">—</span>
         <button class="btn-ghost" id="ffRefreshBtn">刷新资金流</button>
@@ -391,6 +400,8 @@
       <div class="mon-empty">资金流数据加载中…</div>
     </div>
   </div>
+
+  </div><!-- /pane-fund -->
 
   <div class="foot">
     消息源：华尔街见闻 · 新浪财经7x24 · Free Crypto News　｜　流动性评分每12小时自动更新，可手动刷新
@@ -732,12 +743,13 @@ function renderMonitor(log){
     const r=e.report, sig=(r.summary&&r.summary.signal)||e.signal||"—";
     const tone=(sig.includes("多")?"red":sig.includes("空")?"green":sig.includes("观望")?"orange":"blue");
     const mailTag=e.mail?(e.mail.mode==="sent"?'<span class="mon-mail sent">邮件已发</span>':'<span class="mon-mail preview">邮件预览</span>'):"";
+    const evTag=e.event_driven?`<span class="trg" style="background:var(--purple-bg);color:var(--purple)">事件驱动 ${e.event_count||0}</span>`:"";
     const blocks=(r.blocks||[]).map(b=>`<div class="mon-blk"><div class="bn">${escHtml(b.name)}</div><div class="bt">${fmtBlk(b.text)}</div></div>`).join("");
     return `<div class="mon-item">
       <div class="mon-item-h">
         <span class="sig ${tone}">${escHtml(sig)}</span>
         <span class="ttl">${escHtml(r.title)}</span>
-        <span class="trg">${escHtml(e.trigger||"")}</span>
+        <span class="trg">${escHtml(e.trigger||"")}</span>${evTag}
         <span class="tm">${escHtml(r.time)}</span>${mailTag}
       </div>
       <div class="mon-blocks">${blocks}</div>

@@ -160,7 +160,8 @@ def api_monitor_inspect():
     """手动触发一次巡检（发邮件按配置决定）"""
     try:
         import monitor
-        r = monitor.inspect(trigger="手动巡检", send_mail=True, verbose=True)
+        # 手动巡检只看不发邮件（避免调试/手动触发时打扰用户）；仅自动巡检发邮件
+        r = monitor.inspect(trigger="手动巡检", send_mail=False, verbose=True)
         return jsonify({"ok": True, **{k: v for k, v in r.items() if k != "report"}})
     except Exception as e:
         return jsonify({"ok": False, "error": f"{type(e).__name__}: {e}"}), 500

@@ -29,6 +29,54 @@ SNAPSHOT_PATH = os.path.join(BASE, ".monitor_snapshot.json")
 # 消息检索关键词：按异常类型补充通用词
 EXTRA_KEYWORDS = ["突发", "紧急", "大涨", "大跌", "拉升", "跳水", "政策", "监管"]
 NEWS_CACHE = {"data": None, "time": None}
+ED_CFG = RULES.get("event_driven", {})
+EVENT_PATTERNS = [p.lower() for p in ED_CFG.get("event_patterns", [])]
+
+
+def parse_msg_time(t):
+    """解析消息时间戳 'YYYY-MM-DD HH:MM:SS' -> datetime；失败返回 None"""
+    if not t:
+        return None
+    try:
+        return datetime.strptime(str(t)[:19], "%Y-%m-%d %H:%M:%S")
+    except (ValueError, TypeError):
+        return None
+
+
+def is_event_message(msg, ref_time, symbol_keywords):
+    """
+    判定一条消息是否为『明确催化事件』。
+    三要素：① 事件动词 ② 时间戳在窗口内 ③ 主体与异动标的相关
+    返回 (bool, reason)
+    """
+    text = (msg.get("title", "") + " " + msg.get("desc", "")).lower()
+
+    # ① 事件动词
+    event_hits = [p for p in EVENT_PATTERNS if p in text]
+    if len(event_hits) < ED_CFG.get("min_hits", 1):
+        return False, "无事件动词"
+
+    # ② 时间戳窗口（明确消息时间戳是用户强调的）
+    mt = parse_msg_time(msg.get("time"))
+    if ED_CFG.get("require_time_match", True):
+        if not mt:
+            return False, "消息无有效时间戳"
+        if ref_time:
+            delta = abs((ref_time - mt).total_seconds()) / 60
+            if delta > ED_CFG.get("time_window_minutes", 90):
+                return False, f"时间差{delta:.0f}分超窗口"
+
+    # ③ 主体相关：标题命中标的关键词
+    title = (msg.get("title", "")).lower()
+    hit_symbols = [k for k in (symbol_keywords or []) if k.lower() in title]
+    if not hit_symbols:
+        # 标题没命中但描述命中且是S级，也放行
+        if msg.get("level") == "S" and any(k.lower() in text for k in (symbol_keywords or [])):
+            hit_symbols = ["S级强相关"]
+        else:
+            return False, "主体与异动标的不相关"
+
+    return True, f"命中事件[{','.join(event_hits[:3])}] 标的[{','.join(hit_symbols[:2])}]"
 
 
 # ---------- 日志 ----------
@@ -86,31 +134,44 @@ def get_news():
         return NEWS_CACHE["data"] or {"messages": []}
 
 
-def find_related_news(anomalies, max_per_symbol=3):
-    """按异常标的的关键词检索相关消息"""
+def find_related_news(anomalies, ref_time=None, event_driven=True):
+    """
+    检索能解释异动的『明确催化事件』消息。
+    event_driven=True 时只返回通过 is_event_message 校验的消息（用户要求的事件驱动策略）；
+    纯市场行为（无明确事件）返回空 → 上层不记录、不发邮件。
+    """
     news = get_news()
     messages = news.get("messages", []) if news else []
     if not messages:
         return []
 
-    # 收集关键词（去重）
+    # 收集异动标的的关键词（去重）
     kws = set()
     for a in anomalies:
         for k in a.get("keywords", []):
             kws.add(k)
-    for k in EXTRA_KEYWORDS:
-        kws.add(k)
 
     related = []
     for m in messages:
         text = (m.get("title", "") + " " + m.get("desc", "")).lower()
         hits = [k for k in kws if k.lower() in text]
-        if hits:
-            related.append({"msg": m, "hits": hits})
+        if not hits:
+            continue
+        if event_driven and ED_CFG.get("enabled", True):
+            ok, why = is_event_message(m, ref_time, list(kws))
+            if not ok:
+                continue
+        else:
+            why = "关键词命中"
+        related.append({"msg": m, "hits": hits, "reason": why})
 
-    # 按命中数 + 级别排序
+    # 排序：S级 > 命中多 > 时间近
     level_rank = {"S": 3, "A": 2, "B": 1}
-    related.sort(key=lambda x: (len(x["hits"]) + level_rank.get(x["msg"].get("level"), 0)), reverse=True)
+    def sort_key(x):
+        mt = parse_msg_time(x["msg"].get("time"))
+        recency = -abs((ref_time - mt).total_seconds()) if (mt and ref_time) else -1e9
+        return (level_rank.get(x["msg"].get("level"), 0), len(x["hits"]), recency)
+    related.sort(key=sort_key, reverse=True)
     return related[:8]
 
 
@@ -214,16 +275,16 @@ def build_report(result, anomalies, related, judgement, trigger, us_anomalies=No
     blocks.append({"name": "技术面", "text": "<br>".join(tech_lines) if tech_lines else "各标的运行平稳，未触发异常阈值。",
                    "tone": "red" if any(a["level"] == "high" for a in anomalies) else "gray"})
 
-    # 消息面
+    # 事件驱动（带明确时间戳）
     if related:
         news_lines = []
         for r in related[:5]:
             m = r["msg"]
             badge = f"[{m.get('level','B')}级]" if m.get("level") else ""
-            news_lines.append(f"• {badge} {m.get('title','')}")
-        blocks.append({"name": "触发消息", "text": "<br>".join(news_lines), "tone": "orange"})
+            news_lines.append(f"• {badge} {m.get('time','')} · {m.get('title','')}")
+        blocks.append({"name": "催化事件", "text": "<br>".join(news_lines), "tone": "orange"})
     else:
-        blocks.append({"name": "消息面", "text": "技术面异动但消息面无明显催化，可能是资金行为或技术性调整。", "tone": "gray"})
+        blocks.append({"name": "事件驱动", "text": "未找到明确催化事件（市场自身行为），按策略不记录。", "tone": "gray"})
 
     # 美股（独立区块）
     us_quotes = result.get("us_quotes", {})
@@ -304,51 +365,64 @@ def inspect(trigger="自动巡检", send_mail=True, verbose=True):
         save_log_entry(entry)
         return {"anomalies": 0, "mail": None}
 
-    # 3. 消息追查（A股+美股异常关键词都参与检索）
+    # 3. 事件驱动判定：找能解释异动的『明确催化事件』消息
+    ref_time = parse_msg_time(result.get("checked_at"))
     try:
-        related = find_related_news(anomalies + us_anomalies)
+        related = find_related_news(anomalies + us_anomalies, ref_time=ref_time, event_driven=True)
     except Exception as e:
         related = []
         if verbose:
             print(f"  消息追查失败（降级为空）: {type(e).__name__} {e}")
     if verbose:
-        print(f"  消息追查：命中 {len(related)} 条相关消息")
+        print(f"  事件追查：命中 {len(related)} 条明确催化事件")
+
+    # ★ 核心策略：有异动但找不到明确事件 → 判定为市场自身行为，不记录、不发邮件
+    if ED_CFG.get("enabled", True) and not related:
+        if verbose:
+            print("  未找到明确事件驱动（市场自身行为），按策略不记录")
+        return {"anomalies": len(anomalies), "us_anomalies": len(us_anomalies),
+                "event_driven": False, "skipped_reason": "市场自身行为，无明确事件驱动",
+                "signal": "无事件", "mail": None}
 
     # 4. 影响面 + 买卖参考
     news_data = get_news() or {}
     liquidity = news_data.get("liquidity")
     judgement = judge_impact(anomalies, related, liquidity, us_anomalies)
 
-    # 5. 生成报告
+    # 5. 生成报告（带事件时间戳与判定依据）
     report = build_report(result, anomalies, related, judgement, trigger, us_anomalies)
+    # 把事件判定信息写进报告
+    report["event_driven"] = True
+    report["events"] = [{
+        "title": r["msg"].get("title", ""),
+        "time": r["msg"].get("time", ""),
+        "reason": r.get("reason", ""),
+        "level": r["msg"].get("level", "B"),
+        "url": r["msg"].get("url", ""),
+    } for r in related[:5]]
 
-    # 6. 邮件推送（A股或美股有high级异常都触发）
+    # 6. 邮件推送：仅自动巡检(send_mail=True) + 找到明确事件时发
     mail_result = None
-    if send_mail:
-        cfg = RULES.get("mail", {})
-        all_high = any(a["level"] == "high" for a in anomalies + us_anomalies)
-        should_send = (
-            (cfg.get("send_on_anomaly") and all_high)
-            or (cfg.get("send_on_s_news") and any(r["msg"].get("level") == "S" for r in related))
-        )
-        if should_send:
-            mail_result = mailer.send(report)
-            if verbose:
-                print(f"  邮件: {mail_result['mode']} - {mail_result.get('reason') or mail_result.get('sent_at', '')}")
-        else:
-            if verbose:
-                print("  邮件: 未达推送条件（无high级异常且无S级消息）")
+    if send_mail and related:
+        mail_result = mailer.send(report)
+        if verbose:
+            print(f"  邮件: {mail_result['mode']} - {mail_result.get('reason') or mail_result.get('sent_at', '')}")
+    elif verbose:
+        reason = "手动巡检不发邮件" if not send_mail else "无明确事件不发邮件"
+        print(f"  邮件: 跳过（{reason}）")
 
     # 7. 写日志
     entry = {
         "time": result["checked_at"], "trigger": trigger,
         "anomalies": len(anomalies), "us_anomalies": len(us_anomalies),
+        "event_driven": True, "event_count": len(related),
         "signal": judgement["signal"],
         "score": judgement["score"], "report": report, "mail": mail_result,
     }
     save_log_entry(entry)
 
     return {"anomalies": len(anomalies), "us_anomalies": len(us_anomalies),
+            "event_driven": True, "event_count": len(related),
             "signal": judgement["signal"], "score": judgement["score"],
             "mail": mail_result, "report": report}
 
