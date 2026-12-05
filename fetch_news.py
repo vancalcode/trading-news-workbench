@@ -119,39 +119,77 @@ def fetch_sina():
         return []
 
 
-def fetch_crypto():
-    """Free Crypto News：BTC/加密"""
-    url = "https://cryptocurrency.cv/api/bitcoin?limit=30"
+# 加密新闻源：Cointelegraph 主源 + Decrypt 备源（均为公开 RSS，无需 API Key）
+# 原 cryptocurrency.cv/api/bitcoin 已失效（404），2026-12 移除。
+CRYPTO_RSS = [
+    ("Cointelegraph", "https://cointelegraph.com/rss"),
+    ("Decrypt", "https://decrypt.co/feed"),
+]
+CRYPTO_KW = re.compile(r"bitcoin|btc|ethereum|eth|crypto|etf|sec|binance|coinbase|blockchain|mining|halving|xrp|altcoin|stablecoin|defi", re.I)
+
+
+def _rss_time(s):
+    """RFC2822 (Sat, 05 Dec 2026 07:46:00 +0000) -> 'YYYY-MM-DD HH:MM:SS'。"""
+    if not s:
+        return ""
     try:
-        d = get_json(url)
-        articles = d.get("articles", [])
+        from email.utils import parsedate_to_datetime
+        dt = parsedate_to_datetime(s)
+        if dt:
+            return dt.strftime("%Y-%m-%d %H:%M:%S")
+    except Exception:
+        pass
+    return fmt_time(s)
+
+
+def _fetch_crypto_rss(name, url):
+    """拉单个加密 RSS，返回统一格式消息列表；失败返回 []。"""
+    try:
+        req = urllib.request.Request(url, headers=UA)
+        with urllib.request.urlopen(req, timeout=12) as r:
+            raw = r.read().decode("utf-8", errors="ignore")
+        import xml.etree.ElementTree as ET
+        root = ET.fromstring(raw)
         out = []
-        for i, a in enumerate(articles):
-            title = (a.get("title") or "").strip()
+        for i, it in enumerate(root.findall(".//item")):
+            title = (it.findtext("title") or "").strip()
             if not title:
                 continue
-            pub = a.get("pubDate") or ""
-            # 只保留与加密交易强相关的新闻（标题或描述命中关键词）
-            blob = (title + " " + (a.get("description") or "")).lower()
-            if not re.search(r"bitcoin|btc|ethereum|eth|crypto|etf|sec|binance|coinbase|blockchain|mining|halving|xrp|altcoin|stablecoin|defi", blob):
+            desc = re.sub(r"<[^>]+>", "", it.findtext("description") or "").strip()[:300]
+            blob = title + " " + desc
+            if not CRYPTO_KW.search(blob):
                 continue
             out.append({
-                "id": f"crypto-{i}-{hash(title)%100000}",
+                "id": f"crypto-{name[:2]}-{i}-{hash(title)%100000}",
                 "title": title,
-                "desc": (a.get("description") or "")[:300],
-                "source": a.get("source") or "加密媒体",
-                "time": fmt_time(pub),
-                "url": a.get("link") or "",
+                "desc": desc,
+                "source": name,
+                "time": _rss_time(it.findtext("pubDate")),
+                "url": (it.findtext("link") or "").strip(),
                 "tickers": ["BTC"] if re.search(r"bitcoin|btc", title, re.I) else (["ETH"] if re.search(r"ethereum|eth", title, re.I) else []),
-                "heat": 0,   # credibility 是可信度非热度，不计入热度分
+                "heat": 0,
                 "type_hint": None,
                 "market_hint": ["BTC"],
-                "category": a.get("category") or "",
+                "category": "",
             })
         return out
     except Exception as e:
-        print(f"  [Crypto News] 跳过: {type(e).__name__} {str(e)[:60]}", file=sys.stderr)
+        print(f"  [{name} RSS] 跳过: {type(e).__name__} {str(e)[:60]}", file=sys.stderr)
         return []
+
+
+def fetch_crypto():
+    """BTC/加密：Cointelegraph + Decrypt 双 RSS 源，去重合并。"""
+    out = []
+    seen = set()
+    for name, url in CRYPTO_RSS:
+        for m in _fetch_crypto_rss(name, url):
+            k = dedup_key(m)
+            if k and k in seen:
+                continue
+            seen.add(k)
+            out.append(m)
+    return out
 
 
 SOURCES = [fetch_wallstreetcn, fetch_sina, fetch_crypto]
@@ -178,7 +216,7 @@ def dedup_key(msg):
     """去重键：标题去掉【】包裹与标点后取前18字归一（同一事件多条快讯能合并）"""
     t = msg.get("title", "")
     t = re.sub(r"^【(.+?)】", r"\1", t)  # 去掉外层【】，保留内容
-    t = re.sub(r"[\s，。！？、：""''（）()【】·—\-]", "", t)
+    t = re.sub(r"[\s，。！？、：""''（）()【】·—-]", "", t)
     return t[:18]
 
 
@@ -281,11 +319,17 @@ def evaluate(msg):
 def run(verbose=True, do_score=True, write=True):
     raw = []
     src_names = []
+    source_status = {}   # 每个数据源的抓取成败，供前端区分"没消息"和"源挂了"
     for fn in SOURCES:
-        got = fn()
+        label = {"fetch_wallstreetcn": "华尔街见闻", "fetch_sina": "新浪7x24", "fetch_crypto": "加密RSS(Cointelegraph+Decrypt)"}.get(fn.__name__, fn.__name__)
+        try:
+            got = fn()
+        except Exception as e:
+            got = []
+            print(f"  [{label}] 异常: {type(e).__name__} {e}", file=sys.stderr)
         raw += got
+        source_status[label] = {"ok": bool(got), "count": len(got)}
         if got:
-            label = {"fetch_wallstreetcn": "华尔街见闻", "fetch_sina": "新浪7x24", "fetch_crypto": "CryptoNews"}.get(fn.__name__, fn.__name__)
             src_names.append(label)
         if verbose:
             print(f"  [{fn.__name__}] {len(got)} 条")
@@ -333,6 +377,7 @@ def run(verbose=True, do_score=True, write=True):
         "messages": kept,
         "liquidity": old_liquidity,       # 保留评分，跳过小时不改它
         "refresh_info": old_refresh_info, # 保留最近刷新提示（手动/自动时间戳）
+        "source_status": source_status,   # 各源成败：{源名: {ok, count}}
     }
     # 原子写入：先写临时文件再重命名，避免工作台读到写了一半的文件
     # write=False 时只返回数据不落盘（供盯盘消息追查用，避免覆盖工作台数据）

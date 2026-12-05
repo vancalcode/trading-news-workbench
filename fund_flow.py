@@ -27,9 +27,25 @@ SECTORS = [s for s in RULES.get("sectors", []) if s.get("fund_flow")]
 FF_CFG = RULES.get("fund_flow", {})
 SR_CFG = RULES.get("stock_rank", {})   # 成分股相对资金流配置
 OUT_PATH = os.path.join(BASE, "fund_flow.json")
-HISTORY = {}        # 内存缓存 {key: [day records]}
-MEMBER_CACHE = {}   # 内存缓存 {node: [component stocks]}
+CACHE_TTL = FF_CFG.get("cache_ttl_seconds", 900)  # 内存缓存有效期（秒）
+# 带时间戳的内存缓存：{"ts": time.time(), "data": ...}；刷新时按 TTL 或 force 穿透
+HISTORY = {}        # {key: {"ts":..., "data": [day records]}}
+MEMBER_CACHE = {}   # {node: {"ts":..., "data": [component stocks]}}
 FLOW_CACHE = {"data": None, "ts": 0}  # 全市场个股资金流缓存
+
+
+def _cache_get(cache, key, force=False):
+    """命中且未过期（或 force=False）时返回缓存数据，否则 None。"""
+    entry = cache.get(key)
+    if not entry:
+        return None
+    if force or (time.time() - entry["ts"]) >= CACHE_TTL:
+        return None
+    return entry["data"]
+
+
+def _cache_set(cache, key, data):
+    cache[key] = {"ts": time.time(), "data": data}
 
 
 def _fetch(url, retries=3):
@@ -99,10 +115,10 @@ def calc_trend(hist, window):
 
 # ---------- 成分股相对资金流 ----------
 
-def fetch_all_stock_flow():
-    """拉全市场个股资金流（一次6000条），返回 {symbol: raw_dict}。缓存1小时。"""
+def fetch_all_stock_flow(force=False):
+    """拉全市场个股资金流（一次6000条），返回 {symbol: raw_dict}。缓存1小时，force 时强制重拉。"""
     now = time.time()
-    if FLOW_CACHE["data"] and now - FLOW_CACHE["ts"] < 3600:
+    if FLOW_CACHE["data"] and not force and now - FLOW_CACHE["ts"] < 3600:
         return FLOW_CACHE["data"]
     url = ("https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/"
            "MoneyFlow.ssl_bkzj_ssggzj?page=1&num=6000&sort=r0_net&asc=0&bankuai=&shichang=")
@@ -117,33 +133,37 @@ def fetch_all_stock_flow():
         return FLOW_CACHE["data"] or {}
 
 
-def fetch_members(nodes):
+def fetch_members(nodes, force=False):
     """按新浪板块节点拉成分股（含流通市值 nmc，单位万元）。"""
     members = {}
     for node in nodes:
         if not node:
             continue
-        if node in MEMBER_CACHE:
-            members.update(MEMBER_CACHE[node])
+        cached = _cache_get(MEMBER_CACHE, node, force)
+        if cached is not None:
+            members.update(cached)
             continue
         url = ("https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/"
                f"Market_Center.getHQNodeData?page=1&num=100&sort=symbol&asc=1&node={node}&symbol=&_s_r_a=page")
         try:
             arr = json.loads(_fetch(url))
             m = {d["symbol"]: d for d in arr if d.get("symbol")}
-            MEMBER_CACHE[node] = m
+            _cache_set(MEMBER_CACHE, node, m)
             members.update(m)
         except Exception as e:
+            stale = (MEMBER_CACHE.get(node) or {}).get("data")
+            if stale:
+                members.update(stale)  # 拉取失败时降级用旧数据，保证看板可用
             print(f"    [成分股] {node} 拉取失败: {type(e).__name__} {str(e)[:50]}")
     return members
 
 
-def build_stock_rank(sector_key, flow_map):
+def build_stock_rank(sector_key, flow_map, force=False):
     """计算某板块成分股的相对资金流 TopN。核心=资金强度(主力净额/流通市值×1000‰)。"""
     nodes = SR_CFG.get("nodes", {}).get(sector_key, [])
     if not nodes:
         return None  # 港股等无A股成分股映射
-    members = fetch_members(nodes)
+    members = fetch_members(nodes, force=force)
     if not members:
         return None
 
@@ -188,24 +208,28 @@ def build_stock_rank(sector_key, flow_map):
     }
 
 
-def build():
-    """构建完整资金流看板数据"""
+def build(force=False):
+    """构建完整资金流看板数据。force=True 时穿透所有内存缓存重新拉取（手动刷新用）。"""
     result = {
         "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "source": "新浪资金流",
         "sectors": [],
     }
     # 成分股排名：全市场资金流只拉一次，供所有板块复用
-    flow_map = fetch_all_stock_flow() if SR_CFG.get("enabled") and not os.environ.get("FF_SKIP_STOCKS") else {}
+    flow_map = fetch_all_stock_flow(force=force) if SR_CFG.get("enabled") and not os.environ.get("FF_SKIP_STOCKS") else {}
 
     print(f"[资金流] 开始拉取 {len(SECTORS)} 个板块的资金流历史…")
     for s in SECTORS:
         key = s["key"]
-        hist = HISTORY.get(key)
-        if not hist:
+        hist = _cache_get(HISTORY, key, force)
+        if hist is None:
             hist = fetch_flow_history(key)
             if hist:
-                HISTORY[key] = hist
+                _cache_set(HISTORY, key, hist)
+        if not hist:
+            # 缓存可能已过期但重拉失败，降级用上一次成功的数据
+            stale = (HISTORY.get(key) or {}).get("data")
+            hist = stale or []
         if not hist:
             continue
 
@@ -234,7 +258,7 @@ def build():
         # 成分股相对资金流排名（点击板块展开）
         if flow_map:
             try:
-                item["stocks"] = build_stock_rank(key, flow_map)
+                item["stocks"] = build_stock_rank(key, flow_map, force=force)
             except Exception as e:
                 print(f"    [个股排名] {s['name']} 失败: {type(e).__name__} {str(e)[:50]}")
                 item["stocks"] = None

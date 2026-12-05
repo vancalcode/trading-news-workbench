@@ -19,8 +19,17 @@ from datetime import datetime
 BASE = os.path.dirname(os.path.abspath(__file__))
 with open(os.path.join(BASE, "liquidity_rules.json"), "r", encoding="utf-8") as f:
     RULES = json.load(f)
-with open(os.path.join(BASE, "news.json"), "r", encoding="utf-8") as f:
-    NEWS = json.load(f)
+
+NEWS_PATH = os.path.join(BASE, "news.json")
+
+
+def load_news():
+    """每次调用都从磁盘重读，避免模块级快照导致评分永远用启动那一刻的旧消息。"""
+    try:
+        with open(NEWS_PATH, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return {"messages": []}
 
 UA = {"User-Agent": "Mozilla/5.0", "Referer": "https://finance.sina.com.cn/"}
 
@@ -267,12 +276,14 @@ def save_history_point(scores, calc_time):
     return history, replaced
 
 
-def main(refresh_mode="自动"):
-    """refresh_mode: 自动 / 手动。记录到 news.json 供前端显示刷新提示"""
+def main(refresh_mode="自动", news=None):
+    """refresh_mode: 自动 / 手动。记录到 news.json 供前端显示刷新提示。
+    news: 可选，直接传入已抓取的最新消息数据；不传则从磁盘重读。"""
     quotes = fetch_market_quotes()
     print("行情:", quotes if quotes else "无（全用消息推断）")
 
-    corpus = build_corpus(NEWS.get("messages", []))
+    payload = news if news is not None else load_news()
+    corpus = build_corpus(payload.get("messages", []))
 
     # GA 全球基准
     ga, ga_details = score_block(RULES["global_base"], corpus, quotes)
@@ -307,18 +318,18 @@ def main(refresh_mode="自动"):
         "lines": lines,
         "history": history,
     }
-    NEWS["liquidity"] = result
+    payload["liquidity"] = result
     # 刷新记录：时间 + 方式（手动/自动），供前端显示"26年12月1号下午2点 手动刷新"
-    NEWS["refresh_info"] = {
+    payload["refresh_info"] = {
         "time": calc_time,
         "mode": refresh_mode,
         "text": format_refresh_text(calc_time, refresh_mode),
     }
 
-    tmp = os.path.join(BASE, "news.json.tmp")
+    tmp = NEWS_PATH + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(NEWS, f, ensure_ascii=False, indent=2)
-    os.replace(tmp, os.path.join(BASE, "news.json"))
+        json.dump(payload, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, NEWS_PATH)
 
     print("\n=== 流动性评分 ===")
     for key in ["GA", "A股", "SOX", "BTC"]:
