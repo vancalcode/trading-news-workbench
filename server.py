@@ -8,9 +8,13 @@
 功能：
   - 启动即抓取消息并算一次评分（自动）
   - 后台线程每12小时重算评分（对齐 00:00 / 12:00，可在 CONFIG 改）
-  - /api/refresh  手动刷新：重新抓取+算分，记录 mode=手动
-  - /api/data     返回最新数据（含刷新提示）
-  - /             工作台页面
+  - 后台盯盘线程：按 checkpoint 定时巡检，异常时追查消息+发邮件
+  - /api/refresh       手动刷新：重新抓取+算分，记录 mode=手动
+  - /api/data          返回最新数据（含刷新提示）
+  - /api/monitor/inspect  手动触发一次巡检
+  - /api/monitor/log   返回盯盘日志
+  - /api/monitor/mail/config  返回邮件配置状态 + 发测试邮件
+  - /                  工作台页面
 
 消息抓取仍可每次刷新时执行；评分每12小时记一个历史点。
 """
@@ -31,8 +35,9 @@ app = Flask(__name__, static_folder=None)
 # ---------- 配置 ----------
 CONFIG = {
     "host": "0.0.0.0",
-    "port": 8899,
+    "port": int(os.environ.get("PORT", 8899)),  # 支持云平台注入的 PORT（默认8899）
     "score_interval_hours": 12,   # 评分每12小时自动刷新（对齐到 00:00 / 12:00）
+    "monitor_enabled": True,      # 盘中盯盘助手开关
 }
 _data_lock = threading.Lock()
 
@@ -49,6 +54,12 @@ def do_fetch_and_score(mode="自动"):
         # 2. 算评分（按 mode 记录刷新方式）—— 强制算，忽略1小时间隔（那里是给纯脚本loop用的）
         import liquidity_score
         liquidity_score.main(refresh_mode=mode)
+        # 3. 更新板块资金流看板（17个板块 + 近3/5日趋势）
+        try:
+            import fund_flow
+            fund_flow.build()
+        except Exception as e:
+            print(f"  [资金流] 更新失败: {type(e).__name__} {e}")
         with open(os.path.join(BASE, "news.json"), "r", encoding="utf-8") as f:
             return json.load(f)
 
@@ -104,7 +115,91 @@ def api_refresh():
         return jsonify({"ok": False, "error": f"{type(e).__name__}: {e}"}), 500
 
 
+# ---------- 盘中盯盘 API ----------
+
+@app.route("/api/fundflow")
+def api_fundflow():
+    try:
+        with open(os.path.join(BASE, "fund_flow.json"), "r", encoding="utf-8") as f:
+            return jsonify(json.load(f))
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@app.route("/api/fundflow/refresh", methods=["POST"])
+def api_fundflow_refresh():
+    try:
+        import fund_flow
+        data = fund_flow.build()
+        return jsonify({"ok": True, "updated_at": data["updated_at"],
+                        "count": len(data["sectors"])})
+    except Exception as e:
+        return jsonify({"ok": False, "error": f"{type(e).__name__}: {e}"}), 500
+
+
+@app.route("/api/monitor/us")
+def api_monitor_us():
+    try:
+        with open(os.path.join(BASE, "us_quotes.json"), "r", encoding="utf-8") as f:
+            return jsonify(json.load(f))
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@app.route("/api/monitor/log")
+def api_monitor_log():
+    try:
+        import monitor
+        return jsonify({"ok": True, "log": monitor.load_log()})
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@app.route("/api/monitor/inspect", methods=["POST"])
+def api_monitor_inspect():
+    """手动触发一次巡检（发邮件按配置决定）"""
+    try:
+        import monitor
+        r = monitor.inspect(trigger="手动巡检", send_mail=True, verbose=True)
+        return jsonify({"ok": True, **{k: v for k, v in r.items() if k != "report"}})
+    except Exception as e:
+        return jsonify({"ok": False, "error": f"{type(e).__name__}: {e}"}), 500
+
+
+@app.route("/api/monitor/mail/config")
+def api_mail_config():
+    """返回邮件配置状态（不泄露密码/key）"""
+    try:
+        import mailer
+        configured, why = mailer.is_configured()
+        return jsonify({"ok": True, "configured": configured, "reason": why,
+                        "provider": mailer.MAIL.get("provider", "smtp"),
+                        "recipients": mailer.MAIL.get("recipients", [])})
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@app.route("/api/monitor/mail/test", methods=["POST"])
+def api_mail_test():
+    """发一封测试邮件"""
+    try:
+        import mailer
+        r = mailer.send_test()
+        return jsonify(r)
+    except Exception as e:
+        return jsonify({"ok": False, "error": f"{type(e).__name__}: {e}"}), 500
+
+
 # ---------- 启动 ----------
+
+def initial_refresh_async():
+    """后台执行首次数据刷新（抓消息+评分+资金流），不阻塞服务启动"""
+    try:
+        do_fetch_and_score(mode="自动")
+        print("[启动] 首次数据刷新完成")
+    except Exception as e:
+        print(f"[启动] 首次刷新失败: {type(e).__name__} {e}")
+
 
 def main():
     print("=" * 50)
@@ -112,15 +207,22 @@ def main():
     print(f"访问: http://localhost:{CONFIG['port']}")
     print("=" * 50)
 
-    # 启动即算一次（自动）
-    try:
-        do_fetch_and_score(mode="自动")
-    except Exception as e:
-        print(f"[启动] 首次刷新失败: {type(e).__name__} {e}")
+    # 首次刷新放到后台线程，让服务立刻就绪（云端发布探测需要快速响应）
+    t0 = threading.Thread(target=initial_refresh_async, daemon=True)
+    t0.start()
 
     # 后台每12小时定时
     t = threading.Thread(target=background_score_scheduler, daemon=True)
     t.start()
+
+    # 后台盘中盯盘线程
+    if CONFIG.get("monitor_enabled"):
+        try:
+            import monitor
+            monitor.start_scheduler()
+            print("[盯盘] 盘中盯盘助手已启动")
+        except Exception as e:
+            print(f"[盯盘] 启动失败: {type(e).__name__} {e}")
 
     app.run(host=CONFIG["host"], port=CONFIG["port"], debug=False, use_reloader=False)
 

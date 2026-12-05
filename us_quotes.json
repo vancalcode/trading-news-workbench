@@ -1,0 +1,352 @@
+{
+  "updated_at": "2026-12-05 09:42:02",
+  "quotes": {
+    "gb_sox": {
+      "key": "gb_sox",
+      "name": "费交所半导体股指数",
+      "price": 9362.482,
+      "prev_close": 10002.2938,
+      "change": -639.8118,
+      "pct": -6.4,
+      "high": 9539.6429,
+      "low": 9278.7837,
+      "volume": 0.0,
+      "amount": 0,
+      "quote_time": "2026-12-05 06:16:01",
+      "amplitude": 2.6079937783871214,
+      "week52_pos": 33.6,
+      "market": "美股",
+      "quick_pct": 0.0
+    },
+    "gb_ixic": {
+      "key": "gb_ixic",
+      "name": "纳斯达克",
+      "price": 24186.7792,
+      "prev_close": 24773.0194,
+      "change": -586.2402,
+      "pct": -2.37,
+      "high": 24531.2175,
+      "low": 24063.1336,
+      "volume": 7696230755.0,
+      "amount": 0,
+      "quote_time": "2026-12-05 06:30:00",
+      "amplitude": 1.889490709396521,
+      "week52_pos": 49.7,
+      "market": "美股",
+      "quick_pct": 0.0
+    },
+    "gb_inx": {
+      "key": "gb_inx",
+      "name": "标普500指数",
+      "price": 7297.0698,
+      "prev_close": 7405.9798,
+      "change": -108.91,
+      "pct": -1.47,
+      "high": 7372.1401,
+      "low": 7269.2002,
+      "volume": 3153024254.0,
+      "amount": 0,
+      "quote_time": "2026-12-05 05:45:44",
+      "amplitude": 1.389956532152564,
+      "week52_pos": 64.2,
+      "market": "美股",
+      "quick_pct": 0.0
+    },
+    "gb_nvda": {
+      "key": "gb_nvda",
+      "name": "英伟达",
+      "price": 138.81,
+      "prev_close": 150.57,
+      "change": -11.76,
+      "pct": -7.81,
+      "high": 141.18,
+      "low": 136.51,
+      "volume": 345830899.0,
+      "amount": 0,
+      "quote_time": "2026-12-05 09:16:08",
+      "amplitude": 3.1015474530118987,
+      "week52_pos": 12.2,
+      "market": "美股",
+      "quick_pct": 0.0
+    },
+    "gb_msft": {
+      "key": "gb_msft",
+      "name": "微软",
+      "price": 450.0,
+      "prev_close": 467.11,
+      "change": -17.11,
+      "pct": -3.66,
+      "high": 459.16,
+      "low": 446.13,
+      "volume": 28213238.0,
+      "amount": 0,
+      "quote_time": "2026-12-05 09:16:08",
+      "amplitude": 2.789492838945865,
+      "week52_pos": 48.7,
+      "market": "美股",
+      "quick_pct": 0.0
+    },
+    "gb_aapl": {
+      "key": "gb_aapl",
+      "name": "苹果",
+      "price": 345.87,
+      "prev_close": 346.85,
+      "change": -0.98,
+      "pct": -0.28,
+      "high": 350.9199,
+      "low": 344.27,
+      "volume": 34402410.0,
+      "amount": 0,
+      "quote_time": "2026-12-05 09:16:07",
+      "amplitude": 1.9172264667723804,
+      "week52_pos": 87.4,
+      "market": "美股",
+      "quick_pct": 0.0
+    },
+    "gb_ant": {
+      "key": "gb_ant",
+      "name": "Anthropic",
+      "price": 126.0,
+      "prev_close": 121.04,
+      "change": 4.96,
+      "pct": 4.1,
+      "high": 128.27,
+      "low": 111.52,
+      "volume": 189537306.0,
+      "amount": 0,
+      "quote_time": "2026-12-05 09:16:07",
+      "amplitude": 13.838400528750839,
+      "week52_pos": 95.8,
+      "market": "美股",
+      "quick_pct": 0.0
+    },
+    "gb_amd": {
+      "key": "gb_amd",
+      "name": "超威半导体",
+      "price": 451.14,
+      "prev_close": 490.43,
+      "change": -39.29,
+      "pct": -8.01,
+      "high": 466.0,
+      "low": 441.35,
+      "volume": 34688852.0,
+      "amount": 0,
+      "quote_time": "2026-12-05 09:19:08",
+      "amplitude": 5.026201496645796,
+      "week52_pos": 55.9,
+      "market": "美股",
+      "quick_pct": 0.0
+    },
+    "gb_tsm": {
+      "key": "gb_tsm",
+      "name": "台积电",
+      "price": 358.41,
+      "prev_close": 376.05,
+      "change": -17.64,
+      "pct": -4.69,
+      "high": 363.9325,
+      "low": 356.34,
+      "volume": 13953818.0,
+      "amount": 0,
+      "quote_time": "2026-12-05 09:16:55",
+      "amplitude": 2.019013429065292,
+      "week52_pos": 40.1,
+      "market": "美股",
+      "quick_pct": 0.0
+    }
+  },
+  "anomalies": [
+    {
+      "type": "美股异动",
+      "level": "high",
+      "desc": "费城半导体 日内跌 6.40%",
+      "value": -6.4,
+      "symbol": "gb_sox",
+      "symbol_name": "费城半导体",
+      "keywords": [
+        "费城半导体",
+        "SOX",
+        "芯片",
+        "半导体",
+        "出口管制"
+      ],
+      "market": "美股"
+    },
+    {
+      "type": "美股异动",
+      "level": "mid",
+      "desc": "纳斯达克 日内跌 2.37%",
+      "value": -2.37,
+      "symbol": "gb_ixic",
+      "symbol_name": "纳斯达克",
+      "keywords": [
+        "纳斯达克",
+        "美股",
+        "科技股",
+        "降息",
+        "美联储"
+      ],
+      "market": "美股"
+    },
+    {
+      "type": "美股异动",
+      "level": "mid",
+      "desc": "标普500 日内跌 1.47%",
+      "value": -1.47,
+      "symbol": "gb_inx",
+      "symbol_name": "标普500",
+      "keywords": [
+        "标普500",
+        "美股",
+        "美联储",
+        "非农",
+        "通胀"
+      ],
+      "market": "美股"
+    },
+    {
+      "type": "美股异动",
+      "level": "high",
+      "desc": "英伟达 日内跌 7.81%",
+      "value": -7.81,
+      "symbol": "gb_nvda",
+      "symbol_name": "英伟达",
+      "keywords": [
+        "英伟达",
+        "NVDA",
+        "AI芯片",
+        "GPU",
+        "财报",
+        "出口管制"
+      ],
+      "market": "美股"
+    },
+    {
+      "type": "美股振幅",
+      "level": "mid",
+      "desc": "英伟达 日内振幅 3.10%",
+      "value": 3.1015474530118987,
+      "symbol": "gb_nvda",
+      "symbol_name": "英伟达",
+      "keywords": [
+        "英伟达",
+        "NVDA",
+        "AI芯片",
+        "GPU",
+        "财报",
+        "出口管制"
+      ],
+      "market": "美股"
+    },
+    {
+      "type": "美股异动",
+      "level": "high",
+      "desc": "微软 日内跌 3.66%",
+      "value": -3.66,
+      "symbol": "gb_msft",
+      "symbol_name": "微软",
+      "keywords": [
+        "微软",
+        "MSFT",
+        "Azure",
+        "AI",
+        "云计算",
+        "财报"
+      ],
+      "market": "美股"
+    },
+    {
+      "type": "美股异动",
+      "level": "high",
+      "desc": "Anthropic 日内涨 4.10%",
+      "value": 4.1,
+      "symbol": "gb_ant",
+      "symbol_name": "Anthropic",
+      "keywords": [
+        "Anthropic",
+        "Claude",
+        "AI大模型",
+        "融资"
+      ],
+      "market": "美股"
+    },
+    {
+      "type": "美股振幅",
+      "level": "mid",
+      "desc": "Anthropic 日内振幅 13.84%",
+      "value": 13.838400528750839,
+      "symbol": "gb_ant",
+      "symbol_name": "Anthropic",
+      "keywords": [
+        "Anthropic",
+        "Claude",
+        "AI大模型",
+        "融资"
+      ],
+      "market": "美股"
+    },
+    {
+      "type": "52周高位",
+      "level": "low",
+      "desc": "Anthropic 逼近52周新高（当前处于区间 95.8%）",
+      "value": 95.8,
+      "symbol": "gb_ant",
+      "symbol_name": "Anthropic",
+      "keywords": [
+        "Anthropic",
+        "Claude",
+        "AI大模型",
+        "融资"
+      ],
+      "market": "美股"
+    },
+    {
+      "type": "美股异动",
+      "level": "high",
+      "desc": "AMD 日内跌 8.01%",
+      "value": -8.01,
+      "symbol": "gb_amd",
+      "symbol_name": "AMD",
+      "keywords": [
+        "AMD",
+        "超威半导体",
+        "AI芯片",
+        "GPU",
+        "财报"
+      ],
+      "market": "美股"
+    },
+    {
+      "type": "美股振幅",
+      "level": "mid",
+      "desc": "AMD 日内振幅 5.03%",
+      "value": 5.026201496645796,
+      "symbol": "gb_amd",
+      "symbol_name": "AMD",
+      "keywords": [
+        "AMD",
+        "超威半导体",
+        "AI芯片",
+        "GPU",
+        "财报"
+      ],
+      "market": "美股"
+    },
+    {
+      "type": "美股异动",
+      "level": "high",
+      "desc": "台积电 日内跌 4.69%",
+      "value": -4.69,
+      "symbol": "gb_tsm",
+      "symbol_name": "台积电",
+      "keywords": [
+        "台积电",
+        "TSM",
+        "晶圆代工",
+        "先进封装",
+        "财报"
+      ],
+      "market": "美股"
+    }
+  ]
+}

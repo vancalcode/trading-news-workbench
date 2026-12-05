@@ -21,13 +21,10 @@
   .page-head h1{font-size:22px;color:var(--primary)}
   .page-head h1 span{color:var(--accent)}
   .page-head p{color:var(--muted);font-size:12px;margin-top:5px}
-  .statbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-  .stat{background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:7px 12px;font-size:11px;color:var(--muted);box-shadow:var(--shadow)}
-  .stat b{display:block;font-size:17px;color:var(--primary);line-height:1.2}
-  .stat.live b{color:var(--green)}
-  .refresh-box{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:6px 8px 6px 13px;box-shadow:var(--shadow)}
-  .refresh-box .rt{font-size:11px;color:var(--muted);line-height:1.4}
-  .refresh-box .rt b{color:var(--text)}
+  .refresh-box{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 8px 8px 14px;box-shadow:var(--shadow)}
+  .refresh-box .rt{font-size:11px;color:var(--muted);line-height:1.5;display:flex;flex-direction:column;gap:2px}
+  .refresh-box .rt .rt-label{font-size:10px;color:var(--muted)}
+  .refresh-box .rt b{color:var(--primary);font-size:12.5px;font-variant-numeric:tabular-nums}
   .refresh-box .rt .mode{font-weight:700;padding:1px 6px;border-radius:4px;font-size:10px;margin-left:4px}
   .mode.auto{background:var(--blue-bg);color:var(--blue)}
   .mode.manual{background:var(--red-bg);color:var(--red)}
@@ -138,9 +135,141 @@
   .focus li small{display:block;color:var(--gray);font-size:10px;margin-top:2px}
   .empty{text-align:center;color:var(--gray);font-size:12px;padding:40px 0}
   .foot{margin-top:12px;font-size:10.5px;color:var(--muted);text-align:center;line-height:1.8}
+
+  /* ===== 顶部 Tab 导航 ===== */
+  .tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:5px;box-shadow:var(--shadow);margin-bottom:16px}
+  .tab{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;padding:11px 14px;border:0;background:transparent;border-radius:9px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;transition:.18s;white-space:nowrap}
+  .tab:hover{background:var(--surface-2);color:var(--primary-2)}
+  .tab.on{background:var(--primary);color:#fff;box-shadow:0 2px 8px rgba(22,50,79,.2)}
+  .tab .ic{font-size:15px;line-height:1}
+  .tab-pane{display:none}
+  .tab-pane.on{display:block;animation:fadein .2s}
+  @keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  .pane-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;flex-wrap:wrap}
+  .pane-title{font-size:12px;color:var(--muted);margin:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .pane-title .live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block}
+  .mon-pane-bar{margin:0 0 12px}
   .toast{position:fixed;top:20px;right:20px;background:var(--primary);color:#fff;padding:11px 16px;border-radius:9px;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,.2);z-index:999;opacity:0;transform:translateY(-10px);transition:.25s;pointer-events:none}
   .toast.show{opacity:1;transform:none}
   @media(max-width:1100px){.liq-grid{grid-template-columns:repeat(2,1fr)}.board{grid-template-columns:1fr}.rail{display:none}}
+
+  /* ===== 盘中盯盘面板 ===== */
+  .mon-panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);margin-bottom:16px;overflow:hidden}
+  .mon-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,#f7f9fc,transparent)}
+  .mon-head h2{font-size:15px;color:var(--primary);display:flex;align-items:center;gap:8px;margin:0}
+  .mon-head h2 .dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px var(--green-bg)}
+  .mon-head h2 .dot.live{background:var(--red);box-shadow:0 0 0 3px var(--red-bg);animation:pulse 1.6s infinite}
+  @keyframes pulse{50%{opacity:.4}}
+  .mon-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .mail-status{font-size:11px;padding:4px 9px;border-radius:6px;background:var(--gray-bg);color:var(--muted)}
+  .mail-status.ok{background:var(--green-bg);color:var(--green)}
+  .btn-scan{background:var(--accent);color:#fff;border:0;border-radius:7px;padding:7px 13px;font-size:12px;font-weight:600;cursor:pointer}
+  .btn-scan:hover{background:var(--primary-2)}
+  .btn-scan:disabled{opacity:.6;cursor:wait}
+  .btn-ghost{background:var(--surface);color:var(--primary-2);border:1px solid var(--line);border-radius:7px;padding:6px 11px;font-size:11px;cursor:pointer}
+  .btn-ghost:hover{background:var(--surface-2)}
+  .mon-body{padding:14px 18px}
+  .mon-empty{color:var(--muted);font-size:12px;text-align:center;padding:22px}
+  .mon-item{border:1px solid var(--line);border-radius:10px;margin-bottom:10px;overflow:hidden}
+  .mon-item:last-child{margin-bottom:0}
+  .mon-item-h{display:flex;align-items:center;gap:10px;padding:10px 13px;background:var(--surface-2);flex-wrap:wrap}
+  .mon-item-h .sig{font-size:11px;font-weight:700;padding:3px 9px;border-radius:5px}
+  .sig.red{background:var(--red-bg);color:var(--red)} .sig.green{background:var(--green-bg);color:var(--green)}
+  .sig.orange{background:var(--orange-bg);color:var(--orange)} .sig.blue{background:var(--blue-bg);color:var(--blue)}
+  .mon-item-h .ttl{font-size:12.5px;font-weight:600;color:var(--primary);flex:1;min-width:180px}
+  .mon-item-h .tm{font-size:10.5px;color:var(--muted)}
+  .mon-item-h .trg{font-size:10px;color:var(--accent);background:var(--blue-bg);padding:2px 7px;border-radius:4px}
+  .mon-blocks{padding:8px 13px 12px}
+  .mon-blk{display:grid;grid-template-columns:74px 1fr;gap:8px;padding:6px 0;font-size:11.5px;line-height:1.65;border-top:1px dashed var(--line)}
+  .mon-blk:first-child{border-top:0}
+  .mon-blk .bn{color:var(--muted);font-weight:600}
+  .mon-blk .bt{color:var(--text)}
+  .mon-mail{font-size:10px;padding:2px 7px;border-radius:4px;margin-left:6px}
+  .mon-mail.sent{background:var(--green-bg);color:var(--green)}
+  .mon-mail.preview{background:var(--orange-bg);color:var(--orange)}
+  @media(max-width:760px){.mon-head{flex-direction:column;align-items:flex-start;gap:10px}.mon-blk{grid-template-columns:1fr}}
+
+  /* ===== 板块资金流看板 ===== */
+  .ff-panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);margin-bottom:16px;overflow:hidden}
+  .ff-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,#f7f9fc,transparent);flex-wrap:wrap;gap:10px}
+  .ff-head h2{font-size:15px;color:var(--primary);display:flex;align-items:center;gap:8px;margin:0}
+  .ff-head h2 .ico{width:8px;height:8px;border-radius:2px;background:var(--purple)}
+  .ff-head .ff-sub{font-size:10px;color:var(--muted);font-weight:400}
+  .ff-actions{display:flex;align-items:center;gap:8px}
+  .ff-upd{font-size:10.5px;color:var(--muted)}
+  .ff-body{padding:12px 16px 16px;overflow-x:auto}
+  .ff-table{width:100%;border-collapse:collapse;font-size:11.5px;min-width:900px}
+  .ff-table th{background:var(--surface-2);color:var(--primary);font-weight:700;text-align:right;padding:9px 10px;border-bottom:2px solid var(--line);white-space:nowrap;position:sticky;top:0}
+  .ff-table th:first-child,.ff-table td:first-child{text-align:left}
+  .ff-table th:nth-child(2),.ff-table td:nth-child(2){text-align:center}
+  .ff-table td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+  .ff-table tr:hover td{background:#fafcff}
+  .ff-name{font-weight:700;color:var(--primary)}
+  .ff-chg{font-weight:700;padding:2px 7px;border-radius:4px;font-size:10.5px}
+  .ff-chg.up{background:var(--red-bg);color:var(--red)}
+  .ff-chg.down{background:var(--green-bg);color:var(--green)}
+  .ff-pos{color:var(--red);font-weight:600}
+  .ff-neg{color:var(--green);font-weight:600}
+  .ff-trend{font-size:10px;font-weight:700;padding:3px 8px;border-radius:5px;display:inline-block}
+  .ff-trend.strong-up{background:var(--red-bg);color:var(--red)}
+  .ff-trend.up{background:#fdeee0;color:#c2560a}
+  .ff-trend.strong-down{background:var(--green-bg);color:var(--green)}
+  .ff-trend.down{background:#e0f2ea;color:#0f7a4d}
+  .ff-trend.flat{background:var(--gray-bg);color:var(--muted)}
+  .ff-spark{display:inline-flex;align-items:flex-end;gap:2px;height:26px;vertical-align:middle}
+  .ff-spark i{width:6px;border-radius:1px 1px 0 0;display:block;min-height:2px}
+  .ff-spark i.pos{background:var(--red)} .ff-spark i.neg{background:var(--green)}
+  .ff-legend{display:flex;gap:14px;font-size:10px;color:var(--muted);padding:6px 0 0}
+  .ff-legend b{font-weight:600}
+  /* ===== 美股行情面板 ===== */
+  .us-panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);margin-bottom:16px;overflow:hidden}
+  .us-head{display:flex;align-items:center;justify-content:space-between;padding:13px 18px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,#f7f9fc,transparent);flex-wrap:wrap;gap:8px}
+  .us-head h2{font-size:14px;color:var(--primary);display:flex;align-items:center;gap:8px;margin:0}
+  .us-head h2 .ico{width:8px;height:8px;border-radius:50%;background:var(--blue)}
+  .us-head .us-sub{font-size:10px;color:var(--muted);font-weight:400}
+  .us-upd{font-size:10px;color:var(--muted)}
+  .us-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:14px 18px}
+  .us-card{border:1px solid var(--line);border-radius:10px;padding:11px 12px;background:var(--surface);transition:.15s}
+  .us-card:hover{border-color:var(--accent);box-shadow:var(--shadow)}
+  .us-card.alert{border-left:3px solid var(--red)}
+  .us-card .un{font-size:11.5px;font-weight:700;color:var(--primary);display:flex;justify-content:space-between;align-items:center;gap:6px}
+  .us-card .un .utype{font-size:9px;color:var(--muted);font-weight:500}
+  .us-card .up{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;margin:5px 0 2px}
+  .us-card .up.up-r{color:var(--red)} .us-card .up.up-g{color:var(--green)}
+  .us-card .upct{font-size:11px;font-weight:600}
+  .us-card .upct.up-r{color:var(--red)} .us-card .upct.up-g{color:var(--green)}
+  .us-card .umeta{font-size:9.5px;color:var(--muted);margin-top:5px;display:flex;justify-content:space-between;gap:4px}
+  .us-posbar{height:3px;background:var(--line);border-radius:2px;margin-top:7px;overflow:hidden}
+  .us-posbar i{display:block;height:100%;background:var(--blue)}
+  @media(max-width:760px){.us-grid{grid-template-columns:repeat(2,1fr);gap:8px;padding:10px}}
+  @media(max-width:420px){.us-grid{grid-template-columns:1fr}}
+  @media(max-width:760px){.ff-head{flex-direction:column;align-items:flex-start}}
+
+  /* ===== 移动端整体优化 ===== */
+  @media(max-width:640px){
+    body{padding:14px 10px 40px}
+    .wrap{max-width:100%}
+    .page-head h1{font-size:19px}
+    .page-head p{font-size:11px}
+    .pane-bar{gap:8px}
+    .refresh-box{width:100%;justify-content:space-between}
+    .refresh-box .rt b{font-size:12px}
+    .tabs{gap:3px;padding:4px}
+    .tab{padding:10px 8px;font-size:12px;gap:5px}
+    .tab .ic{font-size:14px}
+    .liq-grid{grid-template-columns:repeat(2,1fr);gap:8px}
+    .liq-head,.mon-head,.ff-head{padding:12px}
+    .liq-head h2,.mon-head h2,.ff-head h2{font-size:13px}
+    .pane-title{font-size:10.5px}
+    .ff-body{padding:8px}
+    .ff-table{font-size:10.5px;min-width:780px}
+    .ff-table th,.ff-table td{padding:7px 8px}
+    .proto-bar{flex-wrap:wrap;gap:8px}
+    .toolbar{flex-wrap:wrap;gap:8px}
+    .search{width:100%}
+    .search input{width:100%}
+    .foot{font-size:9.5px}
+  }
 </style>
 </head>
 <body>
@@ -148,16 +277,23 @@
   <div class="page-head">
     <div>
       <h1>交易消息 <span>工作台</span></h1>
-      <p>A股 / 费城半导体 / BTC 三线的消息与资金流动性监控。消息实时抓取，流动性评分每12小时更新。</p>
+      <p>A股 / 科技 / BTC 三线的消息聚合与资金流动性监控</p>
     </div>
-    <div class="statbar">
-      <div class="stat live">本次扫描<b id="stScan">—</b></div>
-      <div class="stat">入选<b id="stKeep">—</b></div>
-      <div class="stat">数据源<b id="stSrc">—</b></div>
-      <div class="refresh-box">
-        <div class="rt" id="refreshText">加载中…</div>
-        <button class="btn" id="refreshBtn">手动刷新</button>
-      </div>
+  </div>
+
+  <!-- ===== Tab 导航 ===== -->
+  <div class="tabs" id="tabs">
+    <button class="tab on" data-tab="news"><span class="ic">▤</span>消息工作台</button>
+    <button class="tab" data-tab="monitor"><span class="ic">◈</span>盯盘中心</button>
+  </div>
+
+  <!-- ===== Tab 1: 消息工作台 ===== -->
+  <div class="tab-pane on" id="pane-news">
+  <div class="pane-bar">
+    <p class="pane-title"><span class="live-dot"></span>消息实时抓取 · 按发布时间倒序 · 点击评分卡看历史走势</p>
+    <div class="refresh-box">
+      <div class="rt"><span class="rt-label">更新于</span><b id="refreshText">加载中…</b></div>
+      <button class="btn" id="refreshBtn">↻ 刷新消息</button>
     </div>
   </div>
 
@@ -173,17 +309,13 @@
   <div class="proto">
     <div class="proto-bar">
       <div class="brand"><i></i>交易消息工作台</div>
-      <div class="snapshot" id="snapshot">
-        <div class="snap">沪深300 <b>—</b></div>
-        <div class="snap">SOX <b>—</b></div>
-        <div class="snap">BTC <b>—</b></div>
-      </div>
+      <div class="snapshot" id="snapshot"></div>
     </div>
 
     <div class="toolbar">
       <span class="tool-label">市场</span>
       <div class="seg" id="marketSeg">
-        <button class="on" data-m="全部">全部</button><button data-m="A股">A股</button><button data-m="半导体">半导体</button><button data-m="BTC">BTC</button><button data-m="全球宏观">全球宏观</button>
+        <button class="on" data-m="全部">全部</button><button data-m="A股">A股</button><button data-m="科技">科技</button><button data-m="BTC">BTC</button><button data-m="全球宏观">全球宏观</button>
       </div>
       <div class="search">⌕ <input id="searchBox" placeholder="搜索消息 / 标的 / 关键词"></div>
     </div>
@@ -208,10 +340,55 @@
           <ul id="crossList"></ul>
         </div>
         <div class="focus">
-          <h4 style="color:var(--muted)">待跟踪事件</h4>
+          <h4 style="color:var(--muted)">重大消息 · S级</h4>
           <ul id="trackList"></ul>
         </div>
       </aside>
+    </div>
+  </div>
+
+  </div><!-- /pane-news -->
+
+  <!-- ===== Tab 2: 盯盘中心 ===== -->
+  <div class="tab-pane" id="pane-monitor">
+  <div class="pane-bar mon-pane-bar">
+    <p class="pane-title"><span class="live-dot"></span>开盘关键点位自动巡检 · 异常追查消息 · 17板块资金流趋势</p>
+  </div>
+
+  <div class="mon-panel">
+    <div class="mon-head">
+      <h2><span class="dot"></span>盘中盯盘助手 <span style="font-size:10px;color:var(--muted);font-weight:400">开盘关键点位自动巡检 · 异常追查消息 · 发邮件提醒</span></h2>
+      <div class="mon-actions">
+        <span class="mail-status" id="mailStatus">邮件未配置</span>
+        <button class="btn-ghost" id="mailTestBtn">测试邮件</button>
+        <button class="btn-scan" id="scanBtn">立即巡检</button>
+      </div>
+    </div>
+    <div class="mon-body" id="monBody">
+      <div class="mon-empty">暂无巡检记录。点击「立即巡检」开始，或等待下一个开盘时点自动巡检。</div>
+    </div>
+  </div>
+
+  <div class="us-panel">
+    <div class="us-head">
+      <h2><span class="ico"></span>美股监控 <span class="us-sub">费半 · 纳指 · 标普 · 英伟达 · 微软 · 苹果 · Anthropic · AMD · 台积电</span></h2>
+      <div class="us-upd" id="usUpd">—</div>
+    </div>
+    <div class="us-grid" id="usGrid">
+      <div class="mon-empty" style="grid-column:1/-1">美股行情加载中…</div>
+    </div>
+  </div>
+
+  <div class="ff-panel">
+    <div class="ff-head">
+      <h2><span class="ico"></span>板块资金流看板 <span class="ff-sub">17个热门板块 · 主力净流入 · 近3日/5日趋势对比</span></h2>
+      <div class="ff-actions">
+        <span class="ff-upd" id="ffUpd">—</span>
+        <button class="btn-ghost" id="ffRefreshBtn">刷新资金流</button>
+      </div>
+    </div>
+    <div class="ff-body" id="ffBody">
+      <div class="mon-empty">资金流数据加载中…</div>
     </div>
   </div>
 
@@ -223,9 +400,24 @@
 
 <script>
 const API="/api";
+
+/* ===== Tab 切换 ===== */
+function switchTab(name){
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("on", t.dataset.tab===name));
+  document.querySelectorAll(".tab-pane").forEach(p=>p.classList.toggle("on", p.id==="pane-"+name));
+  try{ localStorage.setItem("wb_active_tab", name); }catch(e){}
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+document.getElementById("tabs").addEventListener("click",e=>{
+  const btn=e.target.closest(".tab"); if(!btn)return;
+  switchTab(btn.dataset.tab);
+});
+// 恢复上次选中的 tab
+(function(){ try{ const t=localStorage.getItem("wb_active_tab"); if(t==="monitor"||t==="news") switchTab(t); }catch(e){} })();
+
 const state={market:"全部", query:"", messages:[], liquidity:null, refreshInfo:null, scanned:0, kept:0, dropped:0, source:""};
-const MK_COLORS={"A股":"var(--orange)","半导体":"var(--blue)","BTC":"var(--green)","全球宏观":"var(--accent)"};
-const MK_ICON={"A股":"🇨🇳","半导体":"🇺🇸","BTC":"₿","全球宏观":"🌐"};
+const MK_COLORS={"A股":"var(--orange)","科技":"var(--blue)","BTC":"var(--green)","全球宏观":"var(--accent)"};
+const MK_ICON={"A股":"🇨🇳","科技":"🔬","BTC":"₿","全球宏观":"🌐"};
 const DIR_TXT={up:"利好",down:"利空",flat:"中性"};
 const TYPE_LABELS={policy:"政策 / 监管",macro:"宏观数据",industry:"产业动态",funds:"资金 / 情绪",company:"公司 / 个股",综合:"综合"};
 
@@ -333,20 +525,19 @@ function render(){
         items.map(m=>{
           const dirs=(m.dirs||[]).filter(d=>d.m===mk).map(d=>`<span class="dir ${d.d}">${DIR_TXT[d.d]}·${mk}</span>`).join("");
           const heatBadge=(m.heat!==undefined&&m.heat>0)?`<span class="heat">热度 ${m.heat}</span>`:"";
-          const titleHtml=m.url?`<a href="${m.url}" target="_blank" rel="noopener">${m.title}</a>`:m.title;
+          const cleanTitle=(m.title||"").replace(/^【(.+?)】/,"$1");
+          const titleHtml=m.url?`<a href="${m.url}" target="_blank" rel="noopener">${cleanTitle}</a>`:cleanTitle;
           return `<div class="card ${(m.level||"b").toLowerCase()}">
             <div class="card-top"><span class="badge ${(m.level||"b").toLowerCase()}">${m.level} ${m.level==="S"?"重大":m.level==="A"?"重要":"一般"}</span><span class="tag">${TYPE_LABELS[m.type]||"综合"}</span>${heatBadge}${dirs}</div>
             <h3>${titleHtml}</h3><p>${m.desc||""}</p>
-            <div class="card-foot"><span class="src">◷ ${m.time||""} · ${m.source||""}</span><span class="tickers">${(m.tickers||[]).map(t=>`<span class="ticker">${t}</span>`).join("")}</span></div>
+            <div class="card-foot"><span class="src" title="${m.time||""}">◷ ${fmtCardTime(m.time)} · ${m.source||""}</span><span class="tickers">${(m.tickers||[]).map(t=>`<span class="ticker">${t}</span>`).join("")}</span></div>
           </div>`;
         }).join("");
     }).join("");
   }
-  document.getElementById("stScan").textContent=state.scanned;
-  document.getElementById("stKeep").textContent=state.kept;
-  document.getElementById("stSrc").textContent=state.source||"—";
   document.getElementById("feedTitle").textContent=state.market==="全部"?"全部市场":state.market;
-  document.getElementById("feedMeta").textContent=`入选 ${state.kept} 条 · 已过滤 ${state.dropped} 条噪音 · 跨市场消息在多栏重复显示`;
+  const shown=state.market==="全部"?state.messages.length:(state.messages.filter(m=>(m.markets||[]).includes(state.market)).length);
+  document.getElementById("feedMeta").textContent=`共 ${shown} 条 · 按发布时间倒序`;
   const cross=state.messages.filter(m=>(m.markets||[]).length>=2).slice(0,4);
   document.getElementById("crossList").innerHTML=cross.length?cross.map(m=>`<li>${m.title}<small>${(m.dirs||[]).map(d=>d.m+DIR_TXT[d.d]).join(" / ")}</small></li>`).join(""):'<li style="color:var(--gray)">暂无跨市场消息</li>';
 }
@@ -354,8 +545,9 @@ function render(){
 function renderRefresh(){
   const ri=state.refreshInfo, box=document.getElementById("refreshText");
   if(ri){
-    const mode=ri.mode==="手动"?"manual":"auto";
-    box.innerHTML=`最近刷新 <b>${ri.text||ri.time}</b>`;
+    const manual=ri.mode==="手动";
+    const tag=manual?'<span class="mode manual">手动</span>':'<span class="mode auto">自动</span>';
+    box.innerHTML=`${ri.time||ri.text||""} ${tag}`;
   }else{ box.textContent="加载中…"; }
 }
 
@@ -366,12 +558,17 @@ function applyData(data){
   state.scanned=data.scanned||0; state.kept=data.kept||0; state.dropped=data.dropped||0;
   state.source=data.source||"";
   const q=(data.liquidity&&data.liquidity.quotes)||{};
+  // 市场情绪：从消息方向标签统计利好/利空
+  let bull=0,bear=0;
+  (data.messages||[]).forEach(m=>(m.dirs||[]).forEach(d=>{ if(d.d==="up")bull++; else if(d.d==="down")bear++; }));
+  const mood=bull+bear===0?"—":(bull>bear?`<span style="color:var(--red)">偏多 ${bull}</span>`:bear>bull?`<span style="color:var(--green)">偏空 ${bear}</span>`:"多空均衡");
   document.getElementById("snapshot").innerHTML=
-    `<div class="snap">沪深300 <b>—</b></div>`+
-    (q.nasdaq_fut?`<div class="snap">纳指期货 <b>${q.nasdaq_fut.toFixed(0)}</b></div>`:"")+
-    (q.dxy?`<div class="snap">美元指数 <b>${q.dxy.toFixed(2)}</b></div>`:"");
-  const track=state.messages.filter(m=>/将于|下周|本周|待公布|会议|数据发布/.test(m.title||"")).slice(0,3);
-  document.getElementById("trackList").innerHTML=track.length?track.map(m=>`<li>${m.title.slice(0,26)}<small>${(m.markets||[]).join(" / ")}</small></li>`).join(""):'<li style="color:var(--gray)">暂无</li>';
+    `<div class="snap">消息 <b>${(data.messages||[]).length}</b></div>`+
+    `<div class="snap">情绪 <b>${mood}</b></div>`+
+    (q.dxy?`<div class="snap">美元指数 <b>${q.dxy.toFixed(2)}</b></div>`:"")+
+    (q.nasdaq_fut?`<div class="snap">纳指期货 <b>${q.nasdaq_fut.toFixed(0)}</b></div>`:"");
+  const major=state.messages.filter(m=>m.level==="S").slice(0,4);
+  document.getElementById("trackList").innerHTML=major.length?major.map(m=>`<li>${escHtml((m.title||"").replace(/^【(.+?)】/,"$1").slice(0,30))}<small>${(m.markets||[]).join(" / ")}</small></li>`).join(""):'<li style="color:var(--gray)">暂无重大消息</li>';
   render(); renderLiquidity(); renderRefresh();
 }
 
@@ -381,8 +578,8 @@ async function loadData(){
     if(!resp.ok) throw new Error("http "+resp.status);
     applyData(await resp.json());
   }catch(e){
-    document.getElementById("refreshText").textContent="连接服务失败，请确认 server.py 已启动";
-    toast("无法连接本地服务");
+    document.getElementById("refreshText").textContent="连接失败";
+    toast("暂时无法获取消息，请稍后重试");
   }
 }
 
@@ -394,11 +591,12 @@ document.getElementById("refreshBtn").addEventListener("click",async function(){
     const res=await resp.json();
     if(!res.ok) throw new Error(res.error||"刷新失败");
     await loadData();
-    toast("已刷新："+(res.refresh_info?res.refresh_info.text:"完成"));
+    const t=state.refreshInfo&&state.refreshInfo.time;
+    toast("消息已更新 · "+(t||"刚刚"));
   }catch(e){
     toast("刷新失败："+e.message);
   }finally{
-    btn.disabled=false; btn.textContent="手动刷新";
+    btn.disabled=false; btn.textContent="↻ 刷新消息";
   }
 });
 
@@ -414,6 +612,182 @@ document.getElementById("marketNav").addEventListener("click",e=>{
   render();
 });
 document.getElementById("searchBox").addEventListener("input",e=>{ state.query=e.target.value; render(); });
+
+/* ============ 美股监控面板 ============ */
+function renderUS(d){
+  const grid=document.getElementById("usGrid");
+  if(!d||!d.quotes||!Object.keys(d.quotes).length){
+    grid.innerHTML='<div class="mon-empty" style="grid-column:1/-1">暂无美股行情，点击「立即巡检」获取</div>'; return;
+  }
+  document.getElementById("usUpd").textContent="行情 "+(d.updated_at||"").slice(5);
+  const alertKeys=new Set((d.anomalies||[]).filter(a=>a.level==="high").map(a=>a.symbol));
+  const cards=Object.values(d.quotes).map(u=>{
+    const up=u.pct>=0, cls=up?"up-r":"up-g";
+    const alert=alertKeys.has(u.key)?" alert":"";
+    const type=u.market==="美股"&&u.key.startsWith("gb_")&&["gb_sox","gb_ixic","gb_inx"].includes(u.key)?"指数":"个股";
+    const pos=u.week52_pos||50;
+    return `<div class="us-card${alert}">
+      <div class="un"><span>${escHtml(u.name)}</span><span class="utype">${type}</span></div>
+      <div class="up ${cls}">${u.price.toFixed(2)}</div>
+      <div class="upct ${cls}">${up?"+":""}${u.pct.toFixed(2)}%</div>
+      <div class="umeta"><span>振幅 ${(u.amplitude||0).toFixed(2)}%</span><span>52周位 ${pos}%</span></div>
+      <div class="us-posbar"><i style="width:${Math.max(2,Math.min(100,pos))}%"></i></div>
+    </div>`;
+  }).join("");
+  grid.innerHTML=cards;
+}
+async function loadUS(){
+  try{
+    const r=await fetch("/api/monitor/us?t="+Date.now()); const d=await r.json();
+    renderUS(d);
+  }catch(e){}
+}
+loadUS();
+setInterval(loadUS, 120000);  // 每2分钟刷新美股行情
+
+/* ============ 板块资金流看板 ============ */
+const TREND_CLS={"持续增强":"strong-up","转为增强":"up","增强":"up","震荡":"flat","持平":"flat","转为减弱":"down","减弱":"down","持续减弱":"strong-down"};
+function fmtYi(v){ const n=Number(v||0); return (n>=0?"+":"")+n.toFixed(2)+"亿"; }
+function clsOf(v){ return Number(v||0)>=0?"ff-pos":"ff-neg"; }
+function sparkline(days){
+  if(!days||!days.length) return "";
+  // 归一化到0-26px高度，正红负绿
+  const max=Math.max(...days.map(d=>Math.abs(d.net)),0.01);
+  return '<span class="ff-spark">'+days.map(d=>{
+    const h=Math.max(2,Math.abs(d.net)/max*24);
+    const cls=d.net>=0?"pos":"neg";
+    return `<i class="${cls}" style="height:${h}px" title="${d.date} ${d.net>=0?'+':''}${d.net}亿"></i>`;
+  }).join("")+'</span>';
+}
+function renderFundFlow(d){
+  const body=document.getElementById("ffBody");
+  if(!d||!d.sectors||!d.sectors.length){
+    body.innerHTML='<div class="mon-empty">暂无资金流数据</div>'; return;
+  }
+  document.getElementById("ffUpd").textContent="更新 "+(d.updated_at||"").slice(5);
+  let rows=d.sectors.map(s=>{
+    const chgCls=s.change>=0?"up":"down";
+    const trCls=TREND_CLS[s.trend]||"flat";
+    const d3=s.d3?`${fmtYi(s.d3.recent)} <span style="color:var(--muted);font-size:10px">vs前 ${fmtYi(s.d3.previous)}</span>`:"—";
+    const d5=s.d5?`${fmtYi(s.d5.recent)} <span style="color:var(--muted);font-size:10px">vs前 ${fmtYi(s.d5.previous)}</span>`:"—";
+    return `<tr>
+      <td class="ff-name">${escHtml(s.name)}</td>
+      <td><span class="ff-chg ${chgCls}">${s.change>=0?"+":""}${s.change.toFixed(2)}%</span></td>
+      <td class="${clsOf(s.today_net)}">${fmtYi(s.today_net)}</td>
+      <td class="${clsOf(s.today_main)}">${fmtYi(s.today_main)}</td>
+      <td>${d3}</td>
+      <td>${d5}</td>
+      <td><span class="ff-trend ${trCls}">${escHtml(s.trend)}</span></td>
+      <td>${sparkline(s.history_5d)}</td>
+    </tr>`;
+  }).join("");
+  body.innerHTML=`<table class="ff-table">
+    <thead><tr><th>板块</th><th>今日涨跌</th><th>今日净流入</th><th>主力净额</th><th>近3日(对比前3日)</th><th>近5日(对比前5日)</th><th>趋势</th><th>近5日走势</th></tr></thead>
+    <tbody>${rows}</tbody></table>
+    <div class="ff-legend"><span><b style="color:var(--red)">红柱/红字</b> = 资金净流入</span><span><b style="color:var(--green)">绿柱/绿字</b> = 资金净流出</span><span><b>趋势</b> = 近3/5日净流入额 vs 前3/5日：增强=资金流入增加或流出收窄，减弱=流入减少或流出扩大（不代表当日正负）</span></div>`;
+}
+async function loadFundFlow(){
+  try{
+    const r=await fetch("/api/fundflow"); const d=await r.json();
+    renderFundFlow(d);
+  }catch(e){}
+}
+document.getElementById("ffRefreshBtn").addEventListener("click",async function(){
+  const btn=this; btn.disabled=true; const old=btn.textContent; btn.textContent="刷新中…";
+  toast("正在刷新 17 个板块资金流…");
+  try{
+    const r=await fetch("/api/fundflow/refresh",{method:"POST"}); const d=await r.json();
+    if(d.ok){ toast("资金流已更新："+d.count+"个板块"); loadFundFlow(); }
+    else toast("刷新失败："+d.error);
+  }catch(e){ toast("刷新失败："+e.message); }
+  finally{ btn.disabled=false; btn.textContent=old; }
+});
+loadFundFlow();
+setInterval(loadFundFlow, 120000);  // 每2分钟刷新资金流
+
+/* ============ 盘中盯盘面板 ============ */
+function escHtml(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+// 卡片时间：2026-12-05 01:32:42 -> 12-05 01:32:42（完整时间在 title）
+function fmtCardTime(t){
+  if(!t) return "";
+  const m=String(t).match(/^\d{4}-(\d{2}-\d{2} \d{2}:\d{2}:\d{2})$/);
+  return m?m[1]:t;
+}
+// 报告文本里带 <br> 和 <b> 标签，做白名单保留
+function fmtBlk(t){
+  return String(t||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+    .replace(/&lt;br&gt;/g,"<br>").replace(/&lt;\/?b&gt;/g,m=>m.includes("/")?"</b>":"<b>")
+    .replace(/&lt;span[^&]*&gt;/g,"").replace(/&lt;\/span&gt;/g,"");
+}
+function renderMonitor(log){
+  const box=document.getElementById("monBody");
+  if(!log||!log.length){
+    box.innerHTML='<div class="mon-empty">暂无巡检记录。点击「立即巡检」开始，或等待下一个开盘时点自动巡检。</div>';
+    return;
+  }
+  box.innerHTML=log.slice(0,8).map(e=>{
+    if(e.skipped||!e.report){
+      return `<div class="mon-item"><div class="mon-item-h"><span class="tm">${escHtml(e.time||e.reason||"")}</span><span class="trg">${escHtml(e.trigger||"")}</span></div></div>`;
+    }
+    const r=e.report, sig=(r.summary&&r.summary.signal)||e.signal||"—";
+    const tone=(sig.includes("多")?"red":sig.includes("空")?"green":sig.includes("观望")?"orange":"blue");
+    const mailTag=e.mail?(e.mail.mode==="sent"?'<span class="mon-mail sent">邮件已发</span>':'<span class="mon-mail preview">邮件预览</span>'):"";
+    const blocks=(r.blocks||[]).map(b=>`<div class="mon-blk"><div class="bn">${escHtml(b.name)}</div><div class="bt">${fmtBlk(b.text)}</div></div>`).join("");
+    return `<div class="mon-item">
+      <div class="mon-item-h">
+        <span class="sig ${tone}">${escHtml(sig)}</span>
+        <span class="ttl">${escHtml(r.title)}</span>
+        <span class="trg">${escHtml(e.trigger||"")}</span>
+        <span class="tm">${escHtml(r.time)}</span>${mailTag}
+      </div>
+      <div class="mon-blocks">${blocks}</div>
+    </div>`;
+  }).join("");
+}
+async function loadMonitor(){
+  try{
+    const r=await fetch("/api/monitor/log");
+    const d=await r.json();
+    if(d.ok) renderMonitor(d.log);
+  }catch(e){}
+}
+async function loadMailStatus(){
+  try{
+    const r=await fetch("/api/monitor/mail/config");
+    const d=await r.json();
+    const el=document.getElementById("mailStatus");
+    if(d.configured){ el.textContent="邮件已配置"; el.className="mail-status ok"; }
+    else{ el.textContent="邮件未配置"; el.className="mail-status"; }
+  }catch(e){}
+}
+// 手动巡检
+document.getElementById("scanBtn").addEventListener("click",async function(){
+  const btn=this; btn.disabled=true; btn.textContent="巡检中…";
+  toast("正在巡检 A股 + 美股共 15 个标的…");
+  try{
+    const r=await fetch("/api/monitor/inspect",{method:"POST"});
+    const d=await r.json();
+    if(d.ok){
+      toast(`巡检完成：A股${d.anomalies||0} + 美股${d.us_anomalies||0} 条异常 · ${d.signal||"无信号"}`);
+      loadMonitor(); loadUS();
+    }else toast("巡检失败："+d.error);
+  }catch(e){ toast("巡检失败："+e.message); }
+  finally{ btn.disabled=false; btn.textContent="立即巡检"; }
+});
+// 测试邮件
+document.getElementById("mailTestBtn").addEventListener("click",async function(){
+  const btn=this; btn.disabled=true; const old=btn.textContent; btn.textContent="发送中…";
+  try{
+    const r=await fetch("/api/monitor/mail/test",{method:"POST"});
+    const d=await r.json();
+    if(d.mode==="sent") toast("测试邮件已发送");
+    else toast("未配置邮件："+(d.reason||"请先在 monitor_rules.json 填写"));
+  }catch(e){ toast("测试失败："+e.message); }
+  finally{ btn.disabled=false; btn.textContent=old; }
+});
+loadMonitor();
+loadMailStatus();
+setInterval(loadMonitor, 60000);  // 每60秒刷新盯盘日志
 
 loadData();
 </script>

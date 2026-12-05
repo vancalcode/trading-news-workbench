@@ -1,0 +1,4 @@
+[[app]]
+name = "app"
+port = 8_899
+cmd = 'cd "/workspace" && WB_MAIL_USER=privatecode2021@163.com WB_MAIL_PASS=LRPqu9SFZkeupSRj WB_MAIL_TO=privatecode2021@163.com python3 server.py'
