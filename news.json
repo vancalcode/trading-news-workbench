@@ -1,117 +1,55 @@
 {
-  "updated_at": "2026-12-05 10:46:37",
+  "updated_at": "2026-12-05 12:41:21",
   "source": "华尔街见闻+新浪7x24",
   "scanned": 60,
-  "kept": 6,
-  "dropped": 53,
-  "dedup_removed": 1,
+  "kept": 5,
+  "dropped": 50,
+  "dedup_removed": 5,
   "messages": [
     {
-      "id": "sina-5260388",
-      "title": "FaradayFuture：近日，全球顶级通讯社法新社（AFP）发布原创报道，记录 FF EAI Robotics 旗下",
-      "desc": "FaradayFuture：近日，全球顶级通讯社法新社（AFP）发布原创报道，记录 FF EAI Robotics 旗下 Futurist 人形机器人在纽约第五大道的公开实景展示。 FF 执行董事长Jerry Wang在现场介绍，Futurist 是公司当前技术领先的人形机器人，目前已有十余台全尺寸机型售出，同步提供更小尺寸、更低价格版本。",
-      "source": "新浪7x24",
-      "time": "2026-12-05 10:43:49",
-      "url": "https://finance.sina.cn/7x24/2026-12-05/detail-inkazwcm1799841.d.html",
+      "id": "wscn-3210963",
+      "title": "国家级脑机接口数据中心启动筹建#",
+      "desc": "在5日举行的浦江创新论坛2026脑机接口大会开幕式上，国家级脑机接口数据中心筹建启动。该数据中心是临港实验室牵头建设的脑机数据核心基础设施，依托高性能算力底座、自主可控的数据治理体系和行业级可信数据空间，汇聚多模态、全类型的脑机接口临床与科研数据，为全行业提供从数据全生命周期管理、隐私计算协同分析，到脑机接口基座模型训练等的一站式服务。（一财）",
+      "source": "华尔街见闻",
+      "time": "2026-12-05 12:00:52",
+      "ts": 1796443252.0,
+      "url": "https://wallstreetcn.com/live/3210963",
       "tickers": [],
       "heat": 0.0,
-      "type_hint": null,
-      "market_hint": null,
-      "level": "A",
-      "score": 4,
-      "markets": [
-        "科技"
-      ],
-      "type": "industry",
-      "dirs": [
-        {
-          "m": "科技",
-          "d": "flat"
-        }
-      ],
-      "badges": [
-        "科技"
-      ]
-    },
-    {
-      "id": "sina-5260386",
-      "title": "【加密币全线暴跌：近52万人爆仓 比特币年内跌50%】北京时间12月5日，比特币继跌破5万美元关口后直线跳水，一度跌破4",
-      "desc": "【加密币全线暴跌：近52万人爆仓 比特币年内跌50%】北京时间12月5日，比特币继跌破5万美元关口后直线跳水，一度跌破42000美元/枚；截至发稿，比特币大跌近17%，报43779.9美元/枚，年内跌幅约为50%。其他加密货币品种同步重挫，以太坊跌超14%，SOL跌超19%，XRP跌超16%，BNB跌超18%，狗狗币跌超21%。回调引发了大规模爆仓。CoinGlass数据显示，近24小时，全网加密货币市场近52万人被爆仓，爆仓总金额接近38亿美元。据数据提供商Glassnode统计，目前约有720万枚比特币存放在公钥已暴露在区块链上的地址中，占流通总量的近三分之一。理论上，具备足够算力的量子计算机可以通过公钥反推出私钥，从而使得攻击者能够转移这些资产。（证券时报）",
-      "source": "新浪7x24",
-      "time": "2026-12-05 10:40:46",
-      "url": "https://finance.sina.cn/7x24/2026-12-05/detail-inkazwcm1797606.d.html",
-      "tickers": [],
-      "heat": 0.0,
-      "type_hint": null,
-      "market_hint": null,
-      "level": "A",
-      "score": 4,
-      "markets": [
-        "科技",
-        "BTC"
-      ],
-      "type": "industry",
-      "dirs": [
-        {
-          "m": "科技",
-          "d": "down"
-        },
-        {
-          "m": "BTC",
-          "d": "down"
-        }
-      ],
-      "badges": [
-        "科技",
-        "BTC"
-      ]
-    },
-    {
-      "id": "sina-5260377",
-      "title": "【美股将开启23小时交易，韩国券商加紧改造系统】韩国券商正着手改造海外股票交易系统，以应对华尔街自周日起实施的每日23小",
-      "desc": "【美股将开启23小时交易，韩国券商加紧改造系统】韩国券商正着手改造海外股票交易系统，以应对华尔街自周日起实施的每日23小时交易安排，本次调整由纳斯达克、洲际交易所旗下NYSE Arca、Cboe EDGX、MEMX以及24X共同推进。此前，韩国投资者想要在本国白天时段交易美股，只能依托另类交易系统。新机制落地后，除韩国时间上午10点起的一小时空档外，投资者全天都可以通过传统交易所进行交易。三星证券和Toss证券计划在这一小时空档期继续使用另类交易系统，实现不间断全天候交易。但多数券商将在上午9点50分起暂停交易10分钟，每日可交易时长为23小时50分钟。",
-      "source": "新浪7x24",
-      "time": "2026-12-05 10:15:06",
-      "url": "https://finance.sina.cn/7x24/2026-12-05/detail-inkazwav4826926.d.html",
-      "tickers": [],
-      "heat": 0.0,
-      "type_hint": null,
-      "market_hint": null,
-      "level": "A",
-      "score": 4,
-      "markets": [
-        "科技",
-        "A股"
-      ],
-      "type": "industry",
-      "dirs": [
-        {
-          "m": "科技",
-          "d": "flat"
-        },
-        {
-          "m": "A股",
-          "d": "flat"
-        }
-      ],
-      "badges": [
-        "科技",
-        "A股"
-      ]
-    },
-    {
-      "id": "sina-5260376",
-      "title": "【国泰海通给予摩尔线程“增持”评级 预计2027年业绩达123亿】国泰海通最新研报给予摩尔线程（688795.SH）“增",
-      "desc": "【国泰海通给予摩尔线程“增持”评级 预计2027年业绩达123亿】国泰海通最新研报给予摩尔线程（688795.SH）“增持”评级，并将公司2027年业绩指引上调至123.2亿元，主要得益于国产替代的确定性以及公司供应链支撑、头部客户导入和商业化能力的持续验证。此前财报显示，摩尔线程2026年第三季度实现营收15.5亿元，创单季新高，同比增长1773.9%，单季归母净利润4926万元，实现扭亏为盈；今年前三季度累计实现营收32.9亿元，同比增长319.1%，归母净利润3769.7万元。",
-      "source": "新浪7x24",
-      "time": "2026-12-05 10:13:16",
-      "url": "https://finance.sina.cn/7x24/2026-12-05/detail-inkazway8270905.d.html",
-      "tickers": [],
-      "heat": 0.0,
+      "wscn_score": 2.0,
       "type_hint": null,
       "market_hint": null,
       "level": "A",
       "score": 5,
+      "markets": [
+        "科技"
+      ],
+      "type": "industry",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "科技"
+      ]
+    },
+    {
+      "id": "wscn-3210961",
+      "title": "国泰海通上调摩尔线程2027年业绩指引至123亿元",
+      "desc": "国泰海通发布研报，给予摩尔线程“增持”评级，将2027年业绩指引上调至123.2亿元，主要得益于国产替代的确定性以及公司供应链支撑等。",
+      "source": "华尔街见闻",
+      "time": "2026-12-05 11:41:31",
+      "ts": 1796442091.0,
+      "url": "https://wallstreetcn.com/live/3210961",
+      "tickers": [],
+      "heat": 0.0,
+      "wscn_score": 1.0,
+      "type_hint": null,
+      "market_hint": null,
+      "level": "A",
+      "score": 6,
       "markets": [
         "科技",
         "A股"
@@ -130,6 +68,66 @@
       "badges": [
         "科技",
         "A股"
+      ]
+    },
+    {
+      "id": "sina-5260424",
+      "title": "【对冲基金原油多头创四个月最快增仓】中东局势升级触发原油仓位急转，全球对冲基金正以8月以来最快的速度加码布伦特原油的看涨",
+      "desc": "【对冲基金原油多头创四个月最快增仓】中东局势升级触发原油仓位急转，全球对冲基金正以8月以来最快的速度加码布伦特原油的看涨押注。市场分析认为，本轮资金集中加仓，核心原因是中东能源通道安全风险持续存在。路透援引航运追踪机构Vortexa初步数据称，11月波斯湾原油、凝析油以及成品油装载量维持在冲突前水平的八成以上，较10月小幅回落；伊朗在11月至12月持续袭击途经霍尔木兹海峡的油气轮，也门胡塞武装打击沙特能源基础设施，两条关键供应线共同对海湾能源出口构成威胁，为油价提供支撑。不过机构对后续行情的判断分歧明显。瑞典SEB首席大宗商品分析师Bjarne Schieldrop表示，市场关注点已经转向2027年的供应盈余，而非中东危机，同时提到各方袭击仍不时发生，但在海湾地区已经形成一种新的常态化运行状态。（中国基金报）",
+      "source": "新浪7x24",
+      "time": "2026-12-05 11:41:15",
+      "url": "https://finance.sina.cn/7x24/2026-12-05/detail-inkcaaky4961443.d.html",
+      "tickers": [],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": null,
+      "level": "A",
+      "score": 5,
+      "markets": [
+        "科技",
+        "全球宏观"
+      ],
+      "type": "industry",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "flat"
+        },
+        {
+          "m": "全球宏观",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "科技",
+        "全球宏观"
+      ]
+    },
+    {
+      "id": "sina-5260420",
+      "title": "美军：12月4日，美军中央司令部部队成功营救了一名在阿曼近海紧急弹射逃生的美国空军F-16飞行员。事件的确切原因仍在调查",
+      "desc": "美军：12月4日，美军中央司令部部队成功营救了一名在阿曼近海紧急弹射逃生的美国空军F-16飞行员。事件的确切原因仍在调查中。该飞行员目前状况良好。",
+      "source": "新浪7x24",
+      "time": "2026-12-05 11:35:58",
+      "url": "https://finance.sina.cn/7x24/2026-12-05/detail-inkcaakt4745536.d.html",
+      "tickers": [],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": null,
+      "level": "A",
+      "score": 4,
+      "markets": [
+        "全球宏观"
+      ],
+      "type": "综合",
+      "dirs": [
+        {
+          "m": "全球宏观",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "全球宏观"
       ]
     },
     {
@@ -166,125 +164,81 @@
         "科技",
         "BTC"
       ]
-    },
-    {
-      "id": "wscn-3210932",
-      "title": "中信证券首席经济学家明明：A股市场风险偏好有望持续改善",
-      "desc": "11月27日，国务院常务会议研究持续深化资本市场投融资综合改革工作，明确提出“资本市场事关经济发展大局”，并就持续完善资本市场稳市机制作出部署。 中信证券首席经济学家明明日前在接受记者专访时表示，此次会议释放的政策信号，对投资者信心有较强的提振作用。随着相关部署逐步落地，未来A股市场的内在稳定性与抵御外部冲击的韧性有望同步提升，资本市场风险偏好也有望持续改善。（中国证券报）",
-      "source": "华尔街见闻",
-      "time": "2026-12-05 08:59:54",
-      "ts": 1796432394.0,
-      "url": "https://wallstreetcn.com/live/3210932",
-      "tickers": [],
-      "heat": 0.0,
-      "wscn_score": 1.0,
-      "type_hint": null,
-      "market_hint": null,
-      "level": "A",
-      "score": 4,
-      "markets": [
-        "BTC",
-        "A股"
-      ],
-      "type": "policy",
-      "dirs": [
-        {
-          "m": "BTC",
-          "d": "flat"
-        },
-        {
-          "m": "A股",
-          "d": "flat"
-        }
-      ],
-      "badges": [
-        "BTC",
-        "A股"
-      ]
     }
   ],
   "liquidity": {
-    "calculated_at": "2026-12-05 10:46:43",
-    "quotes": {
-      "dxy": 104.9478,
-      "usdcnh": 6.665,
-      "oil": 82.956,
-      "gold": 3820.236,
-      "sp500_fut": 7298.27,
-      "sp500_chg": -1.55,
-      "nasdaq_fut": 26915.438,
-      "nasdaq_chg": -2.75
-    },
+    "calculated_at": "2026-12-05 12:41:26",
+    "quotes": {},
     "lines": {
       "GA": {
-        "score": 39,
-        "label": "偏紧",
-        "tone": "tight",
-        "meaning": "钱变贵变少，涨不动",
+        "score": 50,
+        "label": "中性",
+        "tone": "neutral",
+        "meaning": "不松不紧，正常节奏",
         "details": [
           {
             "name": "美联储政策",
-            "raw": 38,
+            "raw": 50,
             "weight": 30,
-            "weighted": 1140,
-            "evidence": "锚:美元指数=104.9478"
+            "weighted": 1500,
+            "evidence": "默认值"
           },
           {
             "name": "美债实际利率",
-            "raw": 47,
+            "raw": 50,
             "weight": 25,
-            "weighted": 1175,
-            "evidence": "宏观锚DXY=104.9"
+            "weighted": 1250,
+            "evidence": "默认值"
           },
           {
             "name": "美元指数DXY",
-            "raw": 38,
+            "raw": 50,
             "weight": 20,
-            "weighted": 760,
-            "evidence": "DXY=104.95"
+            "weighted": 1000,
+            "evidence": "默认值"
           },
           {
             "name": "离岸美元融资",
-            "raw": 47,
+            "raw": 50,
             "weight": 15,
-            "weighted": 705,
-            "evidence": "宏观锚DXY=104.9"
+            "weighted": 750,
+            "evidence": "默认值"
           },
           {
             "name": "风险偏好",
-            "raw": 11,
+            "raw": 50,
             "weight": 10,
-            "weighted": 110,
-            "evidence": "期货均涨-2.15%"
+            "weighted": 500,
+            "evidence": "默认值"
           }
         ]
       },
       "A股": {
-        "score": 54,
+        "score": 57,
         "label": "中性",
         "tone": "neutral",
         "meaning": "不松不紧，正常节奏",
         "details": [
           {
             "name": "央行政策",
-            "raw": 58,
+            "raw": 50,
             "weight": 30,
-            "weighted": 1740,
-            "evidence": "锚:USD/CNH=6.665"
+            "weighted": 1500,
+            "evidence": "默认值"
           },
           {
             "name": "社融/M2",
-            "raw": 47,
+            "raw": 50,
             "weight": 20,
-            "weighted": 940,
-            "evidence": "宏观锚DXY=104.9"
+            "weighted": 1000,
+            "evidence": "默认值"
           },
           {
             "name": "两市成交额",
-            "raw": 47,
+            "raw": 50,
             "weight": 20,
-            "weighted": 940,
-            "evidence": "宏观锚DXY=104.9"
+            "weighted": 1000,
+            "evidence": "默认值"
           },
           {
             "name": "两融/ETF资金",
@@ -295,76 +249,76 @@
           },
           {
             "name": "风险偏好",
-            "raw": 11,
+            "raw": 50,
             "weight": 10,
-            "weighted": 110,
-            "evidence": "期货均涨-2.15%"
+            "weighted": 500,
+            "evidence": "默认值"
           }
         ]
       },
       "SOX": {
-        "score": 32,
+        "score": 38,
         "label": "偏紧",
         "tone": "tight",
         "meaning": "钱变贵变少，涨不动",
-        "industry_score": 24,
-        "global_score": 39,
+        "industry_score": 25,
+        "global_score": 50,
         "global_weight": 0.5,
         "industry_weight": 0.5,
         "details": [
           {
             "name": "AI资本开支",
-            "raw": 47,
+            "raw": 50,
             "weight": 20,
-            "weighted": 940,
-            "evidence": "宏观锚DXY=104.9"
+            "weighted": 1000,
+            "evidence": "默认值"
           },
           {
             "name": "半导体资金流",
-            "raw": 47,
+            "raw": 50,
             "weight": 20,
-            "weighted": 940,
-            "evidence": "宏观锚DXY=104.9"
+            "weighted": 1000,
+            "evidence": "默认值"
           },
           {
             "name": "HBM/封装景气",
-            "raw": 47,
+            "raw": 50,
             "weight": 10,
-            "weighted": 470,
-            "evidence": "宏观锚DXY=104.9"
+            "weighted": 500,
+            "evidence": "默认值"
           }
         ]
       },
       "BTC": {
-        "score": 30,
+        "score": 38,
         "label": "偏紧",
         "tone": "tight",
         "meaning": "钱变贵变少，涨不动",
-        "industry_score": 24,
-        "global_score": 39,
+        "industry_score": 30,
+        "global_score": 50,
         "global_weight": 0.4,
         "industry_weight": 0.6,
         "details": [
           {
             "name": "现货ETF资金流",
-            "raw": 47,
+            "raw": 50,
             "weight": 25,
-            "weighted": 1175,
-            "evidence": "宏观锚DXY=104.9"
+            "weighted": 1250,
+            "evidence": "默认值"
           },
           {
             "name": "稳定币供应量",
-            "raw": 47,
+            "raw": 50,
             "weight": 20,
-            "weighted": 940,
-            "evidence": "宏观锚DXY=104.9"
+            "weighted": 1000,
+            "evidence": "默认值"
           },
           {
             "name": "链上资金",
-            "raw": 20,
+            "raw": 50,
             "weight": 15,
-            "weighted": 300,
-            "evidence": "消息命中[爆仓|矿工抛售|交易所净流入|巨鲸.{0,6}转账|强制抛售|liquidat|exchange.{0,10}inflow|miner.{0,10}sell|forced.{0,6}sell]"
+            "weighted": 750,
+            "evidence": "默认值"
           }
         ]
       }
@@ -393,12 +347,20 @@
         "A股": 54,
         "SOX": 32,
         "BTC": 30
+      },
+      {
+        "slot": "2026-12-05 12",
+        "date": "26年12月05号下午",
+        "GA": 50,
+        "A股": 57,
+        "SOX": 38,
+        "BTC": 38
       }
     ]
   },
   "refresh_info": {
-    "time": "2026-12-05 10:46:43",
+    "time": "2026-12-05 12:41:26",
     "mode": "自动",
-    "text": "26年12月5号上午十点46分 自动刷新"
+    "text": "26年12月5号下午十二点41分 自动刷新"
   }
 }

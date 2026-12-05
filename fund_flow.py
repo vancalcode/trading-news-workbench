@@ -9,6 +9,9 @@
   - 每个板块当日净流入、超大单净流入
   - 近3日/近5日累计净流入
   - 趋势：近3日 vs 前3日、近5日 vs 前5日，判断增强/减弱
+  - 每个板块成分股的【相对资金流】Top10（点击板块查看）
+    核心指标：资金强度 = 主力净额 / 流通市值 × 1000‰（已剔除市值规模影响）
+    辅助指标：主力净占比 = 主力净额 / 成交额（相对成交额口径）
 """
 import os
 import json
@@ -22,8 +25,11 @@ with open(os.path.join(BASE, "monitor_rules.json"), encoding="utf-8") as f:
 
 SECTORS = [s for s in RULES.get("sectors", []) if s.get("fund_flow")]
 FF_CFG = RULES.get("fund_flow", {})
+SR_CFG = RULES.get("stock_rank", {})   # 成分股相对资金流配置
 OUT_PATH = os.path.join(BASE, "fund_flow.json")
-HISTORY = {}  # 内存缓存 {key: [day records]}
+HISTORY = {}        # 内存缓存 {key: [day records]}
+MEMBER_CACHE = {}   # 内存缓存 {node: [component stocks]}
+FLOW_CACHE = {"data": None, "ts": 0}  # 全市场个股资金流缓存
 
 
 def _fetch(url, retries=3):
@@ -35,7 +41,7 @@ def _fetch(url, retries=3):
                 "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
                 "Referer": "https://finance.sina.com.cn/",
             })
-            with urllib.request.urlopen(req, timeout=12) as r:
+            with urllib.request.urlopen(req, timeout=20) as r:
                 return r.read().decode("utf-8", errors="ignore")
         except Exception as e:
             last = e
@@ -91,6 +97,97 @@ def calc_trend(hist, window):
             "trend": trend, "delta_pct": round(delta_pct, 1)}
 
 
+# ---------- 成分股相对资金流 ----------
+
+def fetch_all_stock_flow():
+    """拉全市场个股资金流（一次6000条），返回 {symbol: raw_dict}。缓存1小时。"""
+    now = time.time()
+    if FLOW_CACHE["data"] and now - FLOW_CACHE["ts"] < 3600:
+        return FLOW_CACHE["data"]
+    url = ("https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/"
+           "MoneyFlow.ssl_bkzj_ssggzj?page=1&num=6000&sort=r0_net&asc=0&bankuai=&shichang=")
+    try:
+        raw = json.loads(_fetch(url))
+        data = {d["symbol"]: d for d in raw if d.get("symbol")}
+        FLOW_CACHE.update(data=data, ts=now)
+        print(f"  [个股资金流] 拉取 {len(data)} 只")
+        return data
+    except Exception as e:
+        print(f"  [个股资金流] 拉取失败: {type(e).__name__} {str(e)[:60]}")
+        return FLOW_CACHE["data"] or {}
+
+
+def fetch_members(nodes):
+    """按新浪板块节点拉成分股（含流通市值 nmc，单位万元）。"""
+    members = {}
+    for node in nodes:
+        if not node:
+            continue
+        if node in MEMBER_CACHE:
+            members.update(MEMBER_CACHE[node])
+            continue
+        url = ("https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/"
+               f"Market_Center.getHQNodeData?page=1&num=100&sort=symbol&asc=1&node={node}&symbol=&_s_r_a=page")
+        try:
+            arr = json.loads(_fetch(url))
+            m = {d["symbol"]: d for d in arr if d.get("symbol")}
+            MEMBER_CACHE[node] = m
+            members.update(m)
+        except Exception as e:
+            print(f"    [成分股] {node} 拉取失败: {type(e).__name__} {str(e)[:50]}")
+    return members
+
+
+def build_stock_rank(sector_key, flow_map):
+    """计算某板块成分股的相对资金流 TopN。核心=资金强度(主力净额/流通市值×1000‰)。"""
+    nodes = SR_CFG.get("nodes", {}).get(sector_key, [])
+    if not nodes:
+        return None  # 港股等无A股成分股映射
+    members = fetch_members(nodes)
+    if not members:
+        return None
+
+    scale = SR_CFG.get("intensity_scale", 1000)
+    min_amount = SR_CFG.get("min_amount", 0)
+    rows = []
+    for sym, m in members.items():
+        f = flow_map.get(sym)
+        if not f:
+            continue
+        try:
+            r0_net = float(f.get("r0_net", 0))     # 主力净额(元)
+            net = float(f.get("netamount", 0))     # 净流入(元)
+            amount = float(f.get("amount", 0))     # 成交额(元)
+            nmc = float(m.get("nmc", 0)) * 1e4     # 流通市值(万元→元)
+        except (ValueError, TypeError):
+            continue
+        if nmc <= 0 or amount < min_amount:
+            continue
+        rows.append({
+            "code": sym,
+            "name": m.get("name", ""),
+            "price": round(float(m.get("trade", 0) or 0), 2),
+            "change": round(float(m.get("changepercent", 0) or 0), 2),
+            "main_net": round(r0_net / 1e8, 3),                  # 主力净额(亿)
+            "net": round(net / 1e8, 3),                          # 净流入(亿)
+            "amount": round(amount / 1e8, 3),                    # 成交额(亿)
+            "float_cap": round(nmc / 1e8, 1),                    # 流通市值(亿)
+            "intensity": round(r0_net / nmc * scale, 3),         # 资金强度‰（主排序）
+            "main_ratio": round(r0_net / amount * 100, 2),       # 主力净占比%
+            "turnover": round(float(m.get("turnoverratio", 0) or 0), 2),  # 换手率%
+        })
+    if not rows:
+        return None
+    # 主排序：资金强度（相对市值）；强度相同则看主力净占比
+    rows.sort(key=lambda x: (x["intensity"], x["main_ratio"]), reverse=True)
+    return {
+        "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "count": len(rows),
+        "method": "资金强度=主力净额/流通市值×1000‰（已剔除市值大小影响）",
+        "top": rows[:SR_CFG.get("top_n", 10)],
+    }
+
+
 def build():
     """构建完整资金流看板数据"""
     result = {
@@ -98,6 +195,9 @@ def build():
         "source": "新浪资金流",
         "sectors": [],
     }
+    # 成分股排名：全市场资金流只拉一次，供所有板块复用
+    flow_map = fetch_all_stock_flow() if SR_CFG.get("enabled") and not os.environ.get("FF_SKIP_STOCKS") else {}
+
     print(f"[资金流] 开始拉取 {len(SECTORS)} 个板块的资金流历史…")
     for s in SECTORS:
         key = s["key"]
@@ -131,6 +231,14 @@ def build():
                 for h in hist[:5]
             ],
         }
+        # 成分股相对资金流排名（点击板块展开）
+        if flow_map:
+            try:
+                item["stocks"] = build_stock_rank(key, flow_map)
+            except Exception as e:
+                print(f"    [个股排名] {s['name']} 失败: {type(e).__name__} {str(e)[:50]}")
+                item["stocks"] = None
+
         result["sectors"].append(item)
         print(f"  {s['name']:<8} 今日净流入{item['today_net']:+.3f}亿 主力{item['today_main']:+.3f}亿 "
               f"3日{item['d3']['trend'] if d3 else '-'} 5日{item['d5']['trend'] if d5 else '-'}")

@@ -221,6 +221,30 @@
   .ff-spark i.pos{background:var(--red)} .ff-spark i.neg{background:var(--green)}
   .ff-legend{display:flex;gap:14px;font-size:10px;color:var(--muted);padding:6px 0 0}
   .ff-legend b{font-weight:600}
+  /* 板块名可点击展开成分股 */
+  .ff-name.clickable{cursor:pointer;user-select:none;color:var(--primary)}
+  .ff-name.clickable:hover{color:var(--accent)}
+  .ff-name .caret{display:inline-block;width:12px;color:var(--muted);font-size:9px;transition:transform .15s}
+  .ff-name.open .caret{transform:rotate(90deg)}
+  .ff-detail-row>td{padding:0!important;background:#f7f9fc;border-bottom:1px solid var(--line)}
+  .stk-wrap{padding:12px 16px}
+  .stk-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:9px}
+  .stk-bar .stk-title{font-size:11px;color:var(--primary);font-weight:700}
+  .stk-bar .stk-method{font-size:9.5px;color:var(--muted)}
+  .stk-sort{display:flex;gap:4px;margin-left:auto}
+  .stk-sort button{font-size:9.5px;padding:3px 8px;border:1px solid var(--line);background:var(--surface);border-radius:5px;cursor:pointer;color:var(--muted)}
+  .stk-sort button.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+  .stk-table{width:100%;border-collapse:collapse;font-size:10.5px}
+  .stk-table th{background:#eef2f7;color:var(--primary);font-weight:700;text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap;font-size:9.5px}
+  .stk-table th:nth-child(1),.stk-table th:nth-child(2),.stk-table td:nth-child(1),.stk-table td:nth-child(2){text-align:left}
+  .stk-table td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .stk-table tr:last-child td{border-bottom:none}
+  .stk-table tr:hover td{background:#fff}
+  .stk-rank{display:inline-block;width:16px;height:16px;line-height:16px;text-align:center;border-radius:4px;background:var(--gray-bg);color:var(--muted);font-size:9px;font-weight:700}
+  .stk-rank.top{background:var(--red);color:#fff}
+  .stk-code{color:var(--muted);font-size:9px;margin-left:5px}
+  .stk-strong{font-weight:700}
+  .stk-empty{font-size:10.5px;color:var(--muted);padding:10px;text-align:center}
   /* ===== 美股行情面板 ===== */
   .us-panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);margin-bottom:16px;overflow:hidden}
   .us-head{display:flex;align-items:center;justify-content:space-between;padding:13px 18px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,#f7f9fc,transparent);flex-wrap:wrap;gap:8px}
@@ -385,12 +409,12 @@
   <!-- ===== Tab 3: 资金流动 ===== -->
   <div class="tab-pane" id="pane-fund">
   <div class="pane-bar">
-    <p class="pane-title"><span class="live-dot"></span>17个热门板块 · 主力净流入 · 近3日/5日趋势对比</p>
+    <p class="pane-title"><span class="live-dot"></span>17个热门板块 · 主力净流入 · 点板块看成分股相对资金流 Top10</p>
   </div>
 
   <div class="ff-panel">
     <div class="ff-head">
-      <h2><span class="ico"></span>板块资金流看板 <span class="ff-sub">主力净流入 · 近3日/5日趋势 · 近5日走势</span></h2>
+      <h2><span class="ico"></span>板块资金流看板 <span class="ff-sub">主力净流入 · 近3日/5日趋势 · 点板块看成分股相对资金流</span></h2>
       <div class="ff-actions">
         <span class="ff-upd" id="ffUpd">—</span>
         <button class="btn-ghost" id="ffRefreshBtn">刷新资金流</button>
@@ -658,6 +682,9 @@ setInterval(loadUS, 120000);  // 每2分钟刷新美股行情
 
 /* ============ 板块资金流看板 ============ */
 const TREND_CLS={"持续增强":"strong-up","转为增强":"up","增强":"up","震荡":"flat","持平":"flat","转为减弱":"down","减弱":"down","持续减弱":"strong-down"};
+let fundFlowCache=null;          // 缓存完整资金流数据（含成分股）
+let stockSortKey="intensity";    // 成分股排序口径：intensity=资金强度(相对市值) / main_ratio=净占比 / main_net=绝对额
+const expandedSectors=new Set(); // 当前展开的板块 key
 function fmtYi(v){ const n=Number(v||0); return (n>=0?"+":"")+n.toFixed(2)+"亿"; }
 function clsOf(v){ return Number(v||0)>=0?"ff-pos":"ff-neg"; }
 function sparkline(days){
@@ -670,20 +697,58 @@ function sparkline(days){
     return `<i class="${cls}" style="height:${h}px" title="${d.date} ${d.net>=0?'+':''}${d.net}亿"></i>`;
   }).join("")+'</span>';
 }
+// 成分股明细表：按当前口径排序渲染
+function renderStockTable(s){
+  const st=s.stocks;
+  if(!st||!st.top||!st.top.length){
+    return '<div class="stk-empty">'+(s.key==="sh513130"?"恒生科技成分股为港股，暂无A股资金流数据":"暂无成分股数据")+'</div>';
+  }
+  const list=[...st.top].sort((a,b)=>(b[stockSortKey]||0)-(a[stockSortKey]||0));
+  const label={intensity:"资金强度‰(相对市值)",main_ratio:"主力净占比%",main_net:"主力净额(绝对)"};
+  const rows=list.map((r,i)=>`<tr>
+    <td><span class="stk-rank ${i<3?'top':''}">${i+1}</span></td>
+    <td>${escHtml(r.name)}<span class="stk-code">${escHtml((r.code||"").replace(/^(sh|sz)/,""))}</span></td>
+    <td class="${clsOf(r.change)}">${r.change>=0?"+":""}${Number(r.change).toFixed(2)}%</td>
+    <td class="stk-strong ${clsOf(r.main_net)}">${fmtYi(r.main_net)}</td>
+    <td class="stk-strong ${clsOf(r.intensity)}">${r.intensity>=0?"+":""}${Number(r.intensity).toFixed(2)}‰</td>
+    <td class="${clsOf(r.main_ratio)}">${r.main_ratio>=0?"+":""}${Number(r.main_ratio).toFixed(1)}%</td>
+    <td>${Number(r.float_cap).toFixed(0)}亿</td>
+    <td>${Number(r.amount).toFixed(2)}亿</td>
+    <td>${Number(r.turnover).toFixed(1)}%</td>
+  </tr>`).join("");
+  return `<div class="stk-wrap">
+    <div class="stk-bar">
+      <span class="stk-title">▸ ${escHtml(s.name)} · 成分股相对资金流 Top${list.length}</span>
+      <span class="stk-method">默认按「资金强度」排序（已剔除市值大小影响）· 点右侧切换口径对比</span>
+      <span class="stk-sort">
+        <button data-sort="intensity" class="${stockSortKey==='intensity'?'active':''}">资金强度</button>
+        <button data-sort="main_ratio" class="${stockSortKey==='main_ratio'?'active':''}">净占比</button>
+        <button data-sort="main_net" class="${stockSortKey==='main_net'?'active':''}">绝对额</button>
+      </span>
+    </div>
+    <table class="stk-table">
+      <thead><tr><th>#</th><th>个股</th><th>涨跌</th><th>主力净额</th><th>资金强度‰</th><th>主力净占比</th><th>流通市值</th><th>成交额</th><th>换手</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+  </div>`;
+}
 function renderFundFlow(d){
   const body=document.getElementById("ffBody");
   if(!d||!d.sectors||!d.sectors.length){
     body.innerHTML='<div class="mon-empty">暂无资金流数据</div>'; return;
   }
+  fundFlowCache=d;  // 缓存供点击展开用
   document.getElementById("ffUpd").textContent="更新 "+(d.updated_at||"").slice(5);
-  let rows=d.sectors.map(s=>{
+  let rows="";
+  d.sectors.forEach((s,idx)=>{
     const chgCls=s.change>=0?"up":"down";
     const trCls=TREND_CLS[s.trend]||"flat";
     const d3=s.d3?`${fmtYi(s.d3.recent)} <span style="color:var(--muted);font-size:10px">vs前 ${fmtYi(s.d3.previous)}</span>`:"—";
     const d5=s.d5?`${fmtYi(s.d5.recent)} <span style="color:var(--muted);font-size:10px">vs前 ${fmtYi(s.d5.previous)}</span>`:"—";
-    return `<tr>
-      <td class="ff-name">${escHtml(s.name)}</td>
-      <td><span class="ff-chg ${chgCls}">${s.change>=0?"+":""}${s.change.toFixed(2)}%</span></td>
+    const isOpen=expandedSectors.has(s.key);
+    rows+=`<tr class="ff-row" data-idx="${idx}">
+      <td class="ff-name ${s.stocks?'clickable':''} ${isOpen?'open':''}" data-toggle="${idx}"><span class="caret">▸</span>${escHtml(s.name)}</td>
+      <td><span class="ff-chg ${chgCls}">${s.change>=0?"+":""}${Number(s.change).toFixed(2)}%</span></td>
       <td class="${clsOf(s.today_net)}">${fmtYi(s.today_net)}</td>
       <td class="${clsOf(s.today_main)}">${fmtYi(s.today_main)}</td>
       <td>${d3}</td>
@@ -691,12 +756,34 @@ function renderFundFlow(d){
       <td><span class="ff-trend ${trCls}">${escHtml(s.trend)}</span></td>
       <td>${sparkline(s.history_5d)}</td>
     </tr>`;
-  }).join("");
+    if(isOpen){
+      rows+=`<tr class="ff-detail-row" data-detail="${idx}"><td colspan="8">${renderStockTable(s)}</td></tr>`;
+    }
+  });
   body.innerHTML=`<table class="ff-table">
     <thead><tr><th>板块</th><th>今日涨跌</th><th>今日净流入</th><th>主力净额</th><th>近3日(对比前3日)</th><th>近5日(对比前5日)</th><th>趋势</th><th>近5日走势</th></tr></thead>
     <tbody>${rows}</tbody></table>
-    <div class="ff-legend"><span><b style="color:var(--red)">红柱/红字</b> = 资金净流入</span><span><b style="color:var(--green)">绿柱/绿字</b> = 资金净流出</span><span><b>趋势</b> = 近3/5日净流入额 vs 前3/5日：增强=资金流入增加或流出收窄，减弱=流入减少或流出扩大（不代表当日正负）</span></div>`;
+    <div class="ff-legend"><span><b style="color:var(--red)">红柱/红字</b> = 资金净流入</span><span><b style="color:var(--green)">绿柱/绿字</b> = 资金净流出</span><span><b>点板块名</b> 看成分股相对资金流 Top10</span><span><b>趋势</b> = 近3/5日净流入额 vs 前3/5日：增强=资金流入增加或流出收窄，减弱=流入减少或流出扩大（不代表当日正负）</span></div>`;
 }
+// 事件委托：点板块名展开/收起；点排序按钮切换口径
+document.addEventListener("click",function(e){
+  const t=e.target;
+  const toggle=t.closest("[data-toggle]");
+  if(toggle && fundFlowCache){
+    const idx=Number(toggle.getAttribute("data-toggle"));
+    const s=fundFlowCache.sectors[idx];
+    if(!s||!s.stocks) return;
+    const key=s.key;
+    if(expandedSectors.has(key)) expandedSectors.delete(key); else expandedSectors.add(key);
+    renderFundFlow(fundFlowCache);
+    return;
+  }
+  const sortBtn=t.closest("[data-sort]");
+  if(sortBtn){
+    stockSortKey=sortBtn.getAttribute("data-sort");
+    if(fundFlowCache) renderFundFlow(fundFlowCache);
+  }
+});
 async function loadFundFlow(){
   try{
     const r=await fetch("/api/fundflow"); const d=await r.json();
