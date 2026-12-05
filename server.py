@@ -7,12 +7,15 @@
 
 功能：
   - 启动即抓取消息并算一次评分（自动）
+  - 报价线程：每 15 秒拉一次行情落盘 quotes.json（与研判解耦）
+  - 研判线程：每 60 秒刷新异动 + ICT/PA 研判落盘 technical_view.json
   - 后台线程每12小时重算评分（对齐 00:00 / 12:00，可在 CONFIG 改）
-  - 后台盯盘线程：按 checkpoint 定时巡检，异常时追查消息+发邮件
+  - 后台盯盘线程：按 checkpoint 定时巡检，异动时追查消息+打分+发邮件
   - /api/refresh       手动刷新：重新抓取+算分，记录 mode=手动
   - /api/data          返回最新数据（含刷新提示）
+  - /api/quotes        返回 15 秒级报价（前端局部更新价格用）
   - /api/monitor/inspect  手动触发一次巡检
-  - /api/monitor/log   返回盯盘日志
+  - /api/monitor/log   返回盯盘日志（审计用）
   - /api/monitor/mail/config  返回邮件配置状态 + 发测试邮件
   - /                  工作台页面
 
@@ -159,6 +162,20 @@ def api_fundflow():
         return jsonify({"ok": False, "error": str(e)}), 500
 
 
+@app.route("/api/quotes")
+def api_quotes():
+    """高频报价（默认 15 秒一刷）。前端用它做局部价格更新，不重建卡片。"""
+    try:
+        import quotes
+        p = quotes.load()
+        if not p:
+            return jsonify({"ok": False, "error": "暂无报价"}), 503
+        p["age_seconds"] = quotes.age_seconds(p)
+        return jsonify(p)
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
 @app.route("/api/fundflow/refresh", methods=["POST"])
 def api_fundflow_refresh():
     try:
@@ -172,9 +189,13 @@ def api_fundflow_refresh():
 
 @app.route("/api/monitor/us")
 def api_monitor_us():
+    """兼容旧接口：美股行情已并入 technical_view.json。"""
     try:
-        with open(os.path.join(BASE, "us_quotes.json"), "r", encoding="utf-8") as f:
-            return jsonify(json.load(f))
+        with open(os.path.join(BASE, "technical_view.json"), "r", encoding="utf-8") as f:
+            d = json.load(f)
+        return jsonify({"updated_at": d.get("updated_at"), "quotes": d.get("us_quotes", {}),
+                        "anomalies": d.get("us_anomalies", []),
+                        "session_label": d.get("us_session", "")})
     except Exception as e:
         return jsonify({"ok": False, "error": str(e)}), 500
 
@@ -237,7 +258,14 @@ def api_mail_test():
 # ---------- 启动 ----------
 
 def initial_refresh_async():
-    """后台执行首次数据刷新（抓消息+评分+资金流+ICT/PA研判），不阻塞服务启动"""
+    """后台执行首次数据刷新（报价 → 消息+评分+资金流 → ICT/PA 研判），不阻塞服务启动"""
+    # 0. 先拉一次报价，让研判有数据可用
+    try:
+        import quotes
+        quotes.refresh(force=True)
+        print("[启动] 首次报价完成")
+    except Exception as e:
+        print(f"[启动] 首次报价失败: {type(e).__name__} {e}")
     try:
         do_fetch_and_score(mode="自动")
         print("[启动] 首次数据刷新完成")
@@ -269,7 +297,15 @@ def main():
     n = threading.Thread(target=background_news_scheduler, daemon=True)
     n.start()
 
-    # 后台盘中盯盘线程
+    # 后台报价线程（准实时，默认每15秒；与研判解耦）
+    try:
+        import quotes
+        quotes.start_scheduler()
+        print("[报价] 报价线程已启动")
+    except Exception as e:
+        print(f"[报价] 启动失败: {type(e).__name__} {e}")
+
+    # 后台盘中盯盘线程（时点巡检 + 高频研判刷新）
     if CONFIG.get("monitor_enabled"):
         try:
             import monitor

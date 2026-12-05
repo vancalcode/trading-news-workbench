@@ -706,7 +706,20 @@
   },
   "judgement": {
     "bull_threshold": 65,
-    "bear_threshold": 35
+    "bear_threshold": 35,
+    "weights": {
+      "tech": 0.55,
+      "news": 0.35,
+      "liq": 0.1
+    }
+  },
+  "refresh": {
+    "quote_seconds": 15,
+    "us_quote_ttl_seconds": 60,
+    "analysis_seconds": 60,
+    "quotes_ttl_seconds": 90,
+    "daily_kline_ttl_seconds": 1800,
+    "intraday_kline_ttl_seconds": 45
   },
   "ictpa": {
     "enabled": true,
@@ -714,6 +727,12 @@
     "swing_order": 2,
     "zone_tolerance_pct": 0.5,
     "equal_tolerance_pct": 0.3,
-    "premium_lookback": 20
+    "premium_lookback": 20,
+    "intraday": {
+      "enabled": true,
+      "tf": 15,
+      "bars": 120,
+      "zone_tolerance_pct": 0.35
+    }
   }
 }

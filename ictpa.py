@@ -25,6 +25,10 @@ with open(os.path.join(BASE, "monitor_rules.json"), encoding="utf-8") as f:
     RULES = json.load(f)
 
 CFG = RULES.get("ictpa", {})
+INTRADAY_CFG = CFG.get("intraday", {})
+
+# 周期标注：240=日线，60/15/5=分钟级。盘中研判用分钟级，日线只作大级别背景。
+TF_LABEL = {240: "日线", 60: "60分钟", 30: "30分钟", 15: "15分钟", 5: "5分钟"}
 
 
 def _num(x, default=0.0):
@@ -84,6 +88,24 @@ def _fetch_us_kline_tencent(key, datalen=40):
         return []
 
 
+_US_KL_CACHE = {}
+
+
+def fetch_us_kline_cached(key, datalen=40, ttl=None):
+    """带缓存的美股日K。9 个标的一次要发 9 个请求，不缓存会把每轮研判拖到 15 秒。"""
+    import time
+    ttl = ttl if ttl is not None else RULES.get("refresh", {}).get("daily_kline_ttl_seconds", 1800)
+    now = time.time()
+    hit = _US_KL_CACHE.get(key)
+    if hit and now - hit[0] < ttl:
+        return hit[1]
+    bars = fetch_us_kline(key, datalen)
+    if bars:
+        _US_KL_CACHE[key] = (now, bars)
+        return bars
+    return hit[1] if hit else bars
+
+
 def _pct(a, b):
     """a 相对 b 的百分比"""
     return (a - b) / b * 100 if b else 0.0
@@ -141,8 +163,10 @@ def cluster_zones(points, tolerance_pct, price, side):
             "days": [p["day"] for p in g],
             "dist_pct": round(_pct(price, center), 2),
         })
-    # 支撑按距离近的在前，压力同理
-    zones.sort(key=lambda z: z["dist_pct"])
+    # ★ 按【绝对距离】排序：dist_pct 对支撑为正、对压力为负，
+    #   直接排序会把压力按"最远在前"排反 —— 结果就是卡片拿了最远、
+    #   测试次数最少的区间当触发位，而忽略最近且被反复测试的那个。
+    zones.sort(key=lambda z: abs(z["dist_pct"]))
     return zones[:4]
 
 
@@ -185,6 +209,12 @@ def detect_liquidity(bars, swing_h, swing_l, price):
             ssl.append({"price": round(rl, 4), "type": "前低", "touches": 1})
 
     # 去重 + 排序
+    # ★ 必须按现价过滤：BSL(买侧流动性)只能在现价上方，SSL 只能在现价下方。
+    #   等高池是"所有相近摆动高点"聚类，不筛现价就会出现"买侧流动性在下方"的价格倒挂，
+    #   进而让目标价写成"上看 0.715 压力，再到 0.695 买侧流动性"这种反序。
+    bsl = [x for x in bsl if x["price"] > price * 1.0005]
+    ssl = [x for x in ssl if x["price"] < price * 0.9995]
+
     bsl = sorted({round(x["price"], 4): x for x in bsl}.values(), key=lambda x: x["price"])[:3]
     ssl = sorted({round(x["price"], 4): x for x in ssl}.values(), key=lambda x: x["price"], reverse=True)[:3]
     return {"bsl": bsl, "ssl": ssl}
@@ -279,15 +309,17 @@ def premium_discount(bars, price):
 
 
 # ---------- 7. ★价格行为反应 ----------
-def analyze_reaction(bars, supports, resistances, price):
+def analyze_reaction(bars, supports, resistances, price, tf=240):
     """
     价格进入支撑/压力区后的反应 —— 这是研判的核心。
     看：影线拒绝、收盘位置(CLV)、流动性下扫后收回(sweep)、pin bar。
+    tf: 周期。分钟级时"最后一根K"只是 15 分钟，不能叫"当日"，措辞要区分。
     """
     if len(bars) < 2:
         return {"at": "数据不足", "signals": [], "verdict": "中性"}
     last = bars[-1]
     prev = bars[-2]
+    k_label = "当日" if tf >= 240 else "最新K线"
     body = abs(last["close"] - last["open"])
     rng = last["high"] - last["low"]
     clv = (last["close"] - last["low"]) / rng if rng else 0.5  # 收盘位置 0=最低 1=最高
@@ -313,11 +345,11 @@ def analyze_reaction(bars, supports, resistances, price):
     # 当日动能(大阳/大阴) —— 无论是否到位都要纳入，避免"大跌却判偏多"的自相矛盾
     day_move = _pct(last["close"], prev["close"])
     if day_move <= -2:
-        signals.append(f"当日大阴线({day_move:+.1f}%)，空头动能主导")
+        signals.append(f"{k_label}大阴线({day_move:+.1f}%)，空头动能主导")
         if clv < 0.4:
             signals.append("收盘位于K线下半部，卖方掌控")
     elif day_move >= 2:
-        signals.append(f"当日大阳线({day_move:+.1f}%)，多头动能主导")
+        signals.append(f"{k_label}大阳线({day_move:+.1f}%)，多头动能主导")
         if clv > 0.6:
             signals.append("收盘位于K线上半部，买方掌控")
 
@@ -361,11 +393,27 @@ def analyze_reaction(bars, supports, resistances, price):
 
 
 # ---------- 8. 综合研判(带观点) ----------
-def build_view(name, price, pct, structure, premium, reaction, supports, resistances, liquidity):
-    """把以上信号揉成一段【有观点】的研判，而不是复述事实。"""
-    stance = "中性"
-    conf = "中"
+def _uniq_near(vals, tol=0.002):
+    """去掉彼此太近的价位（如支撑中心 2182.48 与 SSL 2181.37），避免目标写成两句同义。"""
+    out = []
+    for v in vals:
+        if not out or abs(v - out[-1]) / max(abs(out[-1]), 1e-9) > tol:
+            out.append(v)
+    return out
+
+
+def build_view(name, price, pct, structure, premium, reaction, supports, resistances, liquidity,
+               tf_label="日线", daily_ctx=None):
+    """把以上信号揉成一段【有观点】的研判，而不是复述事实。
+
+    tf_label:  本次研判所用周期（15分钟 / 60分钟 / 日线）
+    daily_ctx: 大级别（日线）背景 {trend, event}，用于顺势/逆势修正
+    """
     reason_parts = []
+
+    ev = structure.get("event", "") or ""
+    fresh_down = ev.startswith("BOS 向下") or ev.startswith("CHoCH 性格转空")
+    fresh_up = ev.startswith("BOS 向上") or ev.startswith("CHoCH 性格转多")
 
     # 方向分：结构 + 溢价折价 + 反应
     score = 0
@@ -373,23 +421,66 @@ def build_view(name, price, pct, structure, premium, reaction, supports, resista
         score += 2
     elif structure["trend"].startswith("下降") or structure["trend"].startswith("转空"):
         score -= 2
+
+    # 溢价/折价：刚向下破位时"折价"不是买点而是破位，不能给多头加分（反之亦然）
     if premium:
-        if "折价" in premium["zone"]:
+        if "折价" in premium["zone"] and not fresh_down:
             score += 1
-        elif "溢价" in premium["zone"]:
+        elif "溢价" in premium["zone"] and not fresh_up:
             score -= 1
 
-    # 价格行为反应：到位的影线/吞没信号 + 当日动能，都计入方向分
+    # 价格行为反应：到位的影线/吞没信号
     rs = " ".join(reaction.get("signals", []))
     if reaction["verdict"].startswith("支撑有效"):
         score += 2
     elif reaction["verdict"].startswith("压力有效"):
         score -= 2
-    # 当日大阴/大阳是强动能，直接±2，避免"大跌却判偏多"
-    if "大阴线" in rs:
+
+    # ★ 当日涨跌幅必须用报价里的 pct，而不是"最后一根K线的涨跌"。
+    #   换成分钟周期后，最后一根只是 15 分钟；用它判断"当日大阴线"会漏掉全天跌幅，
+    #   导致 -4.5% 的标的被判成"偏多"。这是分周期改造必须同步修正的地方。
+    day_txt = ""
+    if pct <= -3:
+        score -= 3
+        day_txt = f"当日大跌 {abs(pct):.1f}%，空头动能主导"
+    elif pct <= -2:
         score -= 2
-    elif "大阳线" in rs:
+        day_txt = f"当日下跌 {abs(pct):.1f}%，空头占优"
+    elif pct >= 3:
+        score += 3
+        day_txt = f"当日大涨 {pct:.1f}%，多头动能主导"
+    elif pct >= 2:
         score += 2
+        day_txt = f"当日上涨 {pct:.1f}%，多头占优"
+
+    # 日线周期下，反应模块的"大阴/大阳"与 pct 是同一件事，只计一次避免重复
+    if tf_label == "日线":
+        if "大阴线" in rs and pct > -2:
+            score -= 2
+        elif "大阳线" in rs and pct < 2:
+            score += 2
+
+    # ★ 大级别背景：盘中周期与日线同向则顺势加分，逆向则降级（避免逆势追单）。
+    #   但当日已是 3% 以上的单边行情时，日线背景不足以对冲，只做文字提示。
+    align = ""
+    if daily_ctx and abs(pct) < 3:
+        dt = daily_ctx.get("trend", "") or ""
+        d_up = dt.startswith("上升") or dt.startswith("转多")
+        d_dn = dt.startswith("下降") or dt.startswith("转空")
+        if score > 0 and d_up:
+            score += 1
+            align = "与日线同向，属顺势"
+        elif score < 0 and d_dn:
+            score -= 1
+            align = "与日线同向，属顺势"
+        elif score > 0 and d_dn:
+            score -= 1
+            align = "逆日线方向，属反弹，降低预期"
+        elif score < 0 and d_up:
+            score += 1
+            align = "逆日线方向，属回调，不宜追空"
+    elif daily_ctx:
+        align = "当日波动已超 3%，日线背景不再作对冲"
 
     if score >= 3:
         stance, conf = "偏多", "中高"
@@ -403,9 +494,13 @@ def build_view(name, price, pct, structure, premium, reaction, supports, resista
         stance, conf = "中性", "中低"
 
     # 结构语言
-    reason_parts.append(f"结构上处于{structure['trend']}，{structure['event']}——{structure['detail']}")
+    reason_parts.append(f"{tf_label}结构处于{structure['trend']}，{structure['event']}——{structure['detail']}")
+    if daily_ctx:
+        reason_parts.append(f"大级别（日线）{daily_ctx.get('trend', '—')}" + (f"，{align}" if align else ""))
     if premium:
         reason_parts.append(f"当前位于{premium['zone']}(区间{premium['pos']}%)，均衡位{premium['equilibrium']:g}")
+    if day_txt:
+        reason_parts.append(day_txt)
     if reaction["signals"]:
         reason_parts.append(f"价格行为：{reaction['at']}，" + "、".join(reaction["signals"]) + f" → {reaction['verdict']}")
     else:
@@ -419,12 +514,15 @@ def build_view(name, price, pct, structure, premium, reaction, supports, resista
 
     if stance.startswith("偏多"):
         trigger = f"守住 {sup:g} 支撑、或其上方企稳为多单触发" if sup else "等待回踩支撑企稳"
-        invalidation = f"日线有效跌破 {sup:g}（或 {ssl:g} 卖侧流动性被扫）则研判失效" if sup else "跌破近期前低则失效"
-        target = f"上看 {res:g} 压力，再到 {bsl:g} 买侧流动性" if res and bsl else ("上看 " + f"{res:g}" if res else "上方空间看前高流动性")
+        invalidation = f"{tf_label}有效跌破 {sup:g}（或 {ssl:g} 卖侧流动性被扫）则研判失效" if sup else "跌破近期前低则失效"
+        # 目标必须按"由近及远"排，否则会写成"上看 2556 压力，再到 2493 流动性"这种反序
+        ups = _uniq_near(sorted({round(x, 4) for x in (res, bsl) if x}))
+        target = ("上看 " + "，再到 ".join(f"{x:g}" for x in ups)) if ups else "上方空间看前高流动性"
     elif stance.startswith("偏空"):
         trigger = f"受压于 {res:g} 阻力、或其下方承压为空单触发" if res else "等待反抽压力受压"
-        invalidation = f"日线站上 {res:g}（或 {bsl:g} 买侧流动性被扫）则研判失效" if res else "站上近期前高则失效"
-        target = f"下看 {sup:g} 支撑，再到 {ssl:g} 卖侧流动性" if sup and ssl else ("下看 " + f"{sup:g}" if sup else "下方看前低流动性")
+        invalidation = f"{tf_label}站上 {res:g}（或 {bsl:g} 买侧流动性被扫）则研判失效" if res else "站上近期前高则失效"
+        downs = _uniq_near(sorted({round(x, 4) for x in (sup, ssl) if x}, reverse=True))
+        target = ("下看 " + "，再到 ".join(f"{x:g}" for x in downs)) if downs else "下方看前低流动性"
     else:
         trigger = f"在 {sup:g}—{res:g} 区间内高抛低吸，等 BOS 定方向" if sup and res else "等待结构突破(BOS)给出方向"
         invalidation = "区间边界被有效突破则转为趋势思路"
@@ -439,7 +537,7 @@ def build_view(name, price, pct, structure, premium, reaction, supports, resista
     }
 
     return {
-        "stance": stance, "confidence": conf,
+        "stance": stance, "confidence": conf, "tf": tf_label,
         "headline": headline_map.get(stance, f"{name} 方向待定"),
         "reasoning": "；".join(reason_parts),
         "trigger": trigger, "invalidation": invalidation, "target": target,
@@ -448,43 +546,71 @@ def build_view(name, price, pct, structure, premium, reaction, supports, resista
 
 
 # ---------- 主分析 ----------
-def analyze_symbol(sym, quote, kline):
-    """分析单个标的，返回完整研判 dict。"""
+def analyze_symbol(sym, quote, kline, tf=240, daily_ctx=None):
+    """分析单个标的，返回完整研判 dict。
+
+    tf:        本次分析所用 K 线周期（240=日线，15/60=分钟级）
+    daily_ctx: 大级别（日线）结构背景，仅用于顺势/逆势修正
+    """
     key = sym["key"]
     name = sym.get("name", key)
     price = _num(quote.get("price"))
     pct = _num(quote.get("pct"))
+    tf_label = TF_LABEL.get(tf, "日线")
     base = {"key": key, "name": name, "price": price, "pct": round(pct, 2),
+            "tf": tf, "tf_label": tf_label,
             "asof": datetime.now().strftime("%Y-%m-%d %H:%M"),
             "session": quote.get("session", ""), "session_label": quote.get("session_label", ""),
             "price_source": quote.get("price_source", ""), "quote_time": quote.get("quote_time", "")}
 
     if len(kline) < 12:
         base.update({"data_level": "limited", "view": {
-            "stance": "样本不足", "confidence": "低", "headline": f"{name} K线样本不足，暂不研判",
-            "reasoning": "日K数据不足12根，无法可靠识别支撑压力与结构",
+            "stance": "样本不足", "confidence": "低", "tf": tf_label,
+            "headline": f"{name} K线样本不足，暂不研判",
+            "reasoning": f"{tf_label}K线不足12根，无法可靠识别支撑压力与结构",
             "trigger": "—", "invalidation": "—", "target": "—", "score": 0}})
         return base
 
-    bars = kline[-CFG.get("kline_bars", 40):]
+    if tf < 240:
+        bars = kline[-INTRADAY_CFG.get("bars", 120):]
+    else:
+        bars = kline[-CFG.get("kline_bars", 40):]
+
     swing_h, swing_l = find_swings(bars, order=CFG.get("swing_order", 2))
 
-    supports = cluster_zones([p for p in swing_l], CFG.get("zone_tolerance_pct", 0.5), price, "support")
-    resistances = cluster_zones([p for p in swing_h], CFG.get("zone_tolerance_pct", 0.5), price, "resistance")
+    # 盘中周期用更窄的聚类容差：分钟级波动区间天然比日线小
+    tol = CFG.get("zone_tolerance_pct", 0.5)
+    if tf < 240:
+        tol = INTRADAY_CFG.get("zone_tolerance_pct", tol)
+
+    supports = cluster_zones([p for p in swing_l], tol, price, "support")
+    resistances = cluster_zones([p for p in swing_h], tol, price, "resistance")
     liquidity = detect_liquidity(bars, swing_h, swing_l, price)
     structure = detect_structure(bars, swing_h, swing_l, price)
     fvg = detect_fvg(bars)
     premium = premium_discount(bars, price)
-    reaction = analyze_reaction(bars, supports, resistances, price)
-    view = build_view(name, price, pct, structure, premium, reaction, supports, resistances, liquidity)
+    reaction = analyze_reaction(bars, supports, resistances, price, tf=tf)
+    view = build_view(name, price, pct, structure, premium, reaction,
+                      supports, resistances, liquidity,
+                      tf_label=tf_label, daily_ctx=daily_ctx)
 
     base.update({
-        "data_level": "daily",
+        "data_level": "intraday" if tf < 240 else "daily",
         "zones": {"supports": supports, "resistances": resistances},
         "liquidity": liquidity, "structure": structure, "fvg": fvg,
         "premium": premium, "reaction": reaction, "view": view,
     })
     return base
+
+
+def daily_context(daily_bars, price):
+    """用日线算一个轻量背景（只要趋势与结构事件），供盘中研判做顺势修正。"""
+    if len(daily_bars) < 12:
+        return None
+    bars = daily_bars[-CFG.get("kline_bars", 40):]
+    sh, sl = find_swings(bars, order=CFG.get("swing_order", 2))
+    st = detect_structure(bars, sh, sl, price)
+    return {"trend": st["trend"], "event": st["event"]}
 
 
 def analyze_limited(sym, quote):
@@ -538,13 +664,22 @@ def analyze_limited(sym, quote):
     }
 
 
-def build_view_all(a_quotes, us_quotes, fetch_kline_fn, fetch_quotes_fn=None):
+def build_view_all(a_quotes, us_quotes, fetch_kline_fn, fetch_quotes_fn=None,
+                   fetch_intraday_fn=None, intra_tf=None):
     """
     构建全部标的技术研判。返回 {key: analysis}。
-    ★关键：A股研判不依赖"是否交易日"——非交易日也会拉最新行情+日K生成研判，
+
+    多周期策略（盘中准实时的关键）：
+      · A股：优先用分钟级 K（默认 15 分钟）算结构/支撑压力/价格行为，
+              日线只作为大级别背景做顺势修正 → 点位可当天用。
+      · 美股：新浪/腾讯均无分钟K，保留日线（data_level=daily），拿不到则降级 limited。
+    ★A股研判不依赖"是否交易日"——非交易日也会拉最新行情+日K生成研判，
     否则周五收盘后到周一开盘前，用户打开页面看不到任何支撑/压力研判。
     """
+    tf = intra_tf or INTRADAY_CFG.get("tf", 15)
+    use_intra = bool(fetch_intraday_fn) and INTRADAY_CFG.get("enabled", True)
     out = {}
+
     for sym in RULES.get("symbols", []):
         key = sym["key"]
         q = a_quotes.get(key)
@@ -557,10 +692,15 @@ def build_view_all(a_quotes, us_quotes, fetch_kline_fn, fetch_quotes_fn=None):
         if not q:
             continue
         try:
-            kline = fetch_kline_fn(key)
-            if not kline and fetch_kline_fn.__name__ != "<lambda>":
-                kline = fetch_kline_fn(key)
-            out[key] = analyze_symbol(sym, q, kline)
+            daily = fetch_kline_fn(key) or []
+            intra = fetch_intraday_fn(key) if use_intra else []
+            price = _num(q.get("price"))
+            if intra and len(intra) >= 20:
+                ctx = daily_context(daily, price)
+                out[key] = analyze_symbol(sym, q, intra, tf=tf, daily_ctx=ctx)
+            else:
+                # 分钟K拿不到（开盘前/接口异常）→ 退回日线，不降低可用性
+                out[key] = analyze_symbol(sym, q, daily, tf=240)
         except Exception as e:
             print(f"  [ICT/PA] {sym['name']} 失败: {type(e).__name__} {str(e)[:50]}")
 
@@ -570,7 +710,7 @@ def build_view_all(a_quotes, us_quotes, fetch_kline_fn, fetch_quotes_fn=None):
         if not q:
             continue
         try:
-            kline = fetch_us_kline(key)   # 腾讯日K -> 走完整 ICT/PA 分析
+            kline = fetch_us_kline_cached(key)   # 腾讯日K -> 走完整 ICT/PA 分析
             if kline:
                 out[key] = analyze_symbol(sym, q, kline)
                 continue

@@ -23,7 +23,6 @@ with open(os.path.join(BASE, "monitor_rules.json"), encoding="utf-8") as f:
     RULES = json.load(f)
 
 LOG_PATH = os.path.join(BASE, "monitor_log.json")
-US_QUOTES_PATH = os.path.join(BASE, "us_quotes.json")
 SNAPSHOT_PATH = os.path.join(BASE, ".monitor_snapshot.json")
 TECH_VIEW_PATH = os.path.join(BASE, "technical_view.json")   # ICT+PA 技术研判落盘
 
@@ -32,6 +31,10 @@ EXTRA_KEYWORDS = ["突发", "紧急", "大涨", "大跌", "拉升", "跳水", "�
 NEWS_CACHE = {"data": None, "time": None}
 ED_CFG = RULES.get("event_driven", {})
 EVENT_PATTERNS = [p.lower() for p in ED_CFG.get("event_patterns", [])]
+
+# 刷新节奏（monitor_rules.json 的 refresh 段可调）
+REFRESH_CFG = RULES.get("refresh", {})
+QUOTES_TTL = int(REFRESH_CFG.get("quotes_ttl_seconds", 90))
 
 
 def parse_msg_time(t):
@@ -210,11 +213,21 @@ def judge_impact(anomalies, related_news, liquidity, us_anomalies=None):
         liq_a = liquidity["lines"].get("A股", {}).get("score", 50)
         liq_sox = liquidity["lines"].get("SOX", {}).get("score", 50)
 
-    # 打分：技术40% + 消息40% + 流动性20%
+    # 打分：技术 / 消息 / 流动性（权重可在 monitor_rules.json 的 judgement.weights 调）
+    # ★ 流动性评分每 12 小时才重算一次，盘中几乎不变，因此盘中权重必须下调，
+    #   否则一个上午不动的一个分数会持续压制技术面与消息面的实时信号。
     tech_score = 50 + (ups - downs) * 12
     news_score = 50 + (news_bull - news_bear) * 12
     liq_score = (liq_a + liq_sox) / 2
-    total = tech_score * 0.4 + news_score * 0.4 + liq_score * 0.2
+
+    w = RULES.get("judgement", {}).get("weights", {}) or {}
+    w_tech = float(w.get("tech", 0.55))
+    w_news = float(w.get("news", 0.35))
+    w_liq = float(w.get("liq", 0.10))
+    wsum = (w_tech + w_news + w_liq) or 1.0
+    w_tech, w_news, w_liq = w_tech / wsum, w_news / wsum, w_liq / wsum
+
+    total = tech_score * w_tech + news_score * w_news + liq_score * w_liq
     total = max(0, min(100, total))
 
     w = RULES.get("judgement", {})
@@ -244,6 +257,7 @@ def judge_impact(anomalies, related_news, liquidity, us_anomalies=None):
         "score": round(total), "scope": scope, "timing": timing,
         "tech_score": round(tech_score), "news_score": round(news_score), "liq_score": round(liq_score),
         "liq_a": liq_a, "liq_sox": liq_sox,
+        "weights": {"tech": round(w_tech, 2), "news": round(w_news, 2), "liq": round(w_liq, 2)},
         "s_news": [m.get("title") for m in s_news],
     }
 
@@ -313,6 +327,7 @@ def _view_item(v):
         "limited": v.get("data_level") != "daily",
         "stance": stance, "stance_cls": stance_cls,
         "confidence": vw.get("confidence", ""),
+        "tf_label": vw.get("tf", v.get("tf_label", "")),
         "headline": vw.get("headline", ""),
         "reasoning": vw.get("reasoning", ""),
         "structure": st.get("trend", ""),
@@ -407,9 +422,9 @@ def build_report(result, anomalies, related, judgement, trigger, us_anomalies=No
             news_lines.append(f"• {badge} {m.get('time','')} · {m.get('title','')}")
         blocks.append({"name": "催化事件", "text": "<br>".join(news_lines), "tone": "orange"})
     else:
-        blocks.append({"name": "事件驱动", "text": "未找到明确催化事件（市场自身行为），按策略不记录。", "tone": "gray"})
+        blocks.append({"name": "催化事件", "text": "本轮未追查到明确催化事件，按技术面信号判断（事件仅作加分项）。", "tone": "gray"})
 
-    # 美股（独立区块）：全部列出，按标的合并，不再"…另有 N 条"
+    # 美股（独立区块）：全部列出，按标的合并
     us_quotes = result.get("us_quotes", {})
     if us_quotes:
         us_lines = _group_anoms(us_anomalies)
@@ -423,11 +438,12 @@ def build_report(result, anomalies, related, judgement, trigger, us_anomalies=No
                    "tone": judgement["tone"]})
 
     # 大盘环境
-    blocks.append({"name": "大盘环境", "text": f"流动性评分 A股 {judgement['liq_a']} / 半导体 {judgement['liq_sox']}（背景分，满分100）",
+    wj = judgement.get("weights", {})
+    blocks.append({"name": "大盘环境", "text": f"流动性评分 A股 {judgement['liq_a']} / 半导体 {judgement['liq_sox']}（12 小时背景分，盘中权重已降至 {int(wj.get('liq',0.1)*100)}%）",
                    "tone": "blue"})
 
     # 买卖参考
-    blocks.append({"name": "买卖参考", "text": f"<b>{judgement['signal']}</b> — {judgement['action']}<br><span style='color:#94a3b8'>依据：技术面{judgement['tech_score']} + 消息面{judgement['news_score']} + 流动性{judgement['liq_score']}（40%/40%/20%）</span>",
+    blocks.append({"name": "买卖参考", "text": f"<b>{judgement['signal']}</b> — {judgement['action']}<br><span style='color:#94a3b8'>依据：技术面{judgement['tech_score']} + 消息面{judgement['news_score']} + 流动性{judgement['liq_score']}（{int(wj.get('tech',0.55)*100)}%/{int(wj.get('news',0.35)*100)}%/{int(wj.get('liq',0.1)*100)}%）</span>",
                    "tone": judgement["tone"]})
 
     return {
@@ -438,24 +454,38 @@ def build_report(result, anomalies, related, judgement, trigger, us_anomalies=No
     }
 
 
-# ---------- 主巡检流程 ----------
+# ---------- 统一刷新链路 ----------
 
-def inspect(trigger="自动巡检", send_mail=True, verbose=True):
-    """执行一次完整巡检"""
-    if verbose:
-        print(f"\n[{datetime.now().strftime('%H:%M:%S')}] 开始巡检（{trigger}）")
+def _load_fresh_quotes():
+    """优先复用报价线程的结果（默认 15 秒一刷）；过期或不可用则返回 (None, None)。"""
+    try:
+        import quotes as quotes_mod
+        p = quotes_mod.load()
+        if not p:
+            return None, None
+        age = quotes_mod.age_seconds(p)
+        if age is None or age > QUOTES_TTL:
+            return None, None
+        return p.get("a"), p.get("us")
+    except Exception:
+        return None, None
 
-    # 1. 技术面（带重试保护）
+
+def refresh_view(verbose=False):
+    """
+    刷新技术面视图（异动 + ICT/PA 研判）并落盘 technical_view.json。
+    不写日志、不发邮件 —— 供 analysis_loop 高频调用，也供 inspect() 复用，
+    保证"页面上看到的"和"巡检判断的"是同一份数据。
+    """
+    a_q, us_q = _load_fresh_quotes()
     prev = load_snapshot()
     try:
-        result = technical.analyze(prev_state=prev)
+        result = technical.analyze(prev_state=prev, quotes=a_q, us_quotes=us_q)
     except Exception as e:
         if verbose:
             print(f"  行情拉取失败: {type(e).__name__} {e}")
-        # 用上次快照兜底，避免整个巡检崩掉
         return {"skipped": True, "reason": f"行情拉取失败: {type(e).__name__}: {e}"}
 
-    us_anomalies = result.get("us_anomalies", [])
     us_quotes = result.get("us_quotes", {})
     # 非A股交易日：只要美股有数据就继续，否则跳过
     if not result.get("trading_day") and not us_quotes:
@@ -464,39 +494,66 @@ def inspect(trigger="自动巡检", send_mail=True, verbose=True):
         return {"skipped": True, "reason": result.get("a_share_reason")}
 
     save_snapshot(result.get("snapshot", {}))
-    # 美股行情落盘，供前端看板读取（原子写入）
-    if us_quotes:
-        _sess = next((q.get("session_label", "") for q in us_quotes.values() if q.get("session_label")), "")
-        uq_payload = {"updated_at": result["checked_at"], "quotes": us_quotes,
-                      "anomalies": us_anomalies, "session_label": _sess}
-        tmp = US_QUOTES_PATH + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(uq_payload, f, ensure_ascii=False, indent=2)
-        os.replace(tmp, US_QUOTES_PATH)
 
-    # ICT+PA 技术研判落盘，供前端盯盘中心展示（原子写入）
     views = result.get("views", {})
-    if views:
-        tv_payload = {"updated_at": result["checked_at"], "views": views}
-        tmp = TECH_VIEW_PATH + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(tv_payload, f, ensure_ascii=False, indent=2)
-        os.replace(tmp, TECH_VIEW_PATH)
-        if verbose:
-            print(f"  技术研判：{len(views)} 个标的已生成 ICT/PA 研判")
+    us_sess = ""
+    for q in us_quotes.values():
+        if q.get("session_label"):
+            us_sess = q["session_label"]
+            break
+
+    payload = {
+        "updated_at": result["checked_at"],
+        "views": views,
+        "quotes": result.get("quotes", {}),
+        "us_quotes": us_quotes,
+        "anomalies": result.get("anomalies", []),
+        "us_anomalies": result.get("us_anomalies", []),
+        "trading_day": result.get("trading_day"),
+        "us_session": us_sess,
+    }
+    tmp = TECH_VIEW_PATH + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, TECH_VIEW_PATH)
+
+    if verbose and views:
+        print(f"  技术研判：{len(views)} 个标的已刷新")
+    return result
+
+
+# ---------- 主巡检流程 ----------
+
+def inspect(trigger="自动巡检", send_mail=True, verbose=True, result=None):
+    """
+    执行一次完整巡检：刷新视图 → 追查催化事件 → 影响面打分 → 报告 → 邮件 → 写日志。
+    result: 可传入已刷新好的结果（避免重复拉K线）；None 则自行刷新。
+    """
+    if verbose:
+        print(f"\n[{datetime.now().strftime('%H:%M:%S')}] 开始巡检（{trigger}）")
+
+    if result is None:
+        result = refresh_view(verbose=verbose)
+    if result.get("skipped"):
+        return result
 
     anomalies = result.get("anomalies", [])
+    us_anomalies = result.get("us_anomalies", [])
+    us_quotes = result.get("us_quotes", {})
     if verbose:
-        print(f"  技术面：A股{len(result['quotes'])}标的/{len(anomalies)}异常，美股{len(us_quotes)}标的/{len(us_anomalies)}异常")
+        print(f"  技术面：A股{len(result.get('quotes', {}))}标的/{len(anomalies)}异常，"
+              f"美股{len(us_quotes)}标的/{len(us_anomalies)}异常")
 
-    # 2. 无异常：只记日志，不发邮件
+    # 2. 无异常：只记一条精简日志，不发邮件
     if not anomalies and not us_anomalies:
-        entry = {"time": result["checked_at"], "trigger": trigger, "anomalies": 0,
-                 "signal": "中性震荡", "report": None, "mail": None}
-        save_log_entry(entry)
-        return {"anomalies": 0, "mail": None}
+        save_log_entry({"time": result["checked_at"], "trigger": trigger, "anomalies": 0,
+                        "us_anomalies": 0, "signal": "中性震荡", "report": None, "mail": None,
+                        "note": "各标的运行平稳，未触发阈值"})
+        return {"anomalies": 0, "us_anomalies": 0, "signal": "中性震荡", "mail": None}
 
-    # 3. 事件驱动判定：找能解释异动的『明确催化事件』消息
+    # 3. ★ 事件驱动不再作为"记不记、发不发"的门槛，只作为加分项与标题来源。
+    #    旧逻辑要求「技术异动 + 90 分钟内明确事件」同时成立才记录，导致盘中绝大多数
+    #    真实异动被静默丢弃（日志里大量 report=None 的空壳）。现在：技术异动必记。
     ref_time = parse_msg_time(result.get("checked_at"))
     try:
         related = find_related_news(anomalies + us_anomalies, ref_time=ref_time, event_driven=True)
@@ -505,33 +562,16 @@ def inspect(trigger="自动巡检", send_mail=True, verbose=True):
         if verbose:
             print(f"  消息追查失败（降级为空）: {type(e).__name__} {e}")
     if verbose:
-        print(f"  事件追查：命中 {len(related)} 条明确催化事件")
-
-    # ★ 核心策略：有异动但找不到明确事件 → 判定为市场自身行为，不发邮件。
-    # 但保留一条精简审计记录，让前端能确认巡检确实跑过（否则日志空窗，无法判断系统在不在工作）。
-    if ED_CFG.get("enabled", True) and not related:
-        if verbose:
-            print("  未找到明确事件驱动（市场自身行为），按策略不发邮件")
-        save_log_entry({
-            "time": result["checked_at"], "trigger": trigger,
-            "anomalies": len(anomalies), "us_anomalies": len(us_anomalies),
-            "event_driven": False, "event_count": 0,
-            "signal": "纯技术异动", "report": None, "mail": None,
-            "note": "检测到异动但无明确催化事件，按策略静默（市场自身行为）",
-        })
-        return {"anomalies": len(anomalies), "us_anomalies": len(us_anomalies),
-                "event_driven": False, "skipped_reason": "市场自身行为，无明确事件驱动",
-                "signal": "无事件", "mail": None}
+        print(f"  事件追查：命中 {len(related)} 条催化事件（加分项，不作门槛）")
 
     # 4. 影响面 + 买卖参考
     news_data = get_news() or {}
     liquidity = news_data.get("liquidity")
     judgement = judge_impact(anomalies, related, liquidity, us_anomalies)
 
-    # 5. 生成报告（带事件时间戳与判定依据）
+    # 5. 生成报告
     report = build_report(result, anomalies, related, judgement, trigger, us_anomalies)
-    # 把事件判定信息写进报告
-    report["event_driven"] = True
+    report["event_driven"] = bool(related)
     report["events"] = [{
         "title": r["msg"].get("title", ""),
         "time": r["msg"].get("time", ""),
@@ -540,103 +580,125 @@ def inspect(trigger="自动巡检", send_mail=True, verbose=True):
         "url": r["msg"].get("url", ""),
     } for r in related[:5]]
 
-    # 6. 邮件推送：仅自动巡检(send_mail=True) + 找到明确事件时发
+    # 6. 邮件：有高级别异动 或 有 S 级事件时发；手动巡检默认不发
+    has_high = any(a.get("level") == "high" for a in anomalies + us_anomalies)
+    has_s = any(r["msg"].get("level") == "S" for r in related)
+    mail_cfg = RULES.get("mail", {})
+    should_mail = bool(send_mail) and (
+        (has_high and mail_cfg.get("send_on_anomaly", True))
+        or (has_s and mail_cfg.get("send_on_s_news", True))
+        or (not has_high and not has_s and mail_cfg.get("send_on_normal", False))
+    )
     mail_result = None
-    if send_mail and related:
+    if should_mail:
         mail_result = mailer.send(report)
         if verbose:
             print(f"  邮件: {mail_result['mode']} - {mail_result.get('reason') or mail_result.get('sent_at', '')}")
     elif verbose:
-        reason = "手动巡检不发邮件" if not send_mail else "无明确事件不发邮件"
-        print(f"  邮件: 跳过（{reason}）")
+        why = "手动巡检不发邮件" if not send_mail else "无高级别异动且无S级事件"
+        print(f"  邮件: 跳过（{why}）")
 
-    # 7. 写日志
-    entry = {
+    # 7. 写日志（审计用，前端已不再展示巡检记录）
+    save_log_entry({
         "time": result["checked_at"], "trigger": trigger,
         "anomalies": len(anomalies), "us_anomalies": len(us_anomalies),
-        "event_driven": True, "event_count": len(related),
+        "event_driven": bool(related), "event_count": len(related),
         "signal": judgement["signal"],
         "score": judgement["score"], "report": report, "mail": mail_result,
-    }
-    save_log_entry(entry)
+    })
 
     return {"anomalies": len(anomalies), "us_anomalies": len(us_anomalies),
-            "event_driven": True, "event_count": len(related),
+            "event_driven": bool(related), "event_count": len(related),
             "signal": judgement["signal"], "score": judgement["score"],
             "mail": mail_result, "report": report}
 
 
 # ---------- 定时调度 ----------
 
+GRACE = timedelta(seconds=90)     # 时点容差：90 秒内仍算"刚到点"，避免睡过头就丢点
+_fired = set()
+_fired_order = []
+
+
 def generate_technical_view(verbose=True):
-    """
-    轻量生成 ICT+PA 技术研判并落盘（不写日志、不发邮件）。
-    用于服务启动时预生成，让前端一打开就有研判可看。
-    """
-    try:
-        result = technical.analyze()
-    except Exception as e:
-        if verbose:
-            print(f"  [研判预生成] 行情拉取失败: {type(e).__name__} {e}")
-        return {"ok": False, "reason": str(e)}
-    views = result.get("views", {})
-    if views:
-        tv_payload = {"updated_at": result["checked_at"], "views": views}
-        tmp = TECH_VIEW_PATH + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(tv_payload, f, ensure_ascii=False, indent=2)
-        os.replace(tmp, TECH_VIEW_PATH)
-    if verbose:
-        print(f"  [研判预生成] {len(views)} 个标的 ICT/PA 研判已落盘")
-    return {"ok": True, "count": len(views)}
+    """轻量刷新研判并落盘（不写日志、不发邮件）。用于服务启动预生成。"""
+    r = refresh_view(verbose=verbose)
+    return {"ok": not r.get("skipped"), "count": len(r.get("views", {}))}
 
 
 def next_checkpoint(now=None):
     """计算下一个巡检时点（A股+美股），返回 (datetime, label)"""
     now = now or datetime.now()
     points = list(RULES["checkpoints"]) + list(RULES.get("us_checkpoints", []))
+    a_ok, _ = technical.is_trading_day()
     candidates = []
     for c in points:
+        mkt = c.get("market", "A股")
         # A股时点只在交易日候选；美股时点每天候选（美股盘=北京时间夜间跨日）
-        mkt = c.get("market", "A股")
-        if mkt == "A股":
-            ok, _ = technical.is_trading_day()
-            if not ok:
-                continue
+        if mkt == "A股" and not a_ok:
+            continue
         t = datetime.strptime(c["time"], "%H:%M").time()
-        # 美股凌晨时点（00:00~05:00）属于"次日"，需要+1天判断
-        base = now if t.hour < 12 else now
-        cand = base.replace(hour=t.hour, minute=t.minute, second=0, microsecond=0)
-        if cand <= now:
+        cand = now.replace(hour=t.hour, minute=t.minute, second=0, microsecond=0)
+        # ★ 关键修复：容差内视为"刚过点"而非"已过期"。
+        # 旧逻辑是 `if cand <= now: cand += 1天`，而调度循环必须睡到点才醒，
+        # 醒来必然晚零点几秒 → 该时点被判为过期推到明天 → 当天巡检永不执行。
+        # 实测日志里 0 条"定时·"，全是手动巡检，根因就在这里。
+        if cand <= now - GRACE:
             cand += timedelta(days=1)
-        mkt = c.get("market", "A股")
         candidates.append((cand, f"{mkt}·{c['label']}"))
     candidates.sort(key=lambda x: x[0])
     return candidates[0] if candidates else (now + timedelta(hours=1), "巡检")
 
 
+def _mark_fired(key):
+    _fired.add(key)
+    _fired_order.append(key)
+    while len(_fired_order) > 200:
+        _fired.discard(_fired_order.pop(0))
+
+
 def scheduler_loop():
-    """后台线程：按固定时点巡检 + 事件触发"""
+    """后台线程：按固定时点巡检。20 秒粒度唤醒 + 90 秒容差 + 已触发去重。"""
     print("[盯盘] 调度线程启动")
     while True:
-        target, label = next_checkpoint()
-        wait = (target - datetime.now()).total_seconds()
-        print(f"[盯盘] 下次巡检: {target.strftime('%H:%M')} {label}（{int(wait)}秒后）")
-        if wait > 0:
-            time.sleep(min(wait, 300))  # 分段睡，便于响应
-            continue
-        # 到达时点
         try:
+            now = datetime.now()
+            target, label = next_checkpoint(now)
+            key = target.strftime("%Y-%m-%d %H:%M") + "|" + label
+            wait = (target - now).total_seconds()
+            if wait > 0:
+                time.sleep(min(wait, 20))
+                continue
+            if key in _fired:
+                time.sleep(20)
+                continue
+            _mark_fired(key)
             inspect(trigger=f"定时·{label}")
         except Exception as e:
             print(f"[盯盘] 巡检失败: {type(e).__name__} {e}")
-        time.sleep(60)  # 防止同一时点重复触发
+            time.sleep(30)
+        time.sleep(5)
+
+
+def analysis_loop():
+    """后台线程：每 analysis_seconds 刷新一次异动与研判（不发邮件、不写日志）。"""
+    interval = max(20, int(REFRESH_CFG.get("analysis_seconds", 60)))
+    print(f"[盯盘] 研判线程启动，每 {interval} 秒刷新")
+    while True:
+        try:
+            refresh_view()
+        except Exception as e:
+            print(f"[盯盘] 研判刷新失败: {type(e).__name__} {e}")
+        time.sleep(interval)
 
 
 def start_scheduler():
-    t = threading.Thread(target=scheduler_loop, daemon=True)
-    t.start()
-    return t
+    """启动两条后台线程：时点巡检 + 高频研判刷新。"""
+    t1 = threading.Thread(target=scheduler_loop, daemon=True, name="checkpoint-loop")
+    t1.start()
+    t2 = threading.Thread(target=analysis_loop, daemon=True, name="analysis-loop")
+    t2.start()
+    return t1
 
 
 # ---------- CLI ----------

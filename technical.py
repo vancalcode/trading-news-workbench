@@ -207,6 +207,56 @@ def fetch_kline(key, datalen=30):
         return []
 
 
+# ---------- K线 TTL 缓存 ----------
+# 日K一天只变一次、分钟K每根只变一次，但盘中每轮研判都要用。
+# 不做缓存的话每轮 15+ 个 HTTP 请求，既慢又容易被限流。
+_KL_CACHE = {}   # (kind, key, scale) -> (ts, bars)
+
+
+def _cached(kind, key, scale, ttl, fetcher):
+    import time
+    ck = (kind, key, scale)
+    now = time.time()
+    hit = _KL_CACHE.get(ck)
+    if hit and now - hit[0] < ttl:
+        return hit[1]
+    bars = fetcher()
+    if bars:
+        _KL_CACHE[ck] = (now, bars)
+    elif hit:
+        return hit[1]          # 拉取失败时退回上一次结果，避免研判突然空白
+    return bars
+
+
+def fetch_kline_cached(key, datalen=30, ttl=None):
+    """带缓存的日K。默认缓存 30 分钟（日K盘中不变）。"""
+    ttl = ttl if ttl is not None else RULES.get("refresh", {}).get("daily_kline_ttl_seconds", 1800)
+    return _cached("daily", key, datalen, ttl, lambda: fetch_kline(key, datalen))
+
+
+def fetch_intraday_kline(key, scale=15, datalen=120):
+    """拉分钟级 K 线（scale=5/15/30/60）。盘中结构研判用，日线只作大级别背景。"""
+    url = (f"https://quotes.sina.cn/cn/api/json_v2.php/CN_MarketDataService.getKLineData"
+           f"?symbol={key}&scale={scale}&ma=no&datalen={datalen}")
+    try:
+        raw = _fetch(url)
+        data = json.loads(raw)
+        if not isinstance(data, list):
+            return []
+        return [{"day": d["day"], "open": float(d["open"]), "high": float(d["high"]),
+                 "low": float(d["low"]), "close": float(d["close"]),
+                 "volume": float(d.get("volume", 0))} for d in data]
+    except Exception:
+        return []
+
+
+def fetch_intraday_cached(key, scale=15, datalen=120):
+    """带缓存的分钟K。默认缓存 45 秒——15 分钟K的最新一根是实时生长的，
+    缓存太短会频繁打接口，太长又跟不上盘中变化。"""
+    ttl = RULES.get("refresh", {}).get("intraday_kline_ttl_seconds", 45)
+    return _cached("intra", key, scale, ttl, lambda: fetch_intraday_kline(key, scale, datalen))
+
+
 def _session_elapsed_minutes(now=None):
     """返回当前 A股连续竞价已进行的分钟数（0~240）。
     9:30-11:30 共120分钟，13:00-15:00 共120分钟。用于把盘中累计量折算成全天估算量。"""
@@ -237,16 +287,23 @@ def is_trading_day():
     return True, ""
 
 
-def analyze(prev_state=None):
+def analyze(prev_state=None, quotes=None, us_quotes=None):
     """
     主分析入口。
     prev_state: 上次巡检的快照 {key: {price, time}}，用于算快捷变动
-    返回: {"quotes": {...}, "anomalies": [...], "alerts": [...]}
+    quotes / us_quotes: 外部传入的最新报价（由报价线程统一维护）。
+        传 None 时自行拉取，保持脚本单跑兼容。
+    返回: {"quotes": {...}, "anomalies": [...], "views": {...}}
     """
     ok, reason = is_trading_day()
 
     # A股行情：非交易日跳过（但美股照常拉，因时差原因周末凌晨仍可能是美股交易时段）
-    quotes = fetch_quotes() if ok else {}
+    if quotes is None:
+        quotes = fetch_quotes() if ok else {}
+    elif not ok:
+        # 非交易日：报价只用于研判兜底（下面 build_view_all 会自行拉取），
+        # 不能进入异动检测，否则周末会用周五的收盘数据反复报"日内异动"。
+        quotes = {}
     anomalies = []
     analyze._klines = {}   # 缓存本轮日K，供 ICT+PA 研判复用，避免重复请求
 
@@ -255,7 +312,7 @@ def analyze(prev_state=None):
         q = quotes.get(key)
         if not q:
             continue
-        kline = fetch_kline(key)
+        kline = fetch_kline_cached(key)
         analyze._klines[key] = kline   # 供 ICT+PA 复用
         closes = [k["close"] for k in kline]
         volumes = [k["volume"] for k in kline]
@@ -376,7 +433,8 @@ def analyze(prev_state=None):
 
     # ===== 美股标的 =====
     # 美股不受A股交易日历限制，独立拉取与检测
-    us_quotes = fetch_us_quotes()
+    if us_quotes is None:
+        us_quotes = fetch_us_quotes()
     us_anomalies = []
     for s in US_SYMBOLS:
         key = s["key"]
@@ -449,15 +507,23 @@ def analyze(prev_state=None):
     snapshot.update({k: {"price": v["price"], "time": datetime.now().strftime("%H:%M:%S")}
                      for k, v in us_quotes.items()})
 
-    # ICT+PA 技术研判（基于已拉的日K，带观点而非复述行情）
+    # ICT+PA 技术研判（盘中用分钟级结构，日线作大级别背景）
     views = {}
     if RULES.get("ictpa", {}).get("enabled", True):
         try:
             import ictpa
             stock_klines = getattr(analyze, "_klines", {})  # analyze 内用局部缓存
-            views = ictpa.build_view_all(quotes, us_quotes,
-                                         lambda k: stock_klines.get(k, []) or fetch_kline(k),
-                                         fetch_quotes_fn=fetch_quotes)
+            intra_cfg = RULES.get("ictpa", {}).get("intraday", {})
+            intra_tf = intra_cfg.get("tf", 15)
+            intra_bars = intra_cfg.get("bars", 120)
+            views = ictpa.build_view_all(
+                quotes, us_quotes,
+                lambda k: stock_klines.get(k, []) or fetch_kline_cached(k),
+                fetch_quotes_fn=fetch_quotes,
+                fetch_intraday_fn=(lambda k: fetch_intraday_cached(k, intra_tf, intra_bars))
+                                  if intra_cfg.get("enabled", True) else None,
+                intra_tf=intra_tf,
+            )
         except Exception as e:
             print(f"  [ICT/PA] 研判生成失败: {type(e).__name__} {e}")
 
