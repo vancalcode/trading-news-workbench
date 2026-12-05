@@ -1,85 +1,518 @@
 {
-  "_note": "盘中盯盘助手配置。阈值已按用户要求调整：日内跌幅>0.7%、相对上次巡检>0.3%为重异常；<0.3%的上下浮动也全部记录为微幅异常。所有数值可直接改，不用动代码。",
-
-  "sensitivity": "敏感",
-
-  "core_symbols": [
-    {"key": "sh000001", "name": "上证指数", "type": "index", "keywords": ["央行", "降准", "降息", "证监会", "社融", "宏观数据", "国家队", "汇金", "A股"], "int_level": 1},
-    {"key": "sh000688", "name": "科创50", "type": "index", "keywords": ["科创", "半导体", "芯片", "国产替代", "硬科技"], "int_level": 2},
-    {"key": "sz399006", "name": "创业板指", "type": "index", "keywords": ["创业板", "新能源", "医药", "成长股", "IPO", "注册制"], "int_level": 2}
-  ],
-
-  "_us_note": "美股标的（新浪gb_前缀，行情为延迟数据）。用户要求盯：费城半导体指数、微软、苹果、纳斯达克、标普、Anthropic、英伟达。另加AMD/台积电补全芯片链。",
   "us_symbols": [
-    {"key": "gb_sox", "name": "费城半导体", "type": "us_index", "keywords": ["费城半导体", "SOX", "芯片", "半导体", "出口管制"], "int_level": 2},
-    {"key": "gb_ixic", "name": "纳斯达克", "type": "us_index", "keywords": ["纳斯达克", "美股", "科技股", "降息", "美联储"], "int_level": 1},
-    {"key": "gb_inx", "name": "标普500", "type": "us_index", "keywords": ["标普500", "美股", "美联储", "非农", "通胀"], "int_level": 1},
-    {"key": "gb_nvda", "name": "英伟达", "type": "us_stock", "keywords": ["英伟达", "NVDA", "AI芯片", "GPU", "财报", "出口管制"], "int_level": 2},
-    {"key": "gb_msft", "name": "微软", "type": "us_stock", "keywords": ["微软", "MSFT", "Azure", "AI", "云计算", "财报"], "int_level": 1},
-    {"key": "gb_aapl", "name": "苹果", "type": "us_stock", "keywords": ["苹果", "AAPL", "iPhone", "财报", "供应链"], "int_level": 1},
-    {"key": "gb_ant", "name": "Anthropic", "type": "us_stock", "keywords": ["Anthropic", "Claude", "AI大模型", "融资"], "int_level": 2},
-    {"key": "gb_amd", "name": "AMD", "type": "us_stock", "keywords": ["AMD", "超威半导体", "AI芯片", "GPU", "财报"], "int_level": 2},
-    {"key": "gb_tsm", "name": "台积电", "type": "us_stock", "keywords": ["台积电", "TSM", "晶圆代工", "先进封装", "财报"], "int_level": 2}
+    {
+      "key": "gb_sox",
+      "name": "费城半导体",
+      "type": "us_index",
+      "keywords": [
+        "费城半导体",
+        "SOX",
+        "芯片",
+        "半导体",
+        "出口管制"
+      ],
+      "int_level": 2
+    },
+    {
+      "key": "gb_ixic",
+      "name": "纳斯达克",
+      "type": "us_index",
+      "keywords": [
+        "纳斯达克",
+        "美股",
+        "科技股",
+        "降息",
+        "美联储"
+      ],
+      "int_level": 1
+    },
+    {
+      "key": "gb_inx",
+      "name": "标普500",
+      "type": "us_index",
+      "keywords": [
+        "标普500",
+        "美股",
+        "美联储",
+        "非农",
+        "通胀"
+      ],
+      "int_level": 1
+    },
+    {
+      "key": "gb_nvda",
+      "name": "英伟达",
+      "type": "us_stock",
+      "keywords": [
+        "英伟达",
+        "NVDA",
+        "AI芯片",
+        "GPU",
+        "财报",
+        "出口管制"
+      ],
+      "int_level": 2
+    },
+    {
+      "key": "gb_msft",
+      "name": "微软",
+      "type": "us_stock",
+      "keywords": [
+        "微软",
+        "MSFT",
+        "Azure",
+        "AI",
+        "云计算",
+        "财报"
+      ],
+      "int_level": 1
+    },
+    {
+      "key": "gb_aapl",
+      "name": "苹果",
+      "type": "us_stock",
+      "keywords": [
+        "苹果",
+        "AAPL",
+        "iPhone",
+        "财报",
+        "供应链"
+      ],
+      "int_level": 1
+    },
+    {
+      "key": "gb_ant",
+      "name": "Anthropic",
+      "type": "us_stock",
+      "keywords": [
+        "Anthropic",
+        "Claude",
+        "AI大模型",
+        "融资"
+      ],
+      "int_level": 2
+    },
+    {
+      "key": "gb_amd",
+      "name": "AMD",
+      "type": "us_stock",
+      "keywords": [
+        "AMD",
+        "超威半导体",
+        "AI芯片",
+        "GPU",
+        "财报"
+      ],
+      "int_level": 2
+    },
+    {
+      "key": "gb_tsm",
+      "name": "台积电",
+      "type": "us_stock",
+      "keywords": [
+        "台积电",
+        "TSM",
+        "晶圆代工",
+        "先进封装",
+        "财报"
+      ],
+      "int_level": 2
+    }
   ],
-
-  "_sectors_note": "热门板块ETF + 资金流监控。fund_flow字段=true表示纳入资金流看板。",
   "sectors": [
-    {"key": "sh512800", "name": "银行", "type": "sector", "keywords": ["银行", "息差", "信贷", "不良率", "险资"], "fund_flow": true},
-    {"key": "sz159928", "name": "消费", "type": "sector", "keywords": ["消费", "白酒", "食品饮料", "社零", "促销费"], "fund_flow": true},
-    {"key": "sh512480", "name": "半导体", "type": "sector", "keywords": ["半导体", "芯片", "出口管制", "英伟达", "国产替代", "AI算力", "HBM", "光刻机"], "fund_flow": true},
-    {"key": "sh512880", "name": "证券", "type": "sector", "keywords": ["证券", "券商", "IPO", "注册制", "成交额"], "fund_flow": true},
-    {"key": "sz159819", "name": "AI智能", "type": "sector", "keywords": ["人工智能", "AI", "算力", "大模型", "机器人"], "fund_flow": true},
-    {"key": "sz159806", "name": "新能源车", "type": "sector", "keywords": ["新能源车", "锂电", "充电桩", "特斯拉"], "fund_flow": true},
-    {"key": "sh512010", "name": "医药", "type": "sector", "keywords": ["医药", "集采", "创新药", "医疗"], "fund_flow": true},
-    {"key": "sh512660", "name": "军工", "type": "sector", "keywords": ["军工", "国防", "航天", "订单"], "fund_flow": true},
-    {"key": "sh512690", "name": "白酒", "type": "sector", "keywords": ["白酒", "茅台", "食品饮料"], "fund_flow": true},
-    {"key": "sh512200", "name": "房地产", "type": "sector", "keywords": ["房地产", "地产", "房价", "房贷"], "fund_flow": true},
-    {"key": "sh518880", "name": "黄金", "type": "sector", "keywords": ["黄金", "金价", "避险"], "fund_flow": true},
-    {"key": "sh515220", "name": "煤炭", "type": "sector", "keywords": ["煤炭", "能源", "涨价"], "fund_flow": true},
-    {"key": "sh561560", "name": "电力", "type": "sector", "keywords": ["电力", "电网", "绿电"], "fund_flow": true},
-    {"key": "sz159869", "name": "游戏", "type": "sector", "keywords": ["游戏", "版号", "传媒"], "fund_flow": true},
-    {"key": "sh512980", "name": "传媒", "type": "sector", "keywords": ["传媒", "影视", "广告"], "fund_flow": true},
-    {"key": "sh515790", "name": "光伏", "type": "sector", "keywords": ["光伏", "硅料", "组件"], "fund_flow": true},
-    {"key": "sh513130", "name": "恒生科技", "type": "sector", "keywords": ["恒生科技", "港股", "互联网"], "fund_flow": true}
+    {
+      "key": "sh512800",
+      "name": "银行",
+      "type": "sector",
+      "keywords": [
+        "银行",
+        "息差",
+        "信贷",
+        "不良率",
+        "险资"
+      ],
+      "fund_flow": true
+    },
+    {
+      "key": "sz159928",
+      "name": "消费",
+      "type": "sector",
+      "keywords": [
+        "消费",
+        "白酒",
+        "食品饮料",
+        "社零",
+        "促销费"
+      ],
+      "fund_flow": true
+    },
+    {
+      "key": "sh512480",
+      "name": "半导体",
+      "type": "sector",
+      "keywords": [
+        "半导体",
+        "芯片",
+        "出口管制",
+        "英伟达",
+        "国产替代",
+        "AI算力",
+        "HBM",
+        "光刻机"
+      ],
+      "fund_flow": true
+    },
+    {
+      "key": "sh512880",
+      "name": "证券",
+      "type": "sector",
+      "keywords": [
+        "证券",
+        "券商",
+        "IPO",
+        "注册制",
+        "成交额"
+      ],
+      "fund_flow": true
+    },
+    {
+      "key": "sz159819",
+      "name": "AI智能",
+      "type": "sector",
+      "keywords": [
+        "人工智能",
+        "AI",
+        "算力",
+        "大模型",
+        "机器人"
+      ],
+      "fund_flow": true
+    },
+    {
+      "key": "sz159806",
+      "name": "新能源车",
+      "type": "sector",
+      "keywords": [
+        "新能源车",
+        "锂电",
+        "充电桩",
+        "特斯拉"
+      ],
+      "fund_flow": true
+    },
+    {
+      "key": "sh512010",
+      "name": "医药",
+      "type": "sector",
+      "keywords": [
+        "医药",
+        "集采",
+        "创新药",
+        "医疗"
+      ],
+      "fund_flow": true
+    },
+    {
+      "key": "sh512660",
+      "name": "军工",
+      "type": "sector",
+      "keywords": [
+        "军工",
+        "国防",
+        "航天",
+        "订单"
+      ],
+      "fund_flow": true
+    },
+    {
+      "key": "sh512690",
+      "name": "白酒",
+      "type": "sector",
+      "keywords": [
+        "白酒",
+        "茅台",
+        "食品饮料"
+      ],
+      "fund_flow": true
+    },
+    {
+      "key": "sh512200",
+      "name": "房地产",
+      "type": "sector",
+      "keywords": [
+        "房地产",
+        "地产",
+        "房价",
+        "房贷"
+      ],
+      "fund_flow": true
+    },
+    {
+      "key": "sh518880",
+      "name": "黄金",
+      "type": "sector",
+      "keywords": [
+        "黄金",
+        "金价",
+        "避险"
+      ],
+      "fund_flow": true
+    },
+    {
+      "key": "sh515220",
+      "name": "煤炭",
+      "type": "sector",
+      "keywords": [
+        "煤炭",
+        "能源",
+        "涨价"
+      ],
+      "fund_flow": true
+    },
+    {
+      "key": "sh561560",
+      "name": "电力",
+      "type": "sector",
+      "keywords": [
+        "电力",
+        "电网",
+        "绿电"
+      ],
+      "fund_flow": true
+    },
+    {
+      "key": "sz159869",
+      "name": "游戏",
+      "type": "sector",
+      "keywords": [
+        "游戏",
+        "版号",
+        "传媒"
+      ],
+      "fund_flow": true
+    },
+    {
+      "key": "sh512980",
+      "name": "传媒",
+      "type": "sector",
+      "keywords": [
+        "传媒",
+        "影视",
+        "广告"
+      ],
+      "fund_flow": true
+    },
+    {
+      "key": "sh515790",
+      "name": "光伏",
+      "type": "sector",
+      "keywords": [
+        "光伏",
+        "硅料",
+        "组件"
+      ],
+      "fund_flow": true
+    },
+    {
+      "key": "sh513130",
+      "name": "恒生科技",
+      "type": "sector",
+      "keywords": [
+        "恒生科技",
+        "港股",
+        "互联网"
+      ],
+      "fund_flow": true
+    }
   ],
-
   "symbols": [
-    {"key": "sh000001", "name": "上证指数", "type": "index", "keywords": ["央行", "降准", "降息", "证监会", "社融", "宏观数据", "国家队", "汇金", "A股"], "int_level": 1},
-    {"key": "sh000688", "name": "科创50", "type": "index", "keywords": ["科创", "半导体", "芯片", "国产替代", "硬科技"], "int_level": 2},
-    {"key": "sz399006", "name": "创业板指", "type": "index", "keywords": ["创业板", "新能源", "医药", "成长股", "IPO", "注册制"], "int_level": 2},
-    {"key": "sh512800", "name": "银行ETF", "type": "sector", "keywords": ["银行", "息差", "信贷", "不良率", "险资"], "int_level": 1},
-    {"key": "sz159928", "name": "消费ETF", "type": "sector", "keywords": ["消费", "白酒", "食品饮料", "社零", "促销费"], "int_level": 1},
-    {"key": "sh512480", "name": "半导体ETF", "type": "sector", "keywords": ["半导体", "芯片", "出口管制", "英伟达", "国产替代", "AI算力", "HBM", "光刻机"], "int_level": 2}
+    {
+      "key": "sh000001",
+      "name": "上证指数",
+      "type": "index",
+      "keywords": [
+        "央行",
+        "降准",
+        "降息",
+        "证监会",
+        "社融",
+        "宏观数据",
+        "国家队",
+        "汇金",
+        "A股"
+      ],
+      "int_level": 1
+    },
+    {
+      "key": "sh000688",
+      "name": "科创50",
+      "type": "index",
+      "keywords": [
+        "科创",
+        "半导体",
+        "芯片",
+        "国产替代",
+        "硬科技"
+      ],
+      "int_level": 2
+    },
+    {
+      "key": "sz399006",
+      "name": "创业板指",
+      "type": "index",
+      "keywords": [
+        "创业板",
+        "新能源",
+        "医药",
+        "成长股",
+        "IPO",
+        "注册制"
+      ],
+      "int_level": 2
+    },
+    {
+      "key": "sh512800",
+      "name": "银行ETF",
+      "type": "sector",
+      "keywords": [
+        "银行",
+        "息差",
+        "信贷",
+        "不良率",
+        "险资"
+      ],
+      "int_level": 1
+    },
+    {
+      "key": "sz159928",
+      "name": "消费ETF",
+      "type": "sector",
+      "keywords": [
+        "消费",
+        "白酒",
+        "食品饮料",
+        "社零",
+        "促销费"
+      ],
+      "int_level": 1
+    },
+    {
+      "key": "sh512480",
+      "name": "半导体ETF",
+      "type": "sector",
+      "keywords": [
+        "半导体",
+        "芯片",
+        "出口管制",
+        "英伟达",
+        "国产替代",
+        "AI算力",
+        "HBM",
+        "光刻机"
+      ],
+      "int_level": 2
+    }
   ],
-
   "checkpoints": [
-    {"time": "09:25", "label": "集合竞价", "market": "A股"},
-    {"time": "09:35", "label": "开盘+5分", "market": "A股"},
-    {"time": "09:40", "label": "开盘+10分", "market": "A股"},
-    {"time": "10:00", "label": "开盘+30分", "market": "A股"},
-    {"time": "10:30", "label": "盘中", "market": "A股"},
-    {"time": "11:00", "label": "盘中", "market": "A股"},
-    {"time": "11:30", "label": "上午收盘", "market": "A股"},
-    {"time": "13:30", "label": "下午开盘", "market": "A股"},
-    {"time": "14:00", "label": "盘中", "market": "A股"},
-    {"time": "14:30", "label": "尾盘前", "market": "A股"},
-    {"time": "14:55", "label": "尾盘", "market": "A股"}
+    {
+      "time": "09:25",
+      "label": "集合竞价",
+      "market": "A股"
+    },
+    {
+      "time": "09:35",
+      "label": "开盘+5分",
+      "market": "A股"
+    },
+    {
+      "time": "09:40",
+      "label": "开盘+10分",
+      "market": "A股"
+    },
+    {
+      "time": "10:00",
+      "label": "开盘+30分",
+      "market": "A股"
+    },
+    {
+      "time": "10:30",
+      "label": "盘中",
+      "market": "A股"
+    },
+    {
+      "time": "11:00",
+      "label": "盘中",
+      "market": "A股"
+    },
+    {
+      "time": "11:30",
+      "label": "上午收盘",
+      "market": "A股"
+    },
+    {
+      "time": "13:30",
+      "label": "下午开盘",
+      "market": "A股"
+    },
+    {
+      "time": "14:00",
+      "label": "盘中",
+      "market": "A股"
+    },
+    {
+      "time": "14:30",
+      "label": "尾盘前",
+      "market": "A股"
+    },
+    {
+      "time": "14:55",
+      "label": "尾盘",
+      "market": "A股"
+    }
   ],
-
-  "_us_checkpoints_note": "美股盯盘时点（北京时间，冬令时22:30开盘/05:00收盘；夏令时提前1小时）。盘前21:00 + 开盘后5/10/30分 + 盘中每半小时 + 尾盘。",
   "us_checkpoints": [
-    {"time": "21:00", "label": "美股盘前", "market": "美股"},
-    {"time": "22:30", "label": "美股开盘", "market": "美股"},
-    {"time": "22:35", "label": "开盘+5分", "market": "美股"},
-    {"time": "22:40", "label": "开盘+10分", "market": "美股"},
-    {"time": "23:00", "label": "开盘+30分", "market": "美股"},
-    {"time": "00:00", "label": "盘中", "market": "美股"},
-    {"time": "02:00", "label": "盘中", "market": "美股"},
-    {"time": "04:30", "label": "尾盘", "market": "美股"}
+    {
+      "time": "21:00",
+      "label": "美股盘前",
+      "market": "美股"
+    },
+    {
+      "time": "22:30",
+      "label": "美股开盘",
+      "market": "美股"
+    },
+    {
+      "time": "22:35",
+      "label": "开盘+5分",
+      "market": "美股"
+    },
+    {
+      "time": "22:40",
+      "label": "开盘+10分",
+      "market": "美股"
+    },
+    {
+      "time": "23:00",
+      "label": "开盘+30分",
+      "market": "美股"
+    },
+    {
+      "time": "00:00",
+      "label": "盘中",
+      "market": "美股"
+    },
+    {
+      "time": "02:00",
+      "label": "盘中",
+      "market": "美股"
+    },
+    {
+      "time": "04:30",
+      "label": "尾盘",
+      "market": "美股"
+    }
   ],
-
   "thresholds": {
-    "_note": "用户要求：日内跌幅>0.7%重异常；相对上次巡检>0.3%重异常；<0.3%的上下浮动也全部记录为微幅(micro)异常。",
     "intraday_drop_pct": 0.7,
     "intraday_rise_pct": 0.7,
     "quick_move_pct": 0.3,
@@ -87,69 +520,138 @@
     "micro_min_pct": 0.01,
     "amplitude_pct": 1.5,
     "amplitude_pct_high": 2.0,
-    "high_vol_symbols": ["sh000688", "sz399006", "sh512480"],
+    "high_vol_symbols": [
+      "sh000688",
+      "sz399006",
+      "sh512480"
+    ],
     "volume_surge_ratio": 1.6,
     "ma_break_pct": 0.25,
     "divergence_pct": 0.6,
-    "key_level_round": [3000, 3100, 3200, 3300, 3400, 3500, 3600, 3700, 3800, 4000]
+    "key_level_round": [
+      3000,
+      3100,
+      3200,
+      3300,
+      3400,
+      3500,
+      3600,
+      3700,
+      3800,
+      4000
+    ]
   },
-
-  "event_trigger": {
-    "_note": "两次巡检之间若急动，插入临时巡检",
-    "enabled": true,
-    "window_minutes": 5,
-    "move_pct": 0.4
-  },
-
   "event_driven": {
-    "_note": "核心策略：只有『技术异动 + 明确催化事件』才记录和发邮件；纯市场行为（无事件驱动）不记录。用户举例：OpenAI发布营收不及预期→科技股下跌，属于明确事件驱动。",
     "enabled": true,
     "time_window_minutes": 90,
-    "event_patterns": ["发布", "公布", "宣布", "获批", "批准", "下降", "上升", "不及预期", "超预期", "出口管制", "制裁", "降息", "加息", "降准", "减产", "涨价", "收购", "合并", "财报", "营收", "业绩", "暴跌", "暴涨", "意外", "紧急", "突发", "禁令", "限制", "launch", "announce", "approve", "beat", "miss", "guidance", "earnings", "ban", "tariff"],
+    "event_patterns": [
+      "发布",
+      "公布",
+      "宣布",
+      "获批",
+      "批准",
+      "下降",
+      "上升",
+      "不及预期",
+      "超预期",
+      "出口管制",
+      "制裁",
+      "降息",
+      "加息",
+      "降准",
+      "减产",
+      "涨价",
+      "收购",
+      "合并",
+      "财报",
+      "营收",
+      "业绩",
+      "暴跌",
+      "暴涨",
+      "意外",
+      "紧急",
+      "突发",
+      "禁令",
+      "限制",
+      "launch",
+      "announce",
+      "approve",
+      "beat",
+      "miss",
+      "guidance",
+      "earnings",
+      "ban",
+      "tariff"
+    ],
     "min_hits": 1,
-    "require_time_match": true,
-    "silent_market_behavior": true
+    "require_time_match": true
   },
-
   "fund_flow": {
-    "_note": "资金流看板：新浪资金流历史接口，netamount=净流入，r0_net=超大单(主力)。近3/5日对比判断增强/减弱。",
     "enabled": true,
     "source": "sina",
     "history_days": 10,
-    "compare_windows": [3, 5],
     "trend_up_pct": 10,
     "trend_down_pct": -10
   },
-
-  "_stock_rank_note": "点击板块看成分股相对资金流Top10。核心指标=资金强度(主力净额/流通市值×1000‰)，已剔除市值大小影响；辅助展示主力净占比(主力净额/成交额)与绝对净额。数据源：新浪全市场个股资金流 + 新浪板块成分股(含流通市值)。恒生科技为港股指数，A股资金流接口无成分股数据。",
   "stock_rank": {
     "enabled": true,
     "top_n": 10,
     "min_amount": 10000000,
     "intensity_scale": 1000,
     "nodes": {
-      "sh512800": ["new_jrhy"],
-      "sz159928": ["new_sphy", "new_sybh"],
-      "sh512480": ["new_dzqj"],
-      "sh512880": ["new_jrhy"],
-      "sz159819": ["gn_gcrj"],
-      "sz159806": ["gn_ldc"],
-      "sh512010": ["gn_cxy"],
-      "sh512660": ["gn_gfjg"],
-      "sh512690": ["gn_bjgn"],
-      "sh512200": ["new_fdc"],
-      "sh518880": ["gn_hjgn"],
-      "sh515220": ["new_mthy"],
-      "sh561560": ["new_dlhy"],
-      "sz159869": ["gn_wlyx"],
-      "sh512980": ["new_cmyl"],
-      "sh515790": ["gn_gfgn"],
+      "sh512800": [
+        "new_jrhy"
+      ],
+      "sz159928": [
+        "new_sphy",
+        "new_sybh"
+      ],
+      "sh512480": [
+        "new_dzqj"
+      ],
+      "sh512880": [
+        "new_jrhy"
+      ],
+      "sz159819": [
+        "gn_gcrj"
+      ],
+      "sz159806": [
+        "gn_ldc"
+      ],
+      "sh512010": [
+        "gn_cxy"
+      ],
+      "sh512660": [
+        "gn_gfjg"
+      ],
+      "sh512690": [
+        "gn_bjgn"
+      ],
+      "sh512200": [
+        "new_fdc"
+      ],
+      "sh518880": [
+        "gn_hjgn"
+      ],
+      "sh515220": [
+        "new_mthy"
+      ],
+      "sh561560": [
+        "new_dlhy"
+      ],
+      "sz159869": [
+        "gn_wlyx"
+      ],
+      "sh512980": [
+        "new_cmyl"
+      ],
+      "sh515790": [
+        "gn_gfgn"
+      ],
       "sh513130": []
     }
   },
-
   "mail": {
-    "_note": "邮箱凭据从环境变量读取（WB_MAIL_USER / WB_MAIL_PASS / WB_MAIL_TO），避免明文进仓库。本地运行时可填下方字段覆盖。",
     "enabled": true,
     "provider": "smtp",
     "smtp_host": "smtp.163.com",
@@ -164,19 +666,48 @@
     "send_on_s_news": true,
     "send_on_normal": false
   },
-
   "trade_calendar": {
     "skip_weekend": true,
-    "holidays": []
+    "holidays": [
+      "2026-01-01",
+      "2026-01-02",
+      "2026-01-03",
+      "2026-02-15",
+      "2026-02-16",
+      "2026-02-17",
+      "2026-02-18",
+      "2026-02-19",
+      "2026-02-20",
+      "2026-02-21",
+      "2026-02-22",
+      "2026-02-23",
+      "2026-04-04",
+      "2026-04-05",
+      "2026-04-06",
+      "2026-05-01",
+      "2026-05-02",
+      "2026-05-03",
+      "2026-05-04",
+      "2026-05-05",
+      "2026-06-19",
+      "2026-06-20",
+      "2026-06-21",
+      "2026-09-25",
+      "2026-09-26",
+      "2026-09-27",
+      "2026-10-01",
+      "2026-10-02",
+      "2026-10-03",
+      "2026-10-04",
+      "2026-10-05",
+      "2026-10-06",
+      "2026-10-07"
+    ]
   },
-
   "judgement": {
-    "weights": {"technical": 0.4, "news": 0.4, "liquidity": 0.2},
     "bull_threshold": 65,
     "bear_threshold": 35
   },
-
-  "_ictpa_note": "ICT+PA技术研判引擎。支撑/压力为区间(聚类摆动点)；流动性点位BSL=前高/等高池、SSL=前低/等低池；结构=HH/HL、LH/LL、BOS、CHoCH；reaction=价格到位后的影线拒绝/收盘位置/流动性下扫后收回(sweep)。研判为概率语言非投资建议。美股无日K→降级52周区间分析。",
   "ictpa": {
     "enabled": true,
     "kline_bars": 40,
