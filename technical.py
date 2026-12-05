@@ -365,7 +365,9 @@ def analyze(prev_state=None):
         try:
             import ictpa
             stock_klines = getattr(analyze, "_klines", {})  # analyze 内用局部缓存
-            views = ictpa.build_view_all(quotes, us_quotes, lambda k: stock_klines.get(k, []))
+            views = ictpa.build_view_all(quotes, us_quotes,
+                                         lambda k: stock_klines.get(k, []) or fetch_kline(k),
+                                         fetch_quotes_fn=fetch_quotes)
         except Exception as e:
             print(f"  [ICT/PA] 研判生成失败: {type(e).__name__} {e}")
 

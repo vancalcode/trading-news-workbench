@@ -77,7 +77,9 @@ http://localhost:8899
 | 新浪财经 7x24 | A股快讯 | `zhibo.sina.com.cn` |
 | Free Crypto News | BTC / 加密 | `cryptocurrency.cv` |
 | 新浪行情 | DXY、USD/CNH、原油、黄金、股指期货、6个盯盘标的 | `hq.sinajs.cn` |
-| 新浪日K | 盯盘标的均线/量能基准 | `quotes.sina.cn` |
+| 新浪日K | 盯盘标的均线/量能基准、A股 ICT/PA 研判 | `quotes.sina.cn` |
+| 新浪美股日K | 美股个股 ICT/PA 研判（40根，纯代码如 NVDA） | `stock.finance.sina.com.cn/US_MinKService.getDailyK` |
+| 腾讯美股日K | 美股指数兜底（费半/纳指/标普） | `web.ifzq.gtimg.cn/appstock/app/usfqkline` |
 
 > 美债实际利率、VIX、稳定币供应量等无公开免费接口，评分时用消息文本 + DXY 宏观锚推断。
 
@@ -144,7 +146,7 @@ http://localhost:8899
 
 研判逻辑：结构方向 + 溢价折价 + 价格行为反应 + 当日动能 综合打分 → 偏多/偏空/中性。例如创业板当日大跌4.5%会判"偏空"（大阴线动能计入），不会因处在折价区就误判偏多。
 
-> 研判是**概率语言**，基于 ICT/PA 规则推断，**非投资建议**。美股因无可用日K，降级为 52周区间 + 当日高低做粗略定位，卡片会明确标注"数据受限"。A股标的日K完整，研判含全维度。参数（区间容差、摆动阶数、等高容差等）在 `monitor_rules.json` 的 `ictpa` 里可改。
+> 研判是**概率语言**，基于 ICT/PA 规则推断，**非投资建议**。A股用新浪日K、美股个股用新浪 `US_MinKService.getDailyK`（纯代码如 NVDA，40根）、美股指数费半用腾讯兜底——**15个标的中13个为完整研判**（支撑压力区间/BSL/SSL/BOS/CHoCH 全维度）。仅费城半导体指数（SOX）与 Anthropic（上市仅11根K线）数据不足，降级为 52周区间定位并标注"数据受限"。研判在**非交易日也会生成**（用最新收盘日K兜底），周末打开仍能看完整的支撑压力。参数（区间容差、摆动阶数、等高容差等）在 `monitor_rules.json` 的 `ictpa` 里可改。
 
 **核心链路**：技术面异常 + ICT/PA研判 → **事件驱动判定** → 影响面四维判断 → 买卖参考 → 邮件推送 → 写日志。异动标的的研判观点会写进报告（邮件同步可见）。
 

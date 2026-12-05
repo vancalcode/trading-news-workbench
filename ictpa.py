@@ -17,6 +17,7 @@ ICT + PA 技术分析引擎 —— 盯盘助手的"大脑"
 """
 import os
 import json
+import urllib.request
 from datetime import datetime
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -31,6 +32,56 @@ def _num(x, default=0.0):
         return float(x)
     except (ValueError, TypeError):
         return default
+
+
+def _us_symbol(key):
+    """新浪 gb_nvda -> 腾讯 usNVDA"""
+    return "us" + key.replace("gb_", "").upper()
+
+
+def fetch_us_kline(key, datalen=40):
+    """
+    拉美股日K（新浪 US_MinKService.getDailyK，纯代码如 NVDA）。
+    返回最近 datalen 根 [{day, open, close, high, low, volume}]，失败返回 []。
+    """
+    code = key.replace("gb_", "").upper()
+    url = f"https://stock.finance.sina.com.cn/usstock/api/jsonp.php/var%20_k=/US_MinKService.getDailyK?symbol={code}"
+    try:
+        req = urllib.request.Request(url, headers={
+            "User-Agent": "Mozilla/5.0", "Referer": "https://finance.sina.com.cn/"})
+        raw = urllib.request.urlopen(req, timeout=15).read().decode("utf-8", errors="ignore")
+        # 形如: /*...*/var _k=([{...},{...}]);
+        js = raw[raw.find("=(") + 2: raw.rfind(")")]
+        arr = json.loads(js)
+        bars = []
+        for row in arr:
+            # {"d":"1999-01-22","o":..,"h":..,"l":..,"c":..,"v":..}
+            bars.append({"day": row.get("d", ""), "open": _num(row.get("o")),
+                         "close": _num(row.get("c")), "high": _num(row.get("h")),
+                         "low": _num(row.get("l")), "volume": _num(row.get("v"))})
+        if bars:
+            return bars[-datalen:]
+        return _fetch_us_kline_tencent(key, datalen)
+    except Exception:
+        return _fetch_us_kline_tencent(key, datalen)
+
+
+def _fetch_us_kline_tencent(key, datalen=40):
+    """腾讯兜底（指数 SOX/IXIC/INX 新浪接口不支持，腾讯可用）"""
+    sym = _us_symbol(key)
+    url = f"https://web.ifzq.gtimg.cn/appstock/app/usfqkline/get?param={sym},day,,,{datalen},qfq"
+    try:
+        req = urllib.request.Request(url, headers={
+            "User-Agent": "Mozilla/5.0", "Referer": "https://gu.qq.com/"})
+        raw = urllib.request.urlopen(req, timeout=12).read().decode("utf-8", errors="ignore")
+        node = json.loads(raw).get("data", {}).get(sym, {})
+        arr = node.get("day") or node.get("qfqday") or []
+        bars = [{"day": r[0], "open": _num(r[1]), "close": _num(r[2]),
+                 "high": _num(r[3]), "low": _num(r[4]), "volume": _num(r[5])} for r in arr]
+        return bars[-datalen:] if len(bars) >= 10 else []
+    except Exception as e:
+        print(f"  [ICT/PA] 美股日K {key} 双源均失败: {type(e).__name__}")
+        return []
 
 
 def _pct(a, b):
@@ -485,25 +536,45 @@ def analyze_limited(sym, quote):
     }
 
 
-def build_view_all(a_quotes, us_quotes, fetch_kline_fn):
-    """构建全部标的的技术研判。返回 {key: analysis}。"""
+def build_view_all(a_quotes, us_quotes, fetch_kline_fn, fetch_quotes_fn=None):
+    """
+    构建全部标的技术研判。返回 {key: analysis}。
+    ★关键：A股研判不依赖"是否交易日"——非交易日也会拉最新行情+日K生成研判，
+    否则周五收盘后到周一开盘前，用户打开页面看不到任何支撑/压力研判。
+    """
     out = {}
     for sym in RULES.get("symbols", []):
-        q = a_quotes.get(sym["key"])
+        key = sym["key"]
+        q = a_quotes.get(key)
+        # 非交易日 a_quotes 可能为空 -> 主动拉最新行情兜底
+        if not q and fetch_quotes_fn:
+            try:
+                q = (fetch_quotes_fn() or {}).get(key)
+            except Exception:
+                q = None
         if not q:
             continue
         try:
-            kline = fetch_kline_fn(sym["key"])
-            out[sym["key"]] = analyze_symbol(sym, q, kline)
+            kline = fetch_kline_fn(key)
+            if not kline and fetch_kline_fn.__name__ != "<lambda>":
+                kline = fetch_kline_fn(key)
+            out[key] = analyze_symbol(sym, q, kline)
         except Exception as e:
             print(f"  [ICT/PA] {sym['name']} 失败: {type(e).__name__} {str(e)[:50]}")
 
     for sym in RULES.get("us_symbols", []):
-        q = us_quotes.get(sym["key"])
+        key = sym["key"]
+        q = us_quotes.get(key)
         if not q:
             continue
-        # 补 52周字段（fetch_us_quotes 里存在 quote 中）
-        out[sym["key"]] = analyze_limited(sym, q)
+        try:
+            kline = fetch_us_kline(key)   # 腾讯日K -> 走完整 ICT/PA 分析
+            if kline:
+                out[key] = analyze_symbol(sym, q, kline)
+                continue
+        except Exception as e:
+            print(f"  [ICT/PA] 美股日K研判 {sym['name']} 失败: {type(e).__name__} {str(e)[:50]}")
+        out[key] = analyze_limited(sym, q)   # 拉不到才降级
     return out
 
 
