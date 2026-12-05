@@ -12,7 +12,7 @@
 import os
 import json
 import urllib.request
-from datetime import datetime, date
+from datetime import datetime, date, timedelta
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 with open(os.path.join(BASE, "monitor_rules.json"), encoding="utf-8") as f:
@@ -79,12 +79,56 @@ def fetch_quotes():
     return out
 
 
+def _us_session(now=None):
+    """按美东时间判定当前所处交易时段。
+
+    常规时段 09:30-16:00 ET；盘前 04:00-09:30；盘后 16:00-20:00；其余为休市。
+    返回 (code, label)：code ∈ pre / regular / post / closed。
+    用 zoneinfo 自动处理夏令时（EDT/EST），不可用时按固定 -5 兜底。
+    """
+    try:
+        from zoneinfo import ZoneInfo
+        et = (now or datetime.now()).astimezone(ZoneInfo("America/New_York"))
+    except Exception:
+        et = (now or datetime.now()) - timedelta(hours=5)
+    if et.weekday() >= 5:            # 周六/周日休市
+        return "closed", "休市"
+    t = et.hour * 60 + et.minute
+    if 4 * 60 <= t < 9 * 60 + 30:
+        return "pre", "盘前"
+    if 9 * 60 + 30 <= t < 16 * 60:
+        return "regular", "盘中"
+    if 16 * 60 <= t < 20 * 60:
+        return "post", "盘后"
+    return "closed", "休市"
+
+
+def _parse_ext_time(s):
+    """解析新浪扩展时段时间串，如 'Dec 04 07:59PM EST' → (hour24, minute)。
+
+    只取时分与 AM/PM，日期仅用于校验是否当日；解析失败返回 None。
+    """
+    import re
+    m = re.search(r"(\d{1,2}):(\d{2})\s*(AM|PM)", s or "", re.I)
+    if not m:
+        return None
+    h = int(m.group(1)) % 12
+    if m.group(3).upper() == "PM":
+        h += 12
+    return h, int(m.group(2))
+
+
 def fetch_us_quotes():
     """
-    拉美股行情（新浪 gb_ 前缀）。
-    美股字段：[0]名称 [1]现价 [2]涨跌幅% [3]时间 [4]涨跌额 [5]开盘
+    拉美股行情（新浪 gb_ 前缀），并按美东时段取对应价格：
+      盘中 → 常规价([1][2][4])；盘前/盘后 → 扩展时段价([22][23][24])仅在
+              扩展时间确属当日且落在对应时段时才采用，否则回退常规价；
+              休市 → 常规收盘价。
+    常规字段：[0]名称 [1]现价 [2]涨跌幅% [3]时间 [4]涨跌额 [5]开盘
               [6]最高 [7]最低 [8]52周高 [9]52周低 [10]成交量
-    注意：美股接口为延迟行情，非实时逐笔。
+    扩展字段：[21]盘前/盘后价 [22]盘前/盘后涨跌幅 [23]盘前/盘后涨跌额
+              [24]盘前/盘后时间(如 'Dec 04 07:59PM EST') [25]收盘时间
+    注意：新浪为延迟行情，非实时逐笔；指数通常无扩展时段数据。
     """
     if not US_SYMBOLS:
         return {}
@@ -94,6 +138,7 @@ def fetch_us_quotes():
         raw = _fetch(url, encoding="gbk")
     except Exception:
         return {}
+    sess, sess_label = _us_session()
     out = {}
     for line in raw.split(";"):
         line = line.strip()
@@ -107,6 +152,25 @@ def fetch_us_quotes():
             price = float(vals[1]) if vals[1] else 0
             pct = float(vals[2]) if vals[2] else 0          # 美股直接给涨跌幅
             change = float(vals[4]) if vals[4] else 0        # 涨跌额
+            quote_time = vals[3] if len(vals) > 3 else ""
+            price_source = "常规"
+
+            # 盘前/盘后：仅在扩展价有效且时间确属对应时段时切换
+            # 索引经真实接口核对：[21]扩展价 [22]扩展涨跌幅 [23]扩展涨跌额 [24]扩展时间
+            if sess in ("pre", "post") and len(vals) > 24:
+                ext_price = float(vals[21]) if vals[21] else 0
+                ext_time = vals[24] or ""
+                ext_hm = _parse_ext_time(ext_time)
+                if ext_price > 0 and ext_hm:
+                    h, _mi = ext_hm
+                    in_window = (h < 9) if sess == "pre" else (h >= 16 or h < 4)
+                    if in_window:
+                        price = ext_price
+                        pct = float(vals[22]) if vals[22] else 0
+                        change = float(vals[23]) if vals[23] else 0
+                        quote_time = ext_time
+                        price_source = sess_label
+
             prev_close = price - change if change else price
             high = float(vals[6]) if vals[6] else price
             low = float(vals[7]) if vals[7] else price
@@ -118,10 +182,11 @@ def fetch_us_quotes():
                 "key": key, "name": vals[0], "price": price, "prev_close": prev_close,
                 "change": change, "pct": pct, "high": high, "low": low,
                 "volume": float(vals[10]) if len(vals) > 10 and vals[10] else 0,
-                "amount": 0, "quote_time": vals[3] if len(vals) > 3 else "",
+                "amount": 0, "quote_time": quote_time,
                 "amplitude": (high - low) / prev_close * 100 if prev_close else 0,
                 "week52_pos": round(pos52, 1),
-                "market": "美股",
+                "market": "美股", "session": sess, "session_label": sess_label,
+                "price_source": price_source,
             }
         except (ValueError, IndexError):
             continue
@@ -140,6 +205,25 @@ def fetch_kline(key, datalen=30):
                  "volume": float(d.get("volume", 0))} for d in data]
     except Exception:
         return []
+
+
+def _session_elapsed_minutes(now=None):
+    """返回当前 A股连续竞价已进行的分钟数（0~240）。
+    9:30-11:30 共120分钟，13:00-15:00 共120分钟。用于把盘中累计量折算成全天估算量。"""
+    now = now or datetime.now()
+    t = now.hour * 60 + now.minute
+    am_open, am_close = 9 * 60 + 30, 11 * 60 + 30
+    pm_open, pm_close = 13 * 60, 15 * 60
+    minutes = 0
+    if am_open < t <= am_close:
+        minutes = t - am_open
+    elif t > am_close and t < pm_open:
+        minutes = am_close - am_open  # 午休：上午已满
+    elif pm_open <= t <= pm_close:
+        minutes = (am_close - am_open) + (t - pm_open)
+    elif t > pm_close:
+        minutes = 240
+    return max(0, min(240, minutes))
 
 
 def is_trading_day():
@@ -182,9 +266,15 @@ def analyze(prev_state=None):
         q["ma5"] = round(ma5, 4) if ma5 else None
         q["ma20"] = round(ma20, 4) if ma20 else None
 
-        # 量能：当前量 vs 近5日均量（用日K的成交量基准，粗略）
+        # 量能：盘中累计量必须先按交易时段进度折算成"全天估算量"，再与近5日全天均量比较。
+        # 否则早盘累计量天然很小、尾盘天然很大，1.6倍阈值会被时间系统性污染。
         avg_vol5 = sum(volumes[-5:]) / 5 if len(volumes) >= 5 else None
-        q["vol_ratio"] = round(q["volume"] / avg_vol5, 2) if avg_vol5 and avg_vol5 > 0 else None
+        elapsed = _session_elapsed_minutes()
+        if avg_vol5 and avg_vol5 > 0 and elapsed >= 15:
+            est_full_day = q["volume"] * 240.0 / elapsed
+            q["vol_ratio"] = round(est_full_day / avg_vol5, 2)
+        else:
+            q["vol_ratio"] = None  # 开盘前15分钟样本不足，不做量能判断
 
         symbol_anomalies = []
 

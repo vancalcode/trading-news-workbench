@@ -455,7 +455,9 @@ def analyze_symbol(sym, quote, kline):
     price = _num(quote.get("price"))
     pct = _num(quote.get("pct"))
     base = {"key": key, "name": name, "price": price, "pct": round(pct, 2),
-            "asof": datetime.now().strftime("%Y-%m-%d %H:%M")}
+            "asof": datetime.now().strftime("%Y-%m-%d %H:%M"),
+            "session": quote.get("session", ""), "session_label": quote.get("session_label", ""),
+            "price_source": quote.get("price_source", ""), "quote_time": quote.get("quote_time", "")}
 
     if len(kline) < 12:
         base.update({"data_level": "limited", "view": {
