@@ -25,18 +25,36 @@ import time
 import threading
 from datetime import datetime, timedelta
 
-from flask import Flask, jsonify, send_from_directory
+from flask import Flask, jsonify, send_from_directory, request
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, BASE)
 
 app = Flask(__name__, static_folder=None)
 
+# 可选鉴权：仅当设置 WBN_TOKEN 环境变量时对 /api/* 生效；本地默认不设，行为不变。
+# 公网部署务必设置，否则任何人都可触发刷新、巡检、发测试邮件。
+WBN_TOKEN = os.environ.get("WBN_TOKEN", "").strip()
+
+
+@app.before_request
+def _auth_guard():
+    if not WBN_TOKEN or not request.path.startswith("/api/"):
+        return None
+    # 支持 Header: X-WBN-Token / Authorization: Bearer xxx / query ?token=xxx
+    supplied = (request.headers.get("X-WBN-Token")
+                or request.headers.get("Authorization", "").removeprefix("Bearer ").strip()
+                or request.args.get("token", ""))
+    if supplied != WBN_TOKEN:
+        return jsonify({"ok": False, "error": "unauthorized"}), 401
+    return None
+
 # ---------- 配置 ----------
 CONFIG = {
     "host": "0.0.0.0",
     "port": int(os.environ.get("PORT", 8899)),  # 支持云平台注入的 PORT（默认8899）
     "score_interval_hours": 12,   # 评分每12小时自动刷新（对齐到 00:00 / 12:00）
+    "news_interval_seconds": int(os.environ.get("NEWS_INTERVAL", 60)),  # 消息抓取间隔（准实时）
     "monitor_enabled": True,      # 盘中盯盘助手开关
 }
 _data_lock = threading.Lock()
@@ -48,12 +66,12 @@ def do_fetch_and_score(mode="自动"):
     """抓取消息 + 算评分，带锁避免并发。返回 news 数据。"""
     with _data_lock:
         print(f"\n[{datetime.now().strftime('%H:%M:%S')}] 开始刷新（{mode}）")
-        # 1. 抓取消息
+        # 1. 抓取消息（拿到本次结果，直接传给评分，避免评分再读磁盘拿到旧快照）
         import fetch_news
-        fetch_news.run(verbose=True)
+        fresh = fetch_news.run(verbose=True)
         # 2. 算评分（按 mode 记录刷新方式）—— 强制算，忽略1小时间隔（那里是给纯脚本loop用的）
         import liquidity_score
-        liquidity_score.main(refresh_mode=mode)
+        liquidity_score.main(refresh_mode=mode, news=fresh)
         # 3. 更新板块资金流看板（17个板块 + 近3/5日趋势）
         try:
             import fund_flow
@@ -86,6 +104,21 @@ def background_score_scheduler():
             do_fetch_and_score(mode="自动")
         except Exception as e:
             print(f"[定时] 评分失败: {type(e).__name__} {e}")
+
+
+def background_news_scheduler():
+    """后台线程：每 news_interval_seconds 抓一次消息（只抓消息+落盘，不重算评分/不碰盯盘日志）。
+    评分仍由 background_score_scheduler 每12小时算一次；前端每60秒轮询 /api/data 即可看到新消息。"""
+    interval = max(15, CONFIG["news_interval_seconds"])
+    while True:
+        time.sleep(interval)
+        try:
+            with _data_lock:
+                import fetch_news
+                # do_score=False: 评分按自己节奏算；write=True: 落盘供前端读取
+                fetch_news.run(verbose=False, do_score=False, write=True)
+        except Exception as e:
+            print(f"[消息定时] 抓取失败: {type(e).__name__} {e}")
 
 
 # ---------- 路由 ----------
@@ -130,7 +163,7 @@ def api_fundflow():
 def api_fundflow_refresh():
     try:
         import fund_flow
-        data = fund_flow.build()
+        data = fund_flow.build(force=True)  # 手动刷新穿透缓存，真正重拉
         return jsonify({"ok": True, "updated_at": data["updated_at"],
                         "count": len(data["sectors"])})
     except Exception as e:
@@ -228,9 +261,13 @@ def main():
     t0 = threading.Thread(target=initial_refresh_async, daemon=True)
     t0.start()
 
-    # 后台每12小时定时
+    # 后台每12小时定时（评分）
     t = threading.Thread(target=background_score_scheduler, daemon=True)
     t.start()
+
+    # 后台消息抓取线程（准实时，默认每60秒）
+    n = threading.Thread(target=background_news_scheduler, daemon=True)
+    n.start()
 
     # 后台盘中盯盘线程
     if CONFIG.get("monitor_enabled"):
