@@ -282,23 +282,32 @@ def _amplitude_gap(v, st):
     is_okx = str(v.get("key", "")).startswith("okx_")
     amp = v.get("amplitude")
     threshold = float(c["okx_amplitude_pct"] if is_okx else c["amplitude_pct"])
-    if amp is not None and float(amp) >= threshold:
-        if not _can_fire(st, "amplitude_gap", c["cooldown_seconds"]):
-            return None
-        _mark(st, "amplitude_gap")
-        return f"日内振幅 {float(amp):.2f}%（阈值 {threshold:.1f}%），现价 {_fmt(v.get('price'))}"
+    prev_amp = st.get("last_amplitude")
+    text = None
+    # 只在振幅从阈值下方首次上穿时报；OKX 的 amplitude 是 24h 口径，
+    # 否则服务一启动就会把所有高波动标的重复报一遍。
+    if amp is not None:
+        if prev_amp is not None and float(amp) >= threshold and float(prev_amp) < threshold:
+            if _can_fire(st, "amplitude_gap", c["cooldown_seconds"]):
+                _mark(st, "amplitude_gap")
+                text = f"日内振幅 {float(amp):.2f}%（阈值 {threshold:.1f}%），现价 {_fmt(v.get('price'))}"
+        st["last_amplitude"] = float(amp)
+    if text:
+        return text
+
     if not is_okx:
         op, pc = v.get("open"), v.get("prev_close")
         try:
             gap = (float(op) - float(pc)) / float(pc) * 100
         except (TypeError, ValueError, ZeroDivisionError):
             gap = None
-        if gap is not None and abs(gap) >= float(c["gap_pct"]):
-            if not _can_fire(st, "amplitude_gap", c["cooldown_seconds"]):
-                return None
-            _mark(st, "amplitude_gap")
-            kind = "高开" if gap > 0 else "低开"
-            return f"跳空{kind} {abs(gap):.2f}%（阈值 {c['gap_pct']}%），现价 {_fmt(v.get('price'))}"
+        today = str(v.get("asof") or "")[:10] or datetime.now().strftime("%Y-%m-%d")
+        if gap is not None and abs(gap) >= float(c["gap_pct"]) and st.get("gap_date") != today:
+            if _can_fire(st, "amplitude_gap", c["cooldown_seconds"]):
+                _mark(st, "amplitude_gap")
+                st["gap_date"] = today
+                kind = "高开" if gap > 0 else "低开"
+                return f"跳空{kind} {abs(gap):.2f}%（阈值 {c['gap_pct']}%），现价 {_fmt(v.get('price'))}"
     return None
 
 
