@@ -257,6 +257,18 @@ def api_watchlist_get():
         return jsonify({"ok": False, "error": f"{type(e).__name__}: {e}"}), 500
 
 
+@app.route("/api/watchlist/search")
+def api_watchlist_search():
+    """标的搜索：中文名/代码/前缀模糊匹配，供添加框自动补全。"""
+    try:
+        import okx
+        q = request.args.get("q", "")
+        items = okx.search(q, limit=10)
+        return jsonify({"ok": True, "items": items})
+    except Exception as e:
+        return jsonify({"ok": False, "items": [], "error": f"{type(e).__name__}: {e}"}), 500
+
+
 @app.route("/api/watchlist/add", methods=["POST"])
 def api_watchlist_add():
     try:

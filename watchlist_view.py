@@ -20,6 +20,7 @@ from datetime import datetime
 import technical
 import ictpa
 import watchlist
+import okx
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 VIEW_PATH = os.path.join(BASE, "watchlist_view.json")
@@ -33,7 +34,7 @@ def _ma(bars, n):
     return sum(closes) / len(closes) if len(closes) == n else None
 
 
-def stock_metrics(key, quote, daily_bars, market_pct):
+def stock_metrics(key, quote, daily_bars, market_pct, rel_name="大盘"):
     """个股特有指标：均线系统、量价配合、相对强弱、换手率。"""
     out = {"ma": {}, "ma_align": "数据不足", "vol_price": "—", "relative": "—",
            "turnover": quote.get("turnover"), "vol_ratio": quote.get("vol_ratio"),
@@ -78,31 +79,56 @@ def stock_metrics(key, quote, daily_bars, market_pct):
     elif vr:
         out["vol_price"] = f"量能平稳(量比{vr:.1f})"
 
-    # 相对大盘强弱
+    # 相对强弱：A股相对上证，加密相对 BTC；股票永续无合适基准则不适用
+    if rel_name is None:
+        out["relative"] = "—"
+        out["rel_pct"] = None
+        return out
     rel = pct - market_pct
     if rel >= 1.5:
-        out["relative"] = f"领涨大盘 {rel:+.2f}%"
+        out["relative"] = f"领涨{rel_name} {rel:+.2f}%"
     elif rel <= -1.5:
-        out["relative"] = f"弱于大盘 {rel:+.2f}%"
+        out["relative"] = f"弱于{rel_name} {rel:+.2f}%"
     else:
-        out["relative"] = f"与大盘同步({rel:+.2f}%)"
+        out["relative"] = f"与{rel_name}同步({rel:+.2f}%)"
     out["rel_pct"] = round(rel, 2)
     return out
 
 
-def analyze_one(stock, quote, market_pct):
-    """分析单只自选股：ICT/PA 研判 + 个股指标。"""
+def analyze_one(stock, quote, market_pct, btc_pct=0):
+    """分析单只自选股：PA + 多周期均线研判 + 个股指标。A股与 OKX 标的分流取 K 线。"""
     key = stock["key"]
     q = dict(quote)   # 拷贝，避免污染
     sym = {"key": key, "name": q.get("name") or stock.get("name") or key}
     base_sym = sym
+    is_okx = key.startswith("okx_")
 
     # 四周期：日线/60分定趋势，15分定方向，5分只定点位（不进打分）
-    # MA60 需要至少 60 根日K，默认 30 根不够 -> 拉 65 根
-    daily = technical.fetch_kline_cached(key, datalen=65) or []
-    m60 = technical.fetch_intraday_cached(key, scale=60, datalen=120) or []
-    intra = technical.fetch_intraday_cached(key, scale=15, datalen=120) or []
-    m5 = technical.fetch_intraday_cached(key, scale=5, datalen=120) or []
+    if is_okx:
+        inst = key[4:]
+        def _okx_bars(bar, n):
+            try:
+                return okx.fetch_kline_cached(inst, bar=bar, limit=n)
+            except Exception as e:
+                print(f"[个股研判] OKX K线失败 {inst} {bar}: {type(e).__name__}")
+                return []
+        daily = _okx_bars("1D", 65)
+        m60 = _okx_bars("1H", 120)
+        intra = _okx_bars("15m", 120)
+        m5 = _okx_bars("5m", 120)
+        base_ccy = inst.split("-")[0].upper()
+        if base_ccy == "BTC":
+            rel_name, rel_base = None, 0       # BTC 自身无相对基准
+        elif base_ccy in okx.CRYPTO_BASES:
+            rel_name, rel_base = "BTC", btc_pct
+        else:
+            rel_name, rel_base = None, 0       # 股票永续不做大盘比较
+    else:
+        daily = technical.fetch_kline_cached(key, datalen=65) or []
+        m60 = technical.fetch_intraday_cached(key, scale=60, datalen=120) or []
+        intra = technical.fetch_intraday_cached(key, scale=15, datalen=120) or []
+        m5 = technical.fetch_intraday_cached(key, scale=5, datalen=120) or []
+        rel_name, rel_base = "大盘", market_pct
 
     multi = {
         "ma": ictpa.build_ma_states(daily, m60, intra),
@@ -117,10 +143,11 @@ def analyze_one(stock, quote, market_pct):
     elif len(daily) >= 12:
         view = ictpa.analyze_symbol(base_sym, q, daily, tf=240, multi=multi)
 
-    metrics = stock_metrics(key, q, daily, market_pct)
+    metrics = stock_metrics(key, q, daily, rel_base, rel_name)
 
     result = {
         "key": key,
+        "market": "OKX" if is_okx else "A股",
         "name": sym["name"],
         "price": q.get("price"), "pct": round(q.get("pct", 0), 2),
         "asof": datetime.now().strftime("%Y-%m-%d %H:%M"),
@@ -167,6 +194,11 @@ def refresh_view(verbose=False):
             pass
 
         ql = watchlist.load_quotes()
+        btc_pct = 0
+        try:
+            btc_pct = ((ql or {}).get("quotes", {}).get("okx_BTC-USDT") or {}).get("pct", 0)
+        except Exception:
+            pass
         quotes = (ql or {}).get("quotes", {})
         if not quotes:
             quotes = watchlist.fetch_all([s["key"] for s in stocks])
@@ -178,7 +210,7 @@ def refresh_view(verbose=False):
             if not q:
                 continue
             try:
-                views[key] = analyze_one(s, q, market_pct)
+                views[key] = analyze_one(s, q, market_pct, btc_pct)
             except Exception as e:
                 print(f"[个股研判] {s.get('name') or key} 失败: {type(e).__name__} {e}")
 

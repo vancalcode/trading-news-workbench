@@ -9,7 +9,11 @@
 技术面复用 ictpa.analyze_symbol（支撑压力/市场结构/多周期均线/价格行为），
 另外叠加个股特有指标：均线系统、量价配合、相对大盘强弱、换手率。
 
-数据源：新浪 hq.sinajs.cn（主）+ 腾讯 qt.gtimg.cn（补换手率/量比/市盈率）。
+数据源：
+  · A股：新浪 hq.sinajs.cn（主）+ 腾讯 qt.gtimg.cn（补换手率/量比/市盈率）
+  · OKX（BTC/ETH/NVDA/SOXL 等）：OKX V5 公开行情，key 形如 okx_BTC-USDT
+
+key 规则：A股沿用 sh600519；OKX 标的以 okx_ 前缀区分。
 """
 import os
 import re
@@ -20,6 +24,7 @@ import urllib.request
 from datetime import datetime
 
 import technical
+import okx
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 WL_PATH = os.path.join(BASE, "watchlist.json")
@@ -28,23 +33,48 @@ QUOTES_PATH = os.path.join(BASE, "watchlist_quotes.json")
 RULES = technical.RULES
 _lock = threading.Lock()
 
-# 代码规范化：用户输入 600519 / sh600519 / 600519.SH 都能识别
-def normalize_code(raw):
-    """返回 (key, error)。key 形如 sh600519 / sz000001。"""
-    s = str(raw or "").strip().lower().replace(" ", "")
+def _is_okx_key(key):
+    return bool(key and key.startswith("okx_"))
+
+
+def _normalize_a_share(s):
+    """A股代码规范化：600519 / sh600519 / 600519.SH -> sh600519。"""
     s = s.replace(".sh", "").replace(".sz", "").replace(".bj", "")
     s = re.sub(r"^(sh|sz|bj)", "", s)
     if not re.fullmatch(r"\d{6}", s):
-        return None, "请输入 6 位股票代码（如 600519）"
+        return None
     if s.startswith(("6", "9")):
-        key = "sh" + s
-    elif s.startswith(("0", "3")):
-        key = "sz" + s
-    elif s.startswith(("4", "8")):
-        key = "bj" + s
-    else:
-        return None, "无法识别的市场代码（应以上海6/9、深圳0/3、北交所4/8 开头）"
-    return key, None
+        return "sh" + s
+    if s.startswith(("0", "3")):
+        return "sz" + s
+    if s.startswith(("4", "8")):
+        return "bj" + s
+    return None
+
+
+def normalize_code(raw):
+    """
+    返回 (key, error)。
+      · A股：sh600519 / sz000001 / bj430047
+      · OKX：okx_BTC-USDT / okx_NVDA-USDT-SWAP
+    用户输入支持 6 位代码、中文名（英伟达/比特币）、英文代码、OKX instId。
+    """
+    s = str(raw or "").strip().lower().replace(" ", "")
+    if not s:
+        return None, "请输入标的代码或名称"
+    if s.startswith("okx_"):
+        s = s[4:]
+        inst, err = okx.normalize(s)
+        return (("okx_" + inst) if inst else None), err
+
+    a_key = _normalize_a_share(s)
+    if a_key:
+        return a_key, None
+
+    inst, err = okx.normalize(s)
+    if inst:
+        return "okx_" + inst, None
+    return None, err + "；A股请输入 6 位代码（如 600519）"
 
 
 def load():
@@ -160,27 +190,38 @@ def _fetch(url, referer, encoding="utf-8", timeout=10):
 
 
 def fetch_all(keys=None):
-    """拉自选股行情 + 腾讯补充指标。返回 {key: quote}"""
+    """拉自选股行情：A股走新浪+腾讯，OKX 走 OKX V5。返回 {key: quote}"""
     if keys is None:
         keys = [s["key"] for s in load().get("stocks", [])]
     if not keys:
         return {}
     quotes = {}
-    try:
-        raw = _fetch("https://hq.sinajs.cn/list=" + ",".join(keys),
-                     "https://finance.sina.com.cn/", encoding="gbk")
-        quotes = _parse_sina(raw)
-    except Exception as e:
-        print(f"[个股] 新浪行情失败: {type(e).__name__} {e}")
 
-    if quotes:
+    a_keys = [k for k in keys if not _is_okx_key(k)]
+    okx_ids = [k[4:] for k in keys if _is_okx_key(k)]
+
+    if a_keys:
         try:
-            extra = _fetch("https://qt.gtimg.cn/q=" + ",".join(keys), "https://gu.qq.com/", encoding="gbk")
-            ex = _parse_tencent_extra(extra)
-            for k, q in quotes.items():
-                q.update(ex.get(k, {}))
+            raw = _fetch("https://hq.sinajs.cn/list=" + ",".join(a_keys),
+                         "https://finance.sina.com.cn/", encoding="gbk")
+            quotes.update(_parse_sina(raw))
         except Exception as e:
-            print(f"[个股] 腾讯补充失败: {type(e).__name__} {e}")
+            print(f"[个股] 新浪行情失败: {type(e).__name__} {e}")
+
+        if quotes:
+            try:
+                extra = _fetch("https://qt.gtimg.cn/q=" + ",".join(a_keys), "https://gu.qq.com/", encoding="gbk")
+                ex = _parse_tencent_extra(extra)
+                for k, q in quotes.items():
+                    q.update(ex.get(k, {}))
+            except Exception as e:
+                print(f"[个股] 腾讯补充失败: {type(e).__name__} {e}")
+
+    if okx_ids:
+        try:
+            quotes.update(okx.fetch_quotes(okx_ids))
+        except Exception as e:
+            print(f"[个股] OKX 行情失败: {type(e).__name__} {e}")
     return quotes
 
 
@@ -193,24 +234,34 @@ def load_quotes():
 
 
 def refresh(force=False):
-    """拉一次自选股报价并落盘（供 15 秒线程与研判复用）。"""
+    """拉一次自选股报价并落盘。A股按交易日判断，OKX（含加密与股票永续）始终实时拉。"""
     with _lock:
         ok, reason = technical.is_trading_day()
         prev = load_quotes() or {}
         prev_q = prev.get("quotes", {})
-        if not ok and not force and prev_q:
-            quotes = prev_q          # 非交易日沿用收盘价
-            stale = True
-        else:
-            codes = [s["key"] for s in load().get("stocks", [])]
-            quotes = fetch_all(codes)
-            stale = not ok
+        keys = [s["key"] for s in load().get("stocks", [])]
+        a_keys = [k for k in keys if not _is_okx_key(k)]
+        okx_keys = [k for k in keys if _is_okx_key(k)]
 
-        us = ""  # 个股只做 A 股
+        quotes = {}
+        a_stale = False
+        if a_keys:
+            if not ok and not force and prev_q:
+                quotes.update({k: prev_q[k] for k in a_keys if k in prev_q})
+                a_stale = bool(quotes)
+            else:
+                quotes.update(fetch_all(a_keys))
+                a_stale = not ok
+        if okx_keys:
+            quotes.update(fetch_all(okx_keys))
+
+        # 只要还有 OKX 标的在实时更新，整体就不标记 stale
+        stale = a_stale and not okx_keys
         payload = {
             "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
             "data_time": prev.get("data_time") if stale else datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-            "stale": stale, "trading_day": ok, "reason": reason,
+            "stale": stale, "a_stale": a_stale, "okx_count": len(okx_keys),
+            "trading_day": ok, "reason": reason,
             "quotes": quotes, "count": len(quotes),
         }
         tmp = QUOTES_PATH + ".tmp"
