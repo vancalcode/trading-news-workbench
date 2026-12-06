@@ -426,6 +426,18 @@ def evaluate(payload):
     return alerts
 
 
+def _tone(a):
+    """A股习惯：红=上涨/突破，绿=下跌/跌破。"""
+    if a["level"] == "P0":
+        return "orange"
+    text = a.get("text", "")
+    if any(x in text for x in ("下跌", "跌破", "弱于", "失守")):
+        return "green"
+    if any(x in text for x in ("上涨", "突破", "站上", "强于", "领涨")):
+        return "red"
+    return "blue"
+
+
 def _report(alerts):
     alerts = sorted(alerts, key=lambda a: (LEVEL_RANK.get(a["level"], 9), a["key"]))
     p0 = any(a["level"] == "P0" for a in alerts)
@@ -435,8 +447,7 @@ def _report(alerts):
         text = f"[{a['level']}] {a['text']}"
         if a.get("stance"):
             text += f"；当前研判 {a['stance']}"
-        tone = "orange" if a["level"] == "P0" else ("red" if "上涨" in a["text"] or "突破" in a["text"] or "站上" in a["text"] else "green")
-        blocks.append({"name": f"{a['name']} · {a['label']}", "text": text, "tone": tone})
+        blocks.append({"name": f"{a['name']} · {a['label']}", "text": text, "tone": _tone(a)})
     return {
         "title": title,
         "time": datetime.now().strftime("%Y-%m-%d %H:%M"),
