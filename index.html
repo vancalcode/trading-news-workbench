@@ -297,8 +297,6 @@
   @media(max-width:760px){.us-grid{grid-template-columns:repeat(2,1fr);gap:8px;padding:10px}}
 
   /* ===== 标的研判卡片（融合后作为盯盘中心主体） ===== */
-  .ta-note{font-size:10px;color:var(--muted);line-height:1.6;padding:0 18px 10px}
-  .ta-note b{color:var(--primary)}
   .ta-body{padding:2px 18px 16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
   .ta-group{grid-column:1/-1;display:flex;align-items:center;gap:9px;margin-top:4px}
   .ta-group:first-child{margin-top:0}
@@ -541,7 +539,7 @@
   <!-- ===== Tab 2: 盯盘中心 ===== -->
   <div class="tab-pane" id="pane-monitor">
   <div class="pane-bar mon-pane-bar">
-    <p class="pane-title"><span class="live-dot"></span>盘中准实时 · 报价 30 秒刷新 · 研判 30 秒刷新 · 关键点位自动巡检</p>
+    <p class="pane-title"><span class="live-dot"></span>盘中准实时 · 报价与研判 30 秒同步刷新</p>
     <div class="refresh-box">
       <div class="rt"><span class="rt-label">报价</span><b id="qUpd">加载中…</b></div>
       <span id="qDot" class="auto-dot ok" title="报价刷新正常"></span>
@@ -565,16 +563,15 @@
     <div class="sect">
       <div class="sect-h">
         <span class="t">标的研判</span>
-        <span class="hint">支撑压力区间 · 多周期均线 · 市场结构 · 价格到位后的反应</span>
+        <span class="hint">支撑压力区间 · 市场结构 · 价格到位后的反应</span>
         <span class="upd" id="taUpd">—</span>
       </div>
       <div class="ta-toolbar">
         <div class="seg" id="viewSeg">
           <button class="on" data-m="all">全部</button><button data-m="a">A股</button><button data-m="us">美股</button>
         </div>
-        <span class="ta-legend" id="taLegend">仅显示最近一档支撑/压力 · 突破后自动切下一档 · ×N 为测试次数 · 日线/60分 MA 定趋势 + 15分 EMA 定方向 + 5分定点位</span>
+        <span class="ta-legend" id="taLegend">点击卡片看 K 线</span>
       </div>
-      <div class="ta-note">研判基于价格行为（影线拒绝、吞没、收盘位置、结构突破）与多周期均线（日线/60分 MA 定趋势、15分 EMA 定方向、5分 EMA 仅定触发参考，不计入方向分）规则推断，是概率语言非投资建议。支撑/压力为<b>区间</b>，重点看价格进区后的反应。<b>点击任意卡片可打开 K 线图</b>（日线/60分/15分/5分 + EMA5/20/60 + 关键位）。</div>
       <div class="ta-body" id="taBody">
         <div class="mon-empty" style="grid-column:1/-1">技术研判加载中…</div>
       </div>
@@ -586,7 +583,7 @@
   <!-- ===== Tab 3: 个股盯盘 ===== -->
   <div class="tab-pane" id="pane-stock">
   <div class="pane-bar mon-pane-bar">
-    <p class="pane-title"><span class="live-dot"></span>自选个股 · 每 30 秒同步刷新 · PA + 多周期均线 + 量价</p>
+    <p class="pane-title"><span class="live-dot"></span>自选个股 · 每 30 秒同步刷新</p>
     <div class="refresh-box">
       <div class="rt"><span class="rt-label">更新</span><b id="wlUpd">加载中…</b></div>
       <button class="btn" id="wlRefreshBtn">↻ 刷新</button>
@@ -609,11 +606,10 @@
       </div>
       <input type="text" id="wlName" placeholder="备注名称（可选）" maxlength="16" autocomplete="off">
       <button class="btn-scan" id="wlAddBtn">＋ 添加</button>
-      <span class="wl-hint">支持 A股 + OKX（BTC/ETH/NVDA/SOXL 等），中文名也能搜；最多 30 只</span>
+      <span class="wl-hint">支持 A股 + OKX（BTC/ETH/NVDA 等），中文名也能搜 · 点击卡片看 K 线</span>
     </div>
     <div class="wl-msg" id="wlMsg"></div>
 
-    <div class="ta-note">技术面基于价格行为 + 四周期均线（日线/60分 MA 定趋势、15分 EMA 定方向、5分 EMA 仅定触发参考）。A股叠加均线量价与相对大盘，加密标的相对 BTC。OKX 行情为 7×24 实时。概率推演，非投资建议。<b>点击任意卡片可打开 K 线图</b>（日线/60分/15分/5分 + EMA5/20/60 + 支撑压力/触发/失效/目标）。</div>
     <div class="ta-body" id="wlBody">
       <div class="mon-empty" style="grid-column:1/-1">暂无自选股。在上方输入代码添加，即可开始盯盘。</div>
     </div>
@@ -623,7 +619,7 @@
   <!-- ===== Tab 4: 资金流动 ===== -->
   <div class="tab-pane" id="pane-fund">
   <div class="pane-bar">
-    <p class="pane-title"><span class="live-dot"></span>17个热门板块 · 主力净流入 · 点板块看成分股相对资金流 Top10</p>
+    <p class="pane-title"><span class="live-dot"></span>17个热门板块 · 主力净流入</p>
   </div>
 
   <div class="ff-panel">
