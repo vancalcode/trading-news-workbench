@@ -280,19 +280,21 @@ def refresh(force=False):
         return payload
 
 
-def start_scheduler(interval=15, on_refresh=None):
+def start_scheduler(interval=30, on_refresh=None):
     """报价线程。on_refresh 在每次报价落盘后同步调用（用于即时重算研判）。"""
     def loop():
         print(f"[个股] 报价线程启动，每 {interval} 秒刷新" +
               ("（研判同步）" if on_refresh else ""))
         while True:
+            started = time.time()
             try:
                 payload = refresh()
                 if on_refresh and payload.get("quotes"):
                     on_refresh()
             except Exception as e:
                 print(f"[个股] 刷新失败: {type(e).__name__} {e}")
-            time.sleep(interval)
+            # 扣掉本轮耗时，保持 30 秒节奏
+            time.sleep(max(1, interval - (time.time() - started)))
     t = threading.Thread(target=loop, daemon=True, name="watchlist-quote-loop")
     t.start()
     return t

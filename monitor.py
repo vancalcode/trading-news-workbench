@@ -457,7 +457,7 @@ def build_report(result, anomalies, related, judgement, trigger, us_anomalies=No
 # ---------- 统一刷新链路 ----------
 
 def _load_fresh_quotes():
-    """优先复用报价线程的结果（默认 15 秒一刷）；过期或不可用则返回 (None, None)。"""
+    """优先复用报价线程的结果（默认 30 秒一刷）；过期或不可用则返回 (None, None)。"""
     try:
         import quotes as quotes_mod
         p = quotes_mod.load()
@@ -699,20 +699,23 @@ def scheduler_loop():
 
 def analysis_loop():
     """后台线程：每 analysis_seconds 刷新一次异动与研判（不发邮件、不写日志）。"""
-    interval = max(20, int(REFRESH_CFG.get("analysis_seconds", 60)))
+    interval = max(10, int(REFRESH_CFG.get("analysis_seconds", 30)))
     print(f"[盯盘] 研判线程启动，每 {interval} 秒刷新")
     while True:
+        started = time.time()
         try:
             refresh_view()
         except Exception as e:
             print(f"[盯盘] 研判刷新失败: {type(e).__name__} {e}")
-        time.sleep(interval)
+        time.sleep(max(1, interval - (time.time() - started)))
 
 
-def start_scheduler():
-    """启动两条后台线程：时点巡检 + 高频研判刷新。"""
+def start_scheduler(start_analysis=True):
+    """启动后台线程：时点巡检；start_analysis=True 时另起独立研判线程。"""
     t1 = threading.Thread(target=scheduler_loop, daemon=True, name="checkpoint-loop")
     t1.start()
+    if not start_analysis:
+        return
     t2 = threading.Thread(target=analysis_loop, daemon=True, name="analysis-loop")
     t2.start()
     return t1

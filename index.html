@@ -503,7 +503,7 @@
   <!-- ===== Tab 2: 盯盘中心 ===== -->
   <div class="tab-pane" id="pane-monitor">
   <div class="pane-bar mon-pane-bar">
-    <p class="pane-title"><span class="live-dot"></span>盘中准实时 · 报价 15 秒刷新 · 研判 60 秒刷新 · 关键点位自动巡检</p>
+    <p class="pane-title"><span class="live-dot"></span>盘中准实时 · 报价 30 秒刷新 · 研判 30 秒刷新 · 关键点位自动巡检</p>
     <div class="refresh-box">
       <div class="rt"><span class="rt-label">报价</span><b id="qUpd">加载中…</b></div>
       <span id="qDot" class="auto-dot ok" title="报价刷新正常"></span>
@@ -547,7 +547,7 @@
   <!-- ===== Tab 3: 个股盯盘 ===== -->
   <div class="tab-pane" id="pane-stock">
   <div class="pane-bar mon-pane-bar">
-    <p class="pane-title"><span class="live-dot"></span>自选个股 · 报价与研判同步刷新 · PA + 多周期均线 + 量价</p>
+    <p class="pane-title"><span class="live-dot"></span>自选个股 · 每 30 秒同步刷新 · PA + 多周期均线 + 量价</p>
     <div class="refresh-box">
       <div class="rt"><span class="rt-label">更新</span><b id="wlUpd">加载中…</b></div>
       <button class="btn" id="wlRefreshBtn">↻ 刷新</button>
@@ -944,13 +944,13 @@ let techCache=null;          // 最近一次 /api/monitor/tech
 let quoteCache=null;         // 最近一次 /api/quotes
 let viewFilter="all";        // all | a | us
 let priceMap={};             // key -> 上次渲染的价格，用于涨跌闪烁
-let alertCache=[];           // 15 秒报价算出的实时异动（优先展示）
+let alertCache=[];           // 30 秒报价算出的实时异动（优先展示）
 
 function renderAlertStrip(){
   const box=document.getElementById("alertStrip");
   if(!box) return;
   const rank={high:3,mid:2,low:1};
-  // 实时异动（15秒）为主；研判异动（60秒，量能/均线/背离）只补充前者没有的类型
+  // 实时异动（30秒）为主；研判异动（30秒，量能/均线/背离）只补充前者没有的类型
   const live=alertCache||[];
   const liveTypes=new Set(live.map(a=>(a.symbol||a.symbol_name)+"|"+a.type));
   const slow=(techCache?[...(techCache.anomalies||[]),...(techCache.us_anomalies||[])]:[])
@@ -1062,7 +1062,7 @@ function renderTech(d){
   }).join("");
   box.innerHTML=cards;
 
-  // 首屏渲染后，用最新报价补齐价格（盯盘中心报价 15 秒、研判 60 秒，仍不同步）
+  // 首屏渲染后，用最新报价补齐价格（报价 30 秒、研判紧随报价，同一份数据）
   if(quoteCache) applyQuotes(quoteCache);
 }
 
@@ -1081,7 +1081,7 @@ async function loadTech(){
   }
 }
 
-/* ============ 报价：15 秒局部更新，不重建卡片 ============ */
+/* ============ 报价：30 秒局部更新，不重建卡片 ============ */
 function setQDot(status){
   const el=document.getElementById("qDot");
   if(!el) return;
@@ -1157,8 +1157,9 @@ document.getElementById("viewSeg").addEventListener("click",e=>{
 
 loadQuotes();
 loadTech();
-setInterval(loadQuotes, 15000);   // 报价 15 秒
-setInterval(loadTech, 60000);     // 研判 60 秒
+setInterval(loadQuotes, 30000);   // 报价 30 秒
+// 研判由后端在报价落盘后紧接着算，晚 4 秒拉取，避免读到上一轮结果
+setTimeout(()=>{ loadTech(); setInterval(loadTech, 30000); }, 4000);
 
 /* ============ 个股盯盘 ============ */
 let wlCache=null;
@@ -1323,7 +1324,7 @@ document.getElementById("wlRefreshBtn").addEventListener("click",async function(
   finally{ btn.disabled=false; }
 });
 loadWatchlist();
-setInterval(loadWatchlist, 15000);   // 个股列表 15 秒：报价与研判已同步刷新，同一时间戳
+setInterval(loadWatchlist, 30000);   // 个股列表 30 秒：报价与研判已同步刷新，同一时间戳
 
 /* ============ 板块资金流看板 ============ */
 const TREND_CLS={"持续增强":"strong-up","转为增强":"up","增强":"up","震荡":"flat","持平":"flat","转为减弱":"down","减弱":"down","持续减弱":"strong-down"};

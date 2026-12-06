@@ -2,13 +2,13 @@
 """
 报价线程 —— 盘中准实时的"眼睛"
 
-只做一件事：按固定间隔（默认 15 秒）拉 A股 + 美股报价，原子写 quotes.json。
+只做一件事：每 30 秒拉 A股 + 美股报价，原子写 quotes.json。
 研判、异常检测、邮件全部由别的线程读这份文件，互不阻塞。
 
 为什么要单独拆出来：
   旧版把"拉报价"绑死在"跑完整 ICT/PA 研判"里，一次巡检要串行发 15+ 个 HTTP 请求，
-  导致报价刷新粒度被迫等于巡检粒度（最长 30 分钟）。拆开后报价 15 秒一刷，
-  研判按自己的节奏（默认 60 秒）跑，两者互不拖累。
+  导致报价刷新粒度被迫等于巡检粒度（最长 30 分钟）。拆开后报价 30 秒一刷，
+  研判紧随报价落盘后计算，两者共用同一份报价。
 """
 import os
 import json
@@ -25,7 +25,7 @@ with open(os.path.join(BASE, "monitor_rules.json"), encoding="utf-8") as f:
     RULES = json.load(f)
 
 REFRESH = RULES.get("refresh", {})
-INTERVAL = max(5, int(REFRESH.get("quote_seconds", 15)))
+INTERVAL = max(5, int(REFRESH.get("quote_seconds", 30)))
 US_QUOTES_TTL = int(REFRESH.get("us_quote_ttl_seconds", 60))
 
 _state = {"us": {}, "us_ts": 0.0}
@@ -76,7 +76,7 @@ def refresh(force=False):
         else:
             a = prev.get("a") or {}
 
-        # 美股：新浪延迟行情，60 秒内不重复拉（A股 15 秒一刷时没必要跟着打美股接口）
+        # 美股：新浪延迟行情，60 秒内不重复拉（与 A股 30 秒节奏解耦，避免重复打接口）
         now = time.time()
         if force or now - _state["us_ts"] >= US_QUOTES_TTL or not _state["us"]:
             try:
@@ -96,7 +96,7 @@ def refresh(force=False):
 
         # 数据新鲜度：A股非交易日沿用上次收盘价、美股休市沿用上次收盘价时，
         # 必须把 updated_at 标为真实数据时间，而不是"刚刚刷新"的时间。
-        # 否则周末打开页面会显示"报价 15 秒前"，误导为实时行情。
+        # 否则周末打开页面会显示"报价 N 秒前"，误导为实时行情。
         prev_ts = prev.get("updated_at")
         a_stale = (not ok) and bool(prev.get("a"))
         us_stale = (us_sess in ("", "休市")) and bool(prev.get("us"))
@@ -104,8 +104,8 @@ def refresh(force=False):
         fresh_ts = prev_ts if stale else datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
         # ★ 轻量实时异动：只依据当前报价的日内涨跌幅/振幅，不依赖 K 线，
-        #   随 15 秒报价一起更新。让顶部异动条真正准实时，而不是等 60 秒研判。
-        #   完整异动（量能/均线/背离）仍由 technical.analyze 每 60 秒算，两者合并展示。
+        #   随 30 秒报价一起更新。让顶部异动条与报价同步，而不是等研判。
+        #   完整异动（量能/均线/背离）由 technical.analyze 紧随报价计算，两者合并展示。
         #   ★ 非交易时段沿用收盘价，绝不能当"实时异动"上报（否则周末满屏周五的异动）。
         th = RULES.get("thresholds", {})
         live_alerts = []
@@ -140,18 +140,23 @@ def refresh(force=False):
         return payload
 
 
-def start_scheduler():
-    """后台线程：每 INTERVAL 秒刷新一次报价。"""
+def start_scheduler(on_refresh=None):
+    """后台线程：每 INTERVAL 秒刷新一次报价；on_refresh 在报价落盘后同步调用。"""
     def loop():
-        print(f"[报价] 线程启动，每 {INTERVAL} 秒刷新")
+        print(f"[报价] 线程启动，每 {INTERVAL} 秒刷新" +
+              ("（研判同步）" if on_refresh else ""))
         while True:
+            started = time.time()
             try:
                 p = refresh()
                 if p.get("count", 0) == 0:
                     print("[报价] 本轮无数据（接口异常或非交易时段）")
+                if on_refresh:
+                    on_refresh()
             except Exception as e:
                 print(f"[报价] 刷新失败: {type(e).__name__} {e}")
-            time.sleep(INTERVAL)
+            # 扣掉本轮耗时，保持 30 秒节奏，不把抓取时间累加进周期
+            time.sleep(max(1, INTERVAL - (time.time() - started)))
 
     t = threading.Thread(target=loop, daemon=True, name="quote-loop")
     t.start()

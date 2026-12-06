@@ -7,14 +7,14 @@
 
 功能：
   - 启动即抓取消息并算一次评分（自动）
-  - 报价线程：每 15 秒拉一次行情落盘 quotes.json（与研判解耦）
-  - 研判线程：每 60 秒刷新异动 + ICT/PA 研判落盘 technical_view.json
+  - 报价线程：每 30 秒拉一次行情落盘 quotes.json，并同步触发研判
+  - 研判：报价落盘后每 30 秒刷新异动 + PA 研判落盘 technical_view.json
   - 后台线程每12小时重算评分（对齐 00:00 / 12:00，可在 CONFIG 改）
   - 后台盯盘线程：按 checkpoint 定时巡检，异动时追查消息+打分+发邮件
   - /api/refresh       手动刷新：重新抓取+算分，记录 mode=手动
   - /api/data          返回最新数据（含刷新提示）
-  - /api/quotes        返回 15 秒级报价（前端局部更新价格用）
-  - 个股盯盘线程：自选股 15 秒报价 + 60 秒技术面研判（ICT/PA + 均线/量价/相对强弱）
+  - /api/quotes        返回 30 秒级报价（前端局部更新价格用）
+  - 个股盯盘线程：自选股每 30 秒同步刷新报价与技术面研判（PA + 均线/量价/相对强弱）
   - /api/watchlist     自选股清单 + 研判 + 报价
   - /api/watchlist/add /api/watchlist/remove  增删自选股
   - /api/monitor/inspect  手动触发一次巡检
@@ -167,7 +167,7 @@ def api_fundflow():
 
 @app.route("/api/quotes")
 def api_quotes():
-    """高频报价（默认 15 秒一刷）。前端用它做局部价格更新，不重建卡片。"""
+    """高频报价（默认 30 秒一刷）。前端用它做局部价格更新，不重建卡片。"""
     try:
         import quotes
         p = quotes.load()
@@ -374,30 +374,31 @@ def main():
     n = threading.Thread(target=background_news_scheduler, daemon=True)
     n.start()
 
-    # 后台报价线程（准实时，默认每15秒；与研判解耦）
+    # 后台盘中盯盘线程（时点巡检；研判由报价线程落盘后同步触发）
+    monitor_mod = None
+    if CONFIG.get("monitor_enabled"):
+        try:
+            import monitor as monitor_mod
+            monitor_mod.start_scheduler(start_analysis=False)
+            print("[盯盘] 盘中盯盘助手已启动（30 秒，报价后同步研判）")
+        except Exception as e:
+            print(f"[盯盘] 启动失败: {type(e).__name__} {e}")
+
+    # 后台报价线程（30 秒；落盘后同步跑研判，保证同一份报价）
     try:
         import quotes
-        quotes.start_scheduler()
-        print("[报价] 报价线程已启动")
+        quotes.start_scheduler(on_refresh=(monitor_mod.refresh_view if monitor_mod else None))
+        print("[报价] 报价线程已启动（30 秒）")
     except Exception as e:
         print(f"[报价] 启动失败: {type(e).__name__} {e}")
 
-    # 后台个股盯盘线程（15 秒报价 + 同步研判，时间戳一致）
+    # 后台个股盯盘线程（30 秒报价 + 同步研判，时间戳一致）
     try:
         import watchlist, watchlist_view
-        watchlist.start_scheduler(interval=15, on_refresh=watchlist_view.refresh_view)
-        print("[个股] 个股盯盘线程已启动（报价与研判同步）")
+        watchlist.start_scheduler(interval=30, on_refresh=watchlist_view.refresh_view)
+        print("[个股] 个股盯盘线程已启动（30 秒，报价与研判同步）")
     except Exception as e:
         print(f"[个股] 启动失败: {type(e).__name__} {e}")
-
-    # 后台盘中盯盘线程（时点巡检 + 高频研判刷新）
-    if CONFIG.get("monitor_enabled"):
-        try:
-            import monitor
-            monitor.start_scheduler()
-            print("[盯盘] 盘中盯盘助手已启动")
-        except Exception as e:
-            print(f"[盯盘] 启动失败: {type(e).__name__} {e}")
 
     app.run(host=CONFIG["host"], port=CONFIG["port"], debug=False, use_reloader=False)
 
