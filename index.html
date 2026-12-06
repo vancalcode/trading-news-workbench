@@ -367,6 +367,35 @@
   .sub-btn i{font-style:normal;display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--gray);margin-right:4px;vertical-align:1px}
   .sub-btn.on i{background:var(--blue)}
   .sub-count{font-size:10px;color:var(--muted);background:var(--surface-2);padding:3px 9px;border-radius:5px}
+  .ta-group.off span{color:var(--muted)}
+  .ta-card{cursor:pointer}
+  /* ===== K 线弹窗 ===== */
+  .kl-mask{display:none;position:fixed;inset:0;z-index:90;background:rgba(16,32,52,.42);
+    align-items:center;justify-content:center;padding:22px}
+  .kl-mask.show{display:flex}
+  .kl-modal{background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);
+    width:min(1180px,96vw);max-height:92vh;display:flex;flex-direction:column;overflow:hidden}
+  .kl-head{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);
+    background:var(--surface-2);flex-wrap:wrap}
+  .kl-title{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--primary);font-weight:700}
+  .kl-title .kl-px{font-size:11.5px;color:var(--muted);font-weight:400;font-variant-numeric:tabular-nums}
+  .kl-title .kl-px b{font-variant-numeric:tabular-nums}
+  .kl-tabs{display:flex;gap:4px;margin-left:6px}
+  .kl-tabs button{border:1px solid var(--line);background:var(--surface);color:var(--muted);font-size:10.5px;
+    font-family:inherit;padding:4px 10px;border-radius:6px;cursor:pointer}
+  .kl-tabs button.on{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
+  .kl-tabs button:disabled{opacity:.4;cursor:not-allowed}
+  .kl-close{margin-left:auto;border:0;background:transparent;color:var(--muted);font-size:14px;cursor:pointer;
+    padding:3px 8px;border-radius:5px}
+  .kl-close:hover{background:var(--red-bg);color:var(--red)}
+  .kl-body{padding:10px 12px 4px;min-height:300px}
+  .kl-host{height:min(58vh,520px);width:100%;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fbf8f2}
+  .kl-empty{display:none;height:min(58vh,520px);align-items:center;justify-content:center;text-align:center;
+    border:1px dashed var(--line);border-radius:8px;color:var(--muted);font-size:11.5px;padding:20px}
+  .kl-legend{display:flex;flex-wrap:wrap;gap:4px 14px;padding:8px 14px 2px;font-size:10.5px;color:var(--muted)}
+  .kl-lg{display:inline-flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums}
+  .kl-lg i{display:inline-block;width:9px;height:9px;border-radius:50%}
+  .kl-foot{padding:6px 14px 12px;font-size:10px;color:var(--muted)}
   .wl-empty-hint{font-size:10px;color:var(--muted);text-align:center;padding:30px 10px}
   .ta-tag{display:inline-block;font-size:9px;padding:1px 6px;border-radius:3px;background:var(--gray-bg);color:var(--muted);margin-left:6px}
   .ta-action{margin-top:8px;padding:7px 9px;border-radius:7px;background:var(--surface-2);border-left:3px solid var(--gray)}
@@ -545,7 +574,7 @@
         </div>
         <span class="ta-legend" id="taLegend">仅显示最近一档支撑/压力 · 突破后自动切下一档 · ×N 为测试次数 · 日线/60分 MA 定趋势 + 15分 EMA 定方向 + 5分定点位</span>
       </div>
-      <div class="ta-note">研判基于价格行为（影线拒绝、吞没、收盘位置、结构突破）与多周期均线（日线/60分 MA 定趋势、15分 EMA 定方向、5分 EMA 仅定触发参考，不计入方向分）规则推断，是概率语言非投资建议。支撑/压力为<b>区间</b>，重点看价格进区后的反应。</div>
+      <div class="ta-note">研判基于价格行为（影线拒绝、吞没、收盘位置、结构突破）与多周期均线（日线/60分 MA 定趋势、15分 EMA 定方向、5分 EMA 仅定触发参考，不计入方向分）规则推断，是概率语言非投资建议。支撑/压力为<b>区间</b>，重点看价格进区后的反应。<b>点击任意卡片可打开 K 线图</b>（日线/60分/15分/5分 + EMA5/20/60 + 关键位）。</div>
       <div class="ta-body" id="taBody">
         <div class="mon-empty" style="grid-column:1/-1">技术研判加载中…</div>
       </div>
@@ -584,7 +613,7 @@
     </div>
     <div class="wl-msg" id="wlMsg"></div>
 
-    <div class="ta-note">技术面基于价格行为 + 四周期均线（日线/60分 MA 定趋势、15分 EMA 定方向、5分 EMA 仅定触发参考）。A股叠加均线量价与相对大盘，加密标的相对 BTC。OKX 行情为 7×24 实时。概率推演，非投资建议。</div>
+    <div class="ta-note">技术面基于价格行为 + 四周期均线（日线/60分 MA 定趋势、15分 EMA 定方向、5分 EMA 仅定触发参考）。A股叠加均线量价与相对大盘，加密标的相对 BTC。OKX 行情为 7×24 实时。概率推演，非投资建议。<b>点击任意卡片可打开 K 线图</b>（日线/60分/15分/5分 + EMA5/20/60 + 支撑压力/触发/失效/目标）。</div>
     <div class="ta-body" id="wlBody">
       <div class="mon-empty" style="grid-column:1/-1">暂无自选股。在上方输入代码添加，即可开始盯盘。</div>
     </div>
@@ -618,6 +647,8 @@
 </div>
 <div class="toast" id="toast"></div>
 
+<!-- K 线图表库（TradingView lightweight-charts v5.3.0，Apache-2.0，本地 vendor，不依赖 CDN） -->
+<script src="/vendor/lightweight-charts.standalone.production.js"></script>
 <script>
 const API="/api";
 
@@ -934,6 +965,9 @@ function viewGroup(v){
 }
 function sortViews(list){
   return [...list].sort((a,b)=>{
+    // 预警开关：开在前、关在后（关掉邮件的标的沉到底部）
+    const sa=subOn("monitor",a.key)?0:1, sb=subOn("monitor",b.key)?0:1;
+    if(sa!==sb) return sa-sb;
     const ga=viewGroup(a),gb=viewGroup(b);
     if(ga!==gb) return ga-gb;
     const pa=Math.abs(a.pct||0),pb=Math.abs(b.pct||0);
@@ -1041,7 +1075,7 @@ function renderTech(d){
     box.innerHTML='<div class="mon-empty" style="grid-column:1/-1">该分类暂无标的</div>'; return;
   }
 
-  let lastGroup=-1;
+  let lastGroup=-1, lastOff=null;
   const cards=list.map(v=>{
     const vw=v.view||{};
     const stance=vw.stance||"中性";
@@ -1091,10 +1125,15 @@ function renderTech(d){
     const actBlock=`<div class="ta-action ${actCls}"><div class="lbl">操作提示（概率推演·非投资建议）</div><div class="txt">${escHtml(actTxt)}</div></div>`;
 
     const g=viewGroup(v);
+    const off=!subOn("monitor",v.key);
     let head="";
-    if(g!==lastGroup){
+    if(off!==lastOff){
+      lastOff=off; lastGroup=-1;
+      if(off) head+=`<div class="ta-group off"><span>未订阅预警邮件（不发邮件）</span></div>`;
+    }
+    if(!off&&g!==lastGroup){
       lastGroup=g;
-      head=`<div class="ta-group"><span>${GROUP_NAME[g]||"其他"}</span></div>`;
+      head+=`<div class="ta-group"><span>${GROUP_NAME[g]||"其他"}</span></div>`;
     }
     return head+`<div class="ta-card" data-key="${escHtml(v.key)}">
       <div class="ta-card-h">
@@ -1240,7 +1279,14 @@ function renderWatchlist(d){
     box.innerHTML='<div class="wl-empty-hint">暂无自选股。在上方输入 6 位代码添加，例如 600519（贵州茅台）、000001（平安银行）、300750（宁德时代）。</div>';
     return;
   }
-  const keys=stocks.map(s=>s.key);
+  const keys=stocks.map((s,i)=>({key:s.key,i}))
+    .sort((a,b)=>{
+      // 预警开在前、关在后；同档内新增的在前（watchlist.json 是追加顺序，尾部最新）
+      const sa=subOn("watchlist",a.key)?0:1, sb=subOn("watchlist",b.key)?0:1;
+      if(sa!==sb) return sa-sb;
+      return b.i-a.i;
+    })
+    .map(x=>x.key);
   const cards=keys.map(k=>{
     const v=views[k]; if(!v) return "";
     const vw=v.view||{}, m=v.metrics||{};
@@ -1393,11 +1439,15 @@ document.getElementById("wlBody").addEventListener("click",e=>{
   const sub=e.target.closest("[data-sub]");
   if(sub){ toggleSub(sub); return; }
   const btn=e.target.closest("[data-del]");
-  if(btn) wlRemove(btn.dataset.del);
+  if(btn){ wlRemove(btn.dataset.del); return; }
+  const card=e.target.closest(".ta-card");
+  if(card) openKline("watchlist",card.dataset.key);   // 点卡片看 K 线
 });
 document.getElementById("taBody").addEventListener("click",e=>{
   const sub=e.target.closest("[data-sub]");
-  if(sub) toggleSub(sub);
+  if(sub){ toggleSub(sub); return; }
+  const card=e.target.closest(".ta-card");
+  if(card) openKline("monitor",card.dataset.key);
 });
 document.getElementById("wlRefreshBtn").addEventListener("click",async function(){
   const btn=this; btn.disabled=true;
@@ -1406,6 +1456,191 @@ document.getElementById("wlRefreshBtn").addEventListener("click",async function(
 });
 loadWatchlist();
 setInterval(loadWatchlist, 30000);   // 个股列表 30 秒：报价与研判已同步刷新，同一时间戳
+
+/* ============ K 线弹窗（TradingView lightweight-charts，本地 vendor） ============ */
+const KL_TF=[{id:"1D",label:"日线"},{id:"60m",label:"60分"},{id:"15m",label:"15分"},{id:"5m",label:"5分"}];
+const KL_EMA=[{p:5,c:"#c97a1f"},{p:20,c:"#2f5270"},{p:60,c:"#7b5ea7"}];
+const KL_LINE={support:"#1b6647",resistance:"#a32b1e",trigger:"#1b1815",invalidation:"#a32b1e",target:"#1b6647"};
+const KL_LINE_LABEL={support:"支撑",resistance:"压力",trigger:"触发",invalidation:"失效",target:"目标"};
+let klState={scope:"",key:"",tf:"15m",view:null,chart:null,periods:null};
+function klTrim(p){ const n=Number(p); if(!isFinite(n)) return "—"; return n>=100?n.toFixed(2):(n<10?n.toFixed(3):n.toFixed(2)); }
+// K 线时间：日线用 business-day 对象，分钟线用北京时间换算的 UTC 秒
+function klTime(t,tf){
+  if(tf==="1D"||t.length<=10){
+    const [y,m,d]=t.slice(0,10).split("-").map(Number);
+    return {year:y,month:m,day:d};
+  }
+  const [d,tt]=t.split(" ");
+  const [y,m,dd]=d.split("-").map(Number);
+  const [hh,mi,ss]=(tt||"00:00:00").split(":").map(Number);
+  return Math.floor(Date.UTC(y,m-1,dd,(hh||0)-8,mi||0,ss||0)/1000);
+}
+function klWall(time){
+  if(typeof time==="number"){
+    const d=new Date(time*1000+8*3600*1000);   // UTC → 北京时间
+    const p=n=>String(n).padStart(2,"0");
+    return `${p(d.getUTCMonth()+1)}-${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
+  }
+  if(typeof time==="string") return time.slice(5);
+  return `${String(time.month).padStart(2,"0")}-${String(time.day).padStart(2,"0")}`;
+}
+function klEma(closes,p){
+  const k=2/(p+1), out=[]; let prev=null;
+  for(const c of closes){ prev=(prev===null)?c:c*k+prev*(1-k); out.push(prev); }
+  return out;
+}
+function klEnsureDom(){
+  if(document.getElementById("klMask")) return;
+  const el=document.createElement("div");
+  el.id="klMask"; el.className="kl-mask";
+  el.innerHTML=`<div class="kl-modal" role="dialog" aria-label="K线">
+      <div class="kl-head">
+        <div class="kl-title"><b id="klName">—</b><span class="kl-px" id="klPx"></span><span id="klStance" class="ta-stance"></span></div>
+        <div class="kl-tabs" id="klTabs"></div>
+        <button class="kl-close" id="klClose" title="关闭（Esc）">✕</button>
+      </div>
+      <div class="kl-body"><div id="klHost" class="kl-host"></div><div id="klEmpty" class="kl-empty"></div></div>
+      <div class="kl-legend" id="klLegend"></div>
+      <div class="kl-foot" id="klFoot"></div>
+    </div>`;
+  document.body.appendChild(el);
+  document.getElementById("klClose").addEventListener("click",klClose);
+  el.addEventListener("click",e=>{ if(e.target===el) klClose(); });
+  document.getElementById("klTabs").addEventListener("click",e=>{
+    const b=e.target.closest("[data-tf]"); if(!b||b.disabled) return;
+    klState.tf=b.dataset.tf; klLoad();
+  });
+}
+function klRenderHead(){
+  const v=klState.view||{}, vw=v.view||{};
+  document.getElementById("klName").textContent=v.name||klState.key;
+  const pct=Number(v.pct||0);
+  document.getElementById("klPx").innerHTML=
+    `${fmtLvl(v.price)} <b style="color:${pctColor(pct)}">${fmtPct(pct)}</b>`;
+  const st=document.getElementById("klStance");
+  const stance=vw.stance||"";
+  st.textContent=stance;
+  st.className="ta-stance "+(stance.includes("偏多")?"bull":(stance.includes("偏空")?"bear":"neutral"));
+  const allow=klState.periods||KL_TF.map(x=>x.id);
+  document.getElementById("klTabs").innerHTML=KL_TF.map(x=>
+    `<button data-tf="${x.id}" class="${x.id===klState.tf?"on":""}" ${allow.includes(x.id)?"":"disabled"}>${x.label}</button>`
+  ).join("");
+}
+function klLegend(emaVals,lines,d){
+  const parts=[];
+  for(const it of KL_EMA){
+    const arr=emaVals?emaVals[it.p]:null;
+    const last=arr&&arr.length?arr[arr.length-1]:null;
+    parts.push(`<span class="kl-lg"><i style="background:${it.c}"></i>EMA${it.p}${last!=null?" "+klTrim(last):""}</span>`);
+  }
+  for(const ln of lines||[]) parts.push(`<span class="kl-lg"><i style="background:${KL_LINE[ln.kind]}"></i>${ln.title} ${klTrim(ln.price)}</span>`);
+  document.getElementById("klLegend").innerHTML=parts.join("");
+  document.getElementById("klFoot").textContent=d
+    ? `K 线 ${d.count} 根 · 拉取 ${d.fetched_at} · 来源 ${d.source}${d.note?" · "+d.note:""}`
+    : "";
+}
+function klDraw(d){
+  const host=document.getElementById("klHost"), empty=document.getElementById("klEmpty");
+  if(klState.chart){ try{ klState.chart.remove(); }catch(e){} klState.chart=null; }
+  host.innerHTML="";
+  const bars=(d&&d.bars)||[];
+  const LC=window.LightweightCharts;
+  if(!bars.length||!LC){
+    host.style.display="none"; empty.style.display="flex";
+    empty.textContent=!LC?"图表库未加载（/vendor/lightweight-charts）":((d&&d.note)||"这个周期没有 K 线数据");
+    klLegend(null,null,d); return;
+  }
+  host.style.display="block"; empty.style.display="none";
+  const tf=klState.tf, seen=new Set(), rows=[];
+  for(const b of bars){
+    const time=klTime(b.t,tf);
+    const k=typeof time==="object"?`${time.year}-${time.month}-${time.day}`:String(time);
+    if(seen.has(k)) continue; seen.add(k);
+    rows.push({time,open:b.o,high:b.h,low:b.l,close:b.c});
+  }
+  const chart=LC.createChart(host,{
+    autoSize:true,
+    layout:{background:{type:LC.ColorType.Solid,color:"#fbf8f2"},textColor:"#5f574e",
+      fontFamily:'"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif',fontSize:11,attributionLogo:false},
+    grid:{vertLines:{color:"#e8e0d3"},horzLines:{color:"#e8e0d3"}},
+    rightPriceScale:{borderColor:"#ddd3c4",minimumWidth:86},
+    timeScale:{borderColor:"#ddd3c4",timeVisible:tf!=="1D",secondsVisible:false},
+    crosshair:{mode:LC.CrosshairMode.Normal},
+    localization:{priceFormatter:p=>klTrim(p),timeFormatter:t=>klWall(t)},
+  });
+  klState.chart=chart;
+  // A股习惯：涨红跌绿
+  const series=chart.addSeries(LC.CandlestickSeries,{
+    upColor:"#a32b1e",downColor:"#1b6647",borderUpColor:"#a32b1e",borderDownColor:"#1b6647",
+    wickUpColor:"#a32b1e",wickDownColor:"#1b6647",priceLineVisible:false,lastValueVisible:true});
+  series.setData(rows);
+  const closes=rows.map(r=>r.close), emaVals={};
+  for(const it of KL_EMA){
+    const vals=klEma(closes,it.p); emaVals[it.p]=vals;
+    const line=chart.addSeries(LC.LineSeries,{color:it.c,lineWidth:1,priceLineVisible:false,
+      lastValueVisible:false,crosshairMarkerVisible:false});
+    line.setData(rows.map((r,i)=>({time:r.time,value:vals[i]})).filter(x=>Number.isFinite(x.value)));
+  }
+  // 关键位：直接取卡片研判的 levels（与页面文字同源）。
+  // 同价位只保留优先级最高的一条，否则右侧轴标签会叠在一起；
+  // 轴标签只给可操作位（失效/触发/目标），支撑压力保留线 + 图例。
+  const lv=(klState.view&&klState.view.levels)||{};
+  const lines=[], used=[];
+  const push=(kind,price)=>{
+    const p=Number(price);
+    if(!p||!isFinite(p)) return;
+    if(used.some(x=>Math.abs(x-p)/Math.max(Math.abs(p),1e-9)<0.0005)) return;
+    used.push(p); lines.push({kind,price:p,title:KL_LINE_LABEL[kind]});
+  };
+  push("invalidation",lv.invalidation);
+  push("trigger",lv.trigger);
+  (lv.targets||[]).slice(0,1).forEach(t=>push("target",t));
+  push("resistance",lv.resistance);
+  push("support",lv.support);
+  const LABELED=["invalidation","trigger","target"];
+  for(const ln of lines){
+    const strong=ln.kind==="trigger"||ln.kind==="invalidation";
+    series.createPriceLine({price:ln.price,color:KL_LINE[ln.kind],lineWidth:strong?2:1,
+      lineStyle:(ln.kind==="trigger"||ln.kind==="support"||ln.kind==="resistance")?LC.LineStyle.Dashed:LC.LineStyle.Solid,
+      axisLabelVisible:LABELED.includes(ln.kind),title:ln.title,
+      axisLabelColor:KL_LINE[ln.kind],axisLabelTextColor:"#fbf8f2"});
+  }
+  const win=tf==="1D"?90:(tf==="60m"?120:180);
+  if(rows.length>win) chart.timeScale().setVisibleLogicalRange({from:rows.length-win,to:rows.length+1});
+  else chart.timeScale().fitContent();
+  klLegend(emaVals,lines,d);
+}
+async function klLoad(){
+  const host=document.getElementById("klHost"), empty=document.getElementById("klEmpty");
+  klRenderHead();
+  if(klState.chart){ try{ klState.chart.remove(); }catch(e){} klState.chart=null; }
+  host.innerHTML=""; host.style.display="none";
+  empty.style.display="flex"; empty.textContent="加载中…";
+  try{
+    const r=await fetch(`/api/kline?key=${encodeURIComponent(klState.key)}&period=${encodeURIComponent(klState.tf)}&limit=200&t=${Date.now()}`);
+    const d=await r.json();
+    if(d&&d.ok){
+      if(d.periods&&!klState.periods){ klState.periods=d.periods; klRenderHead(); }
+      klDraw(d);
+    }else{
+      empty.textContent=(d&&d.error)||"K 线加载失败"; klLegend(null,null,null);
+    }
+  }catch(e){ empty.textContent="K 线加载失败："+e.message; }
+}
+function openKline(scope,key){
+  const views=scope==="watchlist"?((wlCache&&wlCache.views)||{}):((techCache&&techCache.views)||{});
+  klEnsureDom();
+  klState.scope=scope; klState.key=key; klState.view=views[key]||{}; klState.periods=null;
+  // 默认周期：美股只有日线；其余默认 15 分钟（与研判主周期一致）
+  klState.tf=String(key).startsWith("gb_")?"1D":"15m";
+  document.getElementById("klMask").classList.add("show");
+  klLoad();
+}
+function klClose(){
+  const m=document.getElementById("klMask"); if(m) m.classList.remove("show");
+  if(klState.chart){ try{ klState.chart.remove(); }catch(e){} klState.chart=null; }
+}
+document.addEventListener("keydown",e=>{ if(e.key==="Escape") klClose(); });
 
 /* ============ 板块资金流看板 ============ */
 const TREND_CLS={"持续增强":"strong-up","转为增强":"up","增强":"up","震荡":"flat","持平":"flat","转为减弱":"down","减弱":"down","持续减弱":"strong-down"};

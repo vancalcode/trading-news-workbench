@@ -135,6 +135,26 @@ def index():
     return send_from_directory(BASE, "index.html")
 
 
+@app.route("/vendor/<path:name>")
+def vendor(name):
+    """本地化的前端库（lightweight-charts），不依赖外网 CDN。"""
+    return send_from_directory(os.path.join(BASE, "vendor"), name)
+
+
+@app.route("/api/kline")
+def api_kline():
+    """K 线（卡片点击弹窗用）。?key=sh688018&period=15m&limit=180"""
+    key = (request.args.get("key") or "").strip()
+    if not key:
+        return jsonify({"ok": False, "error": "缺少 key"}), 400
+    try:
+        import kline
+        r = kline.bars(key, request.args.get("period", "15m"), request.args.get("limit", 180))
+        return jsonify(r) if r.get("ok") else (jsonify(r), 400)
+    except Exception as e:
+        return jsonify({"ok": False, "error": f"{type(e).__name__}: {e}"}), 500
+
+
 @app.route("/api/data")
 def api_data():
     try:
