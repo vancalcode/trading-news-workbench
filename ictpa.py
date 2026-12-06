@@ -502,8 +502,9 @@ def build_view(name, price, pct, structure, reaction, supports, resistances,
         ups = _uniq_near(sorted({x for x in (up_anchor, res) if x}))
         target = ("上看 " + "，再到 ".join(f"{x:g}" for x in ups)) if ups else "上方空间看前高"
     elif stance.startswith("偏空"):
-        trigger = (f"受压于 {res:g} 阻力，或5分钟反抽 {ef:g} 未站上为空单触发" if ef and res else
-                   f"受压于 {res:g} 阻力、或其下方承压为空单触发" if res else "等待反抽压力受压")
+        # A股个股以做多为主，偏空时给风险规避提示，不写「空单触发」
+        trigger = (f"受压于 {res:g} 阻力，5分钟反抽 {ef:g} 未站上则短线规避" if ef and res else
+                   f"受压于 {res:g} 阻力、或其下方承压，短线规避" if res else "反抽受压，短线规避")
         invalidation = (f"5分钟站上 {eh:g}（或15分钟站上 {res:g}）则研判失效" if eh and res else
                         f"15分钟站上 {res:g} 则研判失效" if res else "站上近期前高则失效")
         downs = _uniq_near(sorted({x for x in (down_anchor, sup) if x}, reverse=True))
@@ -512,6 +513,71 @@ def build_view(name, price, pct, structure, reaction, supports, resistances,
         trigger = f"在 {sup:g}—{res:g} 区间内高抛低吸，等结构突破定方向" if sup and res else "等待结构突破给出方向"
         invalidation = "区间边界被有效突破则转为趋势思路"
         target = f"上有 {res:g} 压力、下有 {sup:g} 支撑" if sup and res else "关注前高前低"
+
+    # ---- 精简依据：大白话短句用于展示；完整推理保留到 reasoning_detail ----
+    short = []
+    tr = structure.get("trend", "")
+    ev = structure.get("event", "")
+    if ev.startswith("向下跌破"):
+        short.append("15分钟跌破前低，空头延续" if tr.startswith("下降") else "15分钟转弱，警惕反转")
+    elif ev.startswith("向上突破"):
+        short.append("15分钟站上前高，多头延续" if tr.startswith("上升") else "15分钟转强，或已反转")
+    elif tr.startswith("下降"):
+        short.append("15分钟高点降低，空头结构")
+    elif tr.startswith("上升"):
+        short.append("15分钟高点抬高，多头结构")
+    else:
+        short.append("15分钟区间震荡，方向不明")
+
+    def _align_tag(s):
+        if not s:
+            return None
+        a = s.get("align", "")
+        if a == "多头排列":
+            return "多"
+        if a == "空头排列":
+            return "空"
+        return "纠缠"
+
+    a60, a15 = _align_tag(m60), _align_tag(m15)
+    if a60 and a15:
+        if a60 == a15 == "空":
+            short.append("60分与15分均线都空头")
+        elif a60 == a15 == "多":
+            short.append("60分与15分均线都多头")
+        else:
+            short.append(f"60分均线{a60}、15分均线{a15}，信号不一")
+    elif a15:
+        short.append(f"15分均线{a15}")
+
+    if pct <= -3:
+        short.append(f"当日跌{abs(pct):.1f}%，卖方主导")
+    elif pct <= -2:
+        short.append(f"当日跌{abs(pct):.1f}%，略偏弱")
+    elif pct >= 3:
+        short.append(f"当日涨{pct:.1f}%，买方主导")
+    elif pct >= 2:
+        short.append(f"当日涨{pct:.1f}%，略偏强")
+
+    if range_pos:
+        short.append(f"处于近期区间{range_pos['zone'].replace('区间', '')}")
+
+    sig = " ".join(reaction.get("signals") or [])
+    if reaction["verdict"].startswith("支撑有效"):
+        short.append("支撑位有承接")
+    elif reaction["verdict"].startswith("压力有效"):
+        short.append("压力位受阻")
+    elif "大阴" in sig:
+        short.append("收出大阴线")
+    elif "大阳" in sig:
+        short.append("收出大阳线")
+
+    if score > 0 and m60 and m60["align"] == "空头排列":
+        short.append("逆60分趋势，当反弹看")
+    if score < 0 and m60 and m60["align"] == "多头排列":
+        short.append("逆60分趋势，当回调看")
+
+    short_txt = "；".join(short)
 
     headline_map = {
         "偏多": f"{name} 到支撑有承接，短线偏多看待",
@@ -524,7 +590,8 @@ def build_view(name, price, pct, structure, reaction, supports, resistances,
     return {
         "stance": stance, "confidence": conf, "tf": tf_label,
         "headline": headline_map.get(stance, f"{name} 方向待定"),
-        "reasoning": "；".join(reason_parts),
+        "reasoning": short_txt,
+        "reasoning_detail": "；".join(reason_parts),
         "trigger": trigger, "invalidation": invalidation, "target": target,
         "day_high": dh, "day_low": dl, "score": score,
     }
