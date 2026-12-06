@@ -130,7 +130,9 @@ def _parse_tencent_extra(raw):
     """腾讯行情补充：换手率、量比、市盈率、流通市值。返回 {key: {...}}"""
     out = {}
     for line in raw.split(";"):
-        if '~"' not in line:
+        # 腾讯格式：v_sh688018="1~名称~代码~..." —— 用 v_ 前缀预筛，
+        # 不能用 '~"'（真实串里是 =\"1~，没有 ~" 组合）
+        if 'v_' not in line or '="' not in line:
             continue
         m = re.search(r'v_(\w+)="([^"]+)"', line)
         if not m:
