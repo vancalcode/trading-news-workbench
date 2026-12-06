@@ -15,6 +15,7 @@
   - /api/data          返回最新数据（含刷新提示）
   - /api/quotes        返回 30 秒级报价（前端局部更新价格用）
   - 个股盯盘线程：自选股每 30 秒同步刷新报价与技术面研判（PA + 均线/量价/相对强弱）
+  - 个股预警：每轮研判后评估失效/关键位/触发/目标/异动/量价/均线/相对强弱，触发发邮件
   - /api/watchlist     自选股清单 + 研判 + 报价
   - /api/watchlist/add /api/watchlist/remove  增删自选股
   - /api/monitor/inspect  手动触发一次巡检

@@ -391,6 +391,30 @@ def analyze_reaction(bars, supports, resistances, price, tf=15):
 
 
 # ---------- 6. 综合研判 ----------
+def _levels(stance, sup, res, supports, resistances, ef, eh, el, ups, downs):
+    """给预警引擎用的结构化点位，避免从中文 trigger/target 里反解数字。"""
+    def r(x):
+        try:
+            return round(float(x), 4)
+        except (TypeError, ValueError):
+            return None
+
+    out = {
+        "support": r(sup), "support_low": r(supports[0]["low"]) if supports else None,
+        "resistance": r(res), "resistance_high": r(resistances[0]["high"]) if resistances else None,
+        "trigger": None, "invalidation": None, "targets": [],
+    }
+    if stance.startswith("偏多"):
+        out["trigger"] = r(ef) or r(sup)
+        out["invalidation"] = r(el) or r(sup)
+        out["targets"] = [r(x) for x in ups if r(x)]
+    elif stance.startswith("偏空"):
+        out["trigger"] = r(ef) or r(res)
+        out["invalidation"] = r(eh) or r(res)
+        out["targets"] = [r(x) for x in downs if r(x)]
+    return out
+
+
 def build_view(name, price, pct, structure, reaction, supports, resistances,
                tf_label="15分钟", day_high=None, day_low=None,
                ma_states=None, range_pos=None, entry=None, daily_structure=None):
@@ -492,6 +516,7 @@ def build_view(name, price, pct, structure, reaction, supports, resistances,
     ef = (entry or {}).get("ema_fast")
     eh = (entry or {}).get("recent_high")
     el = (entry or {}).get("recent_low")
+    ups, downs = [], []
 
     if stance.startswith("偏多"):
         trigger = (f"5分钟站上 {ef:g} 并守住 {sup:g} 为做多触发" if ef and sup else
@@ -593,6 +618,7 @@ def build_view(name, price, pct, structure, reaction, supports, resistances,
         "reasoning": short_txt,
         "reasoning_detail": "；".join(reason_parts),
         "trigger": trigger, "invalidation": invalidation, "target": target,
+        "levels": _levels(stance, sup, res, supports, resistances, ef, eh, el, ups, downs),
         "day_high": dh, "day_low": dl, "score": score,
     }
 
@@ -652,7 +678,8 @@ def analyze_symbol(sym, quote, kline, tf=15, multi=None):
         "day_low": _num(quote.get("low"), 0) or None,
         "zones": {"supports": supports, "resistances": resistances},
         "structure": structure, "ma": ma_states, "entry": entry,
-        "range_pos": rp, "reaction": reaction, "view": view,
+        "range_pos": rp, "reaction": reaction,
+        "levels": view.get("levels") or {}, "view": view,
     })
     return base
 

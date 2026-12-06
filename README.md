@@ -76,9 +76,12 @@ http://localhost:8899
 | `history_store.py` | **本地 K 线库**：落在 data-infra 统一数据目录的 `watchlist_bars.sqlite3`，添加标的时 backfill 四周期历史，报价到达后增量同步 + 合成 live bar，研判读本地库即时计算 |
 | `watchlist.py` | **个股盯盘行情层**：自选股增删、A股/OKX 代码规范化、新浪+腾讯 / OKX 分流、30 秒报价线程 |
 | `watchlist_view.py` | **个股研判层**：复用 PA + 多周期均线 + 量价配合/相对大盘强弱/换手率，读本地 K 线库即时计算，由报价线程同步触发（30 秒） |
+| `alerts.py` | **个股预警引擎**：失效/关键位/触发/目标/快速波动/量价/均线/相对强弱/立场翻转，状态机 + 冷却 + 邮件队列 |
 | `watchlist.json` | 自选股清单（手动/页面增删，持久化） |
 | `watchlist_view.json` | 个股技术面研判结果（运行生成） |
-| `mailer.py` | 邮件推送：SMTP/AgentMail 双方式，未配置时只出预览 |
+| `watchlist_alert_state.json` | 预警状态（每标的价格历史、上次触发时间），运行生成、已 gitignore |
+| `mailer.py` | 邮件推送：SMTP/AgentMail 双方式；优先读本机 `mail_config.local.json`，未配置时只出预览 |
+| `mail_config.local.json` | 本机邮箱凭据（0600、已 gitignore），不进仓库 |
 | `monitor_rules.json` | 盯盘配置：敏感阈值、盯盘时点、标的、刷新节奏、邮件、关键词 |
 | `monitor_log.json` | 巡检审计日志（最近200次），运行生成；前端不再展示 |
 | `fund_flow.py` | 板块资金流模块：17板块主力净流入 + 近3/5日趋势 + 成分股相对资金流 Top10 |
@@ -211,7 +214,7 @@ http://localhost:8899
 
 **买卖参考四档**：偏多关注 / 偏空警惕 / 观望 / 中性震荡。不写"买/卖"指令，每条判断都带依据。
 
-**邮件配置**（`monitor_rules.json` 的 `mail` 段）：已配置 163 邮箱，凭据通过环境变量注入（不进仓库）。如需换邮箱，环境变量方式：
+**邮件配置**（`monitor_rules.json` 的 `mail` 段）：已配置 163 邮箱；本机凭据放在 `mail_config.local.json`（权限 0600、已 gitignore），环境变量 `WB_MAIL_*` 仍可覆盖。如需换邮箱，配置结构：
 
 ```json
 "mail": {
@@ -230,11 +233,31 @@ http://localhost:8899
 
 QQ/163 用**授权码**（非登录密码），Gmail 用应用专用密码。也支持 `provider: "agentmail"`（填 `agentmail_api_key` + `agentmail_inbox`）。配好后点工作台的「测试邮件」验证。
 
-**安全提示**：邮箱凭据建议用环境变量注入，不要写进配置文件（该文件会同步到 Git 仓库）：
+**安全提示**：`monitor_rules.json` 会同步到 Git，**不要把授权码写进去**；本机用 `mail_config.local.json`（已忽略）或环境变量：
 
 ```bash
 WB_MAIL_USER=你的邮箱 WB_MAIL_PASS=授权码 WB_MAIL_TO=收件人 python3 server.py
 ```
+
+---
+
+## 个股预警（`alerts.py`）
+
+每轮个股研判落盘后（30 秒）评估一次；同一规则有独立冷却，状态落 `watchlist_alert_state.json`，服务重启不会重复报。触发后汇总成**一封邮件**，P0 会在标题前加 `P0`。
+
+| 规则 | 级别 | 触发条件 |
+|---|---|---|
+| 失效 | **P0** | 价格反向穿过 `invalidation`（偏多跌破 / 偏空站上） |
+| 关键位突破 | P1 | 价格穿过上一轮最近支撑/压力，带 0.2% 缓冲 |
+| 触发位 | P1 | 价格触及 5 分钟触发位（偏多站上 / 偏空反抽站上） |
+| 目标到达 | P1 | 价格到达第一目标 |
+| 快速波动 | P1 | 1/3/5 分钟涨跌 ≥ `max(下限, ATR倍数 × ATR%)`；A股 1.0%/1.5×，OKX 1.5%/2.0× |
+| 研判翻转 | P1 | 立场类别变化且净分变化 ≥3 |
+| 量价异常 | P2 | 15 分钟量比 ≥2 且当日涨跌 ≥1% |
+| 15/60 分均线 | P2 | 价格穿过 15 分 EMA10 / 60 分 MA20（0.25% 缓冲） |
+| 相对强弱 | P2 | 相对大盘/BTC 的强弱 ≥2% |
+
+A 股只在 09:30–11:30、13:00–15:00 评估；OKX 7×24 评估。参数在 `monitor_rules.json` 的 `watchlist_alerts` 段，每条规则可单独改阈值/冷却。预警只做提醒，不自动下单；操作提示仍以卡片为准。
 
 ---
 

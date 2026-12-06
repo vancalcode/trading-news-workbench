@@ -761,5 +761,47 @@
       "entry_slow": 10,
       "range_lookback": 20
     }
+  },
+  "watchlist_alerts": {
+    "enabled": true,
+    "email": true,
+    "fast_move": {
+      "window_seconds": 300,
+      "atr_mult": 1.5,
+      "min_pct": 1.0,
+      "okx_atr_mult": 2.0,
+      "okx_min_pct": 1.5,
+      "cooldown_seconds": 600
+    },
+    "zone_break": {
+      "buffer_pct": 0.2,
+      "cooldown_seconds": 900
+    },
+    "trigger_hit": {
+      "cooldown_seconds": 900
+    },
+    "target_hit": {
+      "cooldown_seconds": 1800
+    },
+    "invalidation": {
+      "cooldown_seconds": 1800
+    },
+    "volume_price": {
+      "vol_ratio": 2.0,
+      "min_pct": 1.0,
+      "cooldown_seconds": 1800
+    },
+    "ma_break": {
+      "buffer_pct": 0.25,
+      "cooldown_seconds": 1800
+    },
+    "relative": {
+      "threshold_pct": 2.0,
+      "cooldown_seconds": 3600
+    },
+    "stance_flip": {
+      "min_score_delta": 3,
+      "cooldown_seconds": 1800
+    }
   }
 }

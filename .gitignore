@@ -8,3 +8,6 @@ __pycache__/
 quotes.json
 watchlist_quotes.json
 watchlist_view.json
+mail_config.local.json
+watchlist_alert_state.json
+watchlist_alert_history.json

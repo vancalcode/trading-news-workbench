@@ -35,6 +35,34 @@ def _ma(bars, n):
     return sum(closes) / len(closes) if len(closes) == n else None
 
 
+def _atr(bars, n=14):
+    """ATR(n)，给预警按波动率定阈值。"""
+    if len(bars) < n + 1:
+        return None
+    trs = []
+    for i in range(1, len(bars)):
+        h = float(bars[i].get("high") or 0)
+        l = float(bars[i].get("low") or 0)
+        pc = float(bars[i - 1].get("close") or 0)
+        if h <= 0 or l <= 0:
+            continue
+        trs.append(max(h - l, abs(h - pc), abs(l - pc)))
+    return sum(trs[-n:]) / n if len(trs) >= n else None
+
+
+def _vol_ratio(bars, n=20):
+    """上一根已完成 15 分钟 K 的量 / 前 n 根均量。live bar 的 volume 不可靠，跳过。"""
+    if len(bars) < n + 2:
+        return None
+    last = float(bars[-2].get("volume") or 0)
+    base = [float(b.get("volume") or 0) for b in bars[-n - 2:-2]]
+    base = [v for v in base if v > 0]
+    if last <= 0 or not base:
+        return None
+    avg = sum(base) / len(base)
+    return last / avg if avg else None
+
+
 def stock_metrics(key, quote, daily_bars, market_pct, rel_name="大盘"):
     """个股特有指标：均线系统、量价配合、相对强弱、换手率。"""
     out = {"ma": {}, "ma_align": "数据不足", "vol_price": "—", "relative": "—",
@@ -123,6 +151,8 @@ def analyze_one(stock, quote, market_pct, btc_pct=0):
     else:
         rel_name, rel_base = "大盘", market_pct
 
+    atr15 = _atr(intra)
+    vr15 = _vol_ratio(intra)
     multi = {
         "ma": ictpa.build_ma_states(daily, m60, intra),
         "entry": ictpa.entry_points(m5),
@@ -146,6 +176,9 @@ def analyze_one(stock, quote, market_pct, btc_pct=0):
         "asof": (q.get("quote_date", "") + " " if q.get("quote_date") else "") + q.get("quote_time", ""),
         "quote_time": q.get("quote_time", ""),
         "metrics": metrics,
+        "atr15": round(atr15, 4) if atr15 else None,
+        "atr_pct": round(atr15 / q["price"] * 100, 2) if atr15 and q.get("price") else None,
+        "vol_ratio_15m": round(vr15, 2) if vr15 else None,
         "data_level": (view or {}).get("data_level", "limited"),
     }
     if view:
@@ -156,6 +189,8 @@ def analyze_one(stock, quote, market_pct, btc_pct=0):
             "ma": view.get("ma", {}),
             "entry": view.get("entry"),
             "range_pos": view.get("range_pos"),
+            "levels": view.get("levels") or {},
+            "reaction": view.get("reaction"),
             "tf_label": view.get("tf_label", ""),
             "day_high": view.get("day_high"), "day_low": view.get("day_low"),
         })
@@ -227,6 +262,11 @@ def refresh_view(verbose=False):
                    "views": views, "count": len(views),
                    "market_pct": round(market_pct, 2)}
         _write(payload)
+        try:
+            import alerts
+            alerts.evaluate(payload)
+        except Exception as e:
+            print(f"[个股预警] 评估失败: {type(e).__name__} {e}")
         if verbose:
             print(f"[个股研判] {len(views)} 只自选股已刷新")
         return payload

@@ -1,0 +1,495 @@
+#!/usr/bin/env python3
+"""
+个股预警引擎 —— 挂在每轮个股研判之后运行
+
+设计原则：
+  · 只在状态变化时触发（不重复报同一个压力位）
+  · 阈值按 ATR 校准（A股/OKX 两套）
+  · 每条规则独立冷却，状态落盘，重启不重复报
+  · 触发后汇总成一封邮件，避免每 30 秒一封
+
+规则：
+  P0 失效          价格反向穿过 invalidation
+  P1 关键位突破    价格穿过最近支撑/压力（带缓冲）
+  P1 触发位        价格触及 5 分钟触发位
+  P1 目标到达      价格到达第一目标
+  P1 快速波动      1/3/5 分钟涨跌超过 ATR 阈值
+  P1 研判翻转      立场类别变化且净分变化足够大
+  P2 量价异常      15 分钟量比放大且当日同向波动
+  P2 均线失守      价格穿过 15 分 EMA10 / 60 分 MA20
+  P2 相对强弱      相对大盘/BTC 的强弱超过阈值
+"""
+import os
+import json
+import time
+import queue
+import threading
+from datetime import datetime
+
+BASE = os.path.dirname(os.path.abspath(__file__))
+VIEW_PATH = os.path.join(BASE, "watchlist_view.json")
+QUOTES_PATH = os.path.join(BASE, "watchlist_quotes.json")
+STATE_PATH = os.path.join(BASE, "watchlist_alert_state.json")
+HISTORY_PATH = os.path.join(BASE, "watchlist_alert_history.json")
+
+with open(os.path.join(BASE, "monitor_rules.json"), encoding="utf-8") as f:
+    RULES = json.load(f)
+CFG = RULES.get("watchlist_alerts", {})
+
+_lock = threading.RLock()
+_q = queue.Queue()
+_worker = None
+_worker_lock = threading.Lock()
+
+RULE_LABEL = {
+    "invalidation": "失效",
+    "zone_break": "关键位突破",
+    "trigger_hit": "触发位",
+    "target_hit": "目标到达",
+    "fast_move": "快速波动",
+    "volume_price": "量价异常",
+    "ma_break_m15": "15分均线",
+    "ma_break_m60": "60分均线",
+    "relative": "相对强弱",
+    "stance_flip": "研判翻转",
+}
+LEVEL_RANK = {"P0": 0, "P1": 1, "P2": 2}
+
+
+def _load_json(path, default):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return default
+
+
+def _save_json(path, data):
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, path)
+
+
+def _cfg(name, defaults):
+    out = dict(defaults)
+    out.update(CFG.get(name) or {})
+    return out
+
+
+def _stance_cat(stance):
+    if "偏多" in (stance or ""):
+        return "bull"
+    if "偏空" in (stance or ""):
+        return "bear"
+    return "neutral"
+
+
+def _cn_session(now=None):
+    now = now or datetime.now()
+    hm = now.hour * 60 + now.minute
+    return (9 * 60 + 30 <= hm <= 11 * 60 + 30) or (13 * 60 <= hm <= 15 * 60)
+
+
+def _in_session(key, a_stale=False):
+    if str(key).startswith("okx_"):
+        return True
+    return (not a_stale) and _cn_session()
+
+
+def _fmt(x):
+    try:
+        return f"{float(x):g}"
+    except (TypeError, ValueError):
+        return "—"
+
+
+def _can_fire(st, rule, cooldown):
+    last = (st.get("fired") or {}).get(rule)
+    return not last or (time.time() - float(last) >= cooldown)
+
+
+def _mark(st, rule):
+    st.setdefault("fired", {})[rule] = time.time()
+
+
+def _add_history(st, ts, price):
+    hist = [x for x in (st.get("history") or []) if ts - float(x[0]) <= 900]
+    hist.append([ts, price])
+    st["history"] = hist[-40:]
+
+
+def _move(hist, ts, price, window):
+    if not hist:
+        return None
+    cutoff = ts - window
+    older = [x for x in hist if float(x[0]) >= cutoff]
+    if not older:
+        return None
+    first = older[0]
+    if ts - float(first[0]) < window * 0.6:
+        return None
+    base = float(first[1])
+    return (price - base) / base * 100 if base else None
+
+
+def _fast_move(v, st):
+    c = _cfg("fast_move", {
+        "window_seconds": 300, "atr_mult": 1.5, "min_pct": 1.0,
+        "okx_atr_mult": 2.0, "okx_min_pct": 1.5, "cooldown_seconds": 600,
+    })
+    price = float(v.get("price") or 0)
+    if price <= 0:
+        return None
+    hist = st.get("history") or []
+    ts = time.time()
+    best = None
+    for window in (60, 180, int(c["window_seconds"])):
+        mv = _move(hist, ts, price, window)
+        if mv is not None and (best is None or abs(mv) > abs(best[1])):
+            best = (window, mv)
+    if not best:
+        return None
+    window, mv = best
+    is_okx = str(v.get("key", "")).startswith("okx_")
+    atr_pct = float(v.get("atr_pct") or 0)
+    atr_mult = c["okx_atr_mult"] if is_okx else c["atr_mult"]
+    min_pct = c["okx_min_pct"] if is_okx else c["min_pct"]
+    threshold = max(float(min_pct), atr_mult * atr_pct) if atr_pct > 0 else float(min_pct)
+    if abs(mv) < threshold:
+        return None
+    if not _can_fire(st, "fast_move", c["cooldown_seconds"]):
+        return None
+    _mark(st, "fast_move")
+    direction = "上涨" if mv > 0 else "下跌"
+    return (f"{window // 60} 分钟{direction} {abs(mv):.2f}%（阈值 {threshold:.2f}%），"
+            f"现价 {_fmt(price)}")
+
+
+def _zone_break(v, st, levels=None):
+    c = _cfg("zone_break", {"buffer_pct": 0.2, "cooldown_seconds": 900})
+    levels = levels or v.get("levels") or {}
+    zones = v.get("zones") or {}
+    price = float(v.get("price") or 0)
+    prev = st.get("last_price")
+    if price <= 0 or prev is None:
+        return None
+    buf = price * float(c["buffer_pct"]) / 100
+    sup_low = levels.get("support_low")
+    res_high = levels.get("resistance_high")
+    if sup_low and prev >= float(sup_low) and price < float(sup_low) - buf:
+        if not _can_fire(st, "zone_break", c["cooldown_seconds"]):
+            return None
+        _mark(st, "zone_break")
+        sups = [z for z in (zones.get("supports") or []) if float(z.get("center") or 0) < price]
+        nxt = sups[0].get("center") if sups else None
+        extra = f"；下一档支撑 {_fmt(nxt)}" if nxt else ""
+        return f"现价 {_fmt(price)} 跌破 15 分钟支撑 {_fmt(sup_low)}（缓冲 {c['buffer_pct']}%）{extra}"
+    if res_high and prev <= float(res_high) and price > float(res_high) + buf:
+        if not _can_fire(st, "zone_break", c["cooldown_seconds"]):
+            return None
+        _mark(st, "zone_break")
+        # 突破后原压力会被过滤掉，取现价上方最近的一档
+        ress = [z for z in (zones.get("resistances") or []) if float(z.get("center") or 0) > price]
+        nxt = ress[0].get("center") if ress else None
+        extra = f"；下一档压力 {_fmt(nxt)}" if nxt else ""
+        return f"现价 {_fmt(price)} 突破 15 分钟压力 {_fmt(res_high)}（缓冲 {c['buffer_pct']}%）{extra}"
+    return None
+
+
+def _trigger_hit(v, st):
+    c = _cfg("trigger_hit", {"cooldown_seconds": 900})
+    levels = v.get("levels") or {}
+    trig = levels.get("trigger")
+    price = float(v.get("price") or 0)
+    prev = st.get("last_price")
+    if not trig or price <= 0 or prev is None:
+        return None
+    cat = _stance_cat(v.get("view", {}).get("stance"))
+    if cat == "neutral":
+        return None
+    if not (float(prev) < float(trig) <= price):
+        return None
+    if not _can_fire(st, "trigger_hit", c["cooldown_seconds"]):
+        return None
+    _mark(st, "trigger_hit")
+    if cat == "bull":
+        return f"站上 5 分钟触发位 {_fmt(trig)}，现价 {_fmt(price)}；观察能否守住"
+    return f"反抽站上 5 分钟触发位 {_fmt(trig)}，现价 {_fmt(price)}；短线规避条件失效，防转强"
+
+
+def _target_hit(v, st, levels=None):
+    c = _cfg("target_hit", {"cooldown_seconds": 1800})
+    levels = levels or v.get("levels") or {}
+    targets = levels.get("targets") or []
+    price = float(v.get("price") or 0)
+    prev = st.get("last_price")
+    if not targets or price <= 0 or prev is None:
+        return None
+    target = float(targets[0])
+    cat = _stance_cat(v.get("view", {}).get("stance"))
+    hit = (cat == "bull" and float(prev) < target <= price) or \
+          (cat == "bear" and float(prev) > target >= price)
+    if not hit:
+        return None
+    if not _can_fire(st, "target_hit", c["cooldown_seconds"]):
+        return None
+    _mark(st, "target_hit")
+    return f"现价 {_fmt(price)} 到达目标 {_fmt(target)}；考虑减仓/上移保护"
+
+
+def _invalidation(v, st, levels=None):
+    c = _cfg("invalidation", {"cooldown_seconds": 1800})
+    levels = levels or v.get("levels") or {}
+    inv = levels.get("invalidation")
+    price = float(v.get("price") or 0)
+    prev = st.get("last_price")
+    if not inv or price <= 0 or prev is None:
+        return None
+    cat = _stance_cat(v.get("view", {}).get("stance"))
+    hit = (cat == "bull" and float(prev) > float(inv) >= price) or \
+          (cat == "bear" and float(prev) < float(inv) <= price)
+    if not hit:
+        return None
+    if not _can_fire(st, "invalidation", c["cooldown_seconds"]):
+        return None
+    _mark(st, "invalidation")
+    side = "跌破" if cat == "bull" else "站上"
+    return f"现价 {_fmt(price)} {side}失效位 {_fmt(inv)}，原{'偏多' if cat == 'bull' else '偏空'}研判失效"
+
+
+def _volume_price(v, st):
+    c = _cfg("volume_price", {"vol_ratio": 2.0, "min_pct": 1.0, "cooldown_seconds": 1800})
+    vr = v.get("vol_ratio_15m")
+    if vr is None:
+        vr = (v.get("metrics") or {}).get("vol_ratio")
+    pct = float(v.get("pct") or 0)
+    if vr is None or float(vr) < float(c["vol_ratio"]) or abs(pct) < float(c["min_pct"]):
+        return None
+    if not _can_fire(st, "volume_price", c["cooldown_seconds"]):
+        return None
+    _mark(st, "volume_price")
+    kind = "放量下跌" if pct < 0 else "放量上涨"
+    return f"15 分钟量比 {float(vr):.2f}，当日{pct:+.2f}%，{kind}；现价 {_fmt(v.get('price'))}"
+
+
+def _ma_break(v, st, which, label):
+    c = _cfg("ma_break", {"buffer_pct": 0.25, "cooldown_seconds": 1800})
+    ma = ((v.get("ma") or {}).get(which) or {})
+    line = ma.get("slow_val")
+    price = float(v.get("price") or 0)
+    prev = st.get("last_price")
+    if not line or price <= 0 or prev is None:
+        return None
+    line = float(line)
+    buf = line * float(c["buffer_pct"]) / 100
+    rule = f"ma_break_{which}"
+    if float(prev) >= line and price < line - buf:
+        if not _can_fire(st, rule, c["cooldown_seconds"]):
+            return None
+        _mark(st, rule)
+        return f"现价 {_fmt(price)} 跌破 {label} {_fmt(line)}（缓冲 {c['buffer_pct']}%）"
+    if float(prev) <= line and price > line + buf:
+        if not _can_fire(st, rule, c["cooldown_seconds"]):
+            return None
+        _mark(st, rule)
+        return f"现价 {_fmt(price)} 站上 {label} {_fmt(line)}（缓冲 {c['buffer_pct']}%）"
+    return None
+
+
+def _relative(v, st):
+    c = _cfg("relative", {"threshold_pct": 2.0, "cooldown_seconds": 3600})
+    rel = (v.get("metrics") or {}).get("rel_pct")
+    if rel is None:
+        return None
+    rel = float(rel)
+    if abs(rel) < float(c["threshold_pct"]):
+        return None
+    if not _can_fire(st, "relative", c["cooldown_seconds"]):
+        return None
+    _mark(st, "relative")
+    txt = (v.get("metrics") or {}).get("relative") or f"{rel:+.2f}%"
+    return f"{txt}；现价 {_fmt(v.get('price'))}"
+
+
+def _stance_flip(v, st):
+    c = _cfg("stance_flip", {"min_score_delta": 3, "cooldown_seconds": 1800})
+    old = st.get("stance")
+    if not old:
+        return None
+    new = (v.get("view") or {}).get("stance") or "中性"
+    old_score = float(st.get("score") or 0)
+    new_score = float((v.get("view") or {}).get("score") or 0)
+    if _stance_cat(old) == _stance_cat(new):
+        return None
+    if abs(new_score - old_score) < float(c["min_score_delta"]):
+        return None
+    if not _can_fire(st, "stance_flip", c["cooldown_seconds"]):
+        return None
+    _mark(st, "stance_flip")
+    return f"立场由 {old} → {new}（净分 {old_score:g} → {new_score:g}），现价 {_fmt(v.get('price'))}"
+
+
+def _make_alert(v, rule, level, text):
+    return {
+        "key": v.get("key", ""), "name": v.get("name", v.get("key", "")),
+        "market": v.get("market", ""), "rule": rule,
+        "label": RULE_LABEL.get(rule, rule), "level": level,
+        "text": text, "price": v.get("price"), "stance": (v.get("view") or {}).get("stance", ""),
+    }
+
+
+def evaluate(payload):
+    """评估一轮研判，返回本轮触发的 alerts；有触发时异步发邮件。"""
+    if not CFG.get("enabled", True):
+        return []
+    views = (payload or {}).get("views") or {}
+    if not views:
+        return []
+
+    with _lock:
+        state = _load_json(STATE_PATH, {"symbols": {}})
+        if state.get("last_view_updated_at") == payload.get("updated_at"):
+            return []
+
+        quotes = _load_json(QUOTES_PATH, {})
+        a_stale = bool(quotes.get("a_stale"))
+        now = time.time()
+        alerts = []
+        symbols = state.setdefault("symbols", {})
+
+        for key, v in views.items():
+            price = float(v.get("price") or 0)
+            if price <= 0 or not _in_session(key, a_stale):
+                continue
+            st = symbols.get(key)
+            if st is None:
+                symbols[key] = {
+                    "last_price": price, "last_ts": now, "history": [[now, price]],
+                    "stance": (v.get("view") or {}).get("stance", ""),
+                    "score": (v.get("view") or {}).get("score", 0),
+                    "last_levels": v.get("levels") or {}, "fired": {},
+                }
+                continue
+
+            last_ts = float(st.get("last_ts") or 0)
+            if now - last_ts > 300:
+                st.update({
+                    "last_price": price, "last_ts": now, "history": [[now, price]],
+                    "stance": (v.get("view") or {}).get("stance", ""),
+                    "score": (v.get("view") or {}).get("score", 0),
+                    "last_levels": v.get("levels") or {}, "fired": {},
+                })
+                continue
+
+            # 用上一轮的点位判断"穿越"：突破后原压力会从当前 zones 消失，
+            # 只看当前点位会永远漏掉压力突破。
+            prev_levels = st.get("last_levels") or (v.get("levels") or {})
+            # 按优先级评估；同一轮可多条
+            for rule, level, fn in (
+                ("invalidation", "P0", lambda vv, ss: _invalidation(vv, ss, prev_levels)),
+                ("zone_break", "P1", lambda vv, ss: _zone_break(vv, ss, prev_levels)),
+                ("trigger_hit", "P1", _trigger_hit),
+                ("target_hit", "P1", lambda vv, ss: _target_hit(vv, ss, prev_levels)),
+                ("fast_move", "P1", _fast_move),
+                ("stance_flip", "P1", _stance_flip),
+                ("volume_price", "P2", _volume_price),
+            ):
+                text = fn(v, st)
+                if text:
+                    alerts.append(_make_alert(v, rule, level, text))
+            for which, label, rule in (("m15", "15分EMA10", "ma_break_m15"),
+                                       ("m60", "60分MA20", "ma_break_m60")):
+                text = _ma_break(v, st, which, label)
+                if text:
+                    alerts.append(_make_alert(v, rule, "P2", text))
+            text = _relative(v, st)
+            if text:
+                alerts.append(_make_alert(v, "relative", "P2", text))
+
+            st.update({
+                "last_price": price, "last_ts": now,
+                "stance": (v.get("view") or {}).get("stance", ""),
+                "score": (v.get("view") or {}).get("score", 0),
+                "last_levels": v.get("levels") or {},
+            })
+            _add_history(st, now, price)
+
+        state["last_view_updated_at"] = payload.get("updated_at")
+        state["updated_at"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        _save_json(STATE_PATH, state)
+
+    if alerts:
+        _append_history(alerts)
+        if CFG.get("email", True):
+            _enqueue(_report(alerts))
+    return alerts
+
+
+def _report(alerts):
+    alerts = sorted(alerts, key=lambda a: (LEVEL_RANK.get(a["level"], 9), a["key"]))
+    p0 = any(a["level"] == "P0" for a in alerts)
+    title = ("P0 " if p0 else "") + f"个股预警 · {len(alerts)} 条"
+    blocks = []
+    for a in alerts:
+        text = f"[{a['level']}] {a['text']}"
+        if a.get("stance"):
+            text += f"；当前研判 {a['stance']}"
+        tone = "orange" if a["level"] == "P0" else ("red" if "上涨" in a["text"] or "突破" in a["text"] or "站上" in a["text"] else "green")
+        blocks.append({"name": f"{a['name']} · {a['label']}", "text": text, "tone": tone})
+    return {
+        "title": title,
+        "time": datetime.now().strftime("%Y-%m-%d %H:%M"),
+        "mode": "个股盯盘 · 预警",
+        "blocks": blocks,
+    }
+
+
+def _append_history(alerts):
+    try:
+        hist = _load_json(HISTORY_PATH, [])
+        ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        for a in alerts:
+            hist.append({**a, "time": ts})
+        _save_json(HISTORY_PATH, hist[-200:])
+    except Exception as e:
+        print(f"[个股预警] 写历史失败: {type(e).__name__} {e}")
+
+
+def _ensure_worker():
+    global _worker
+    with _worker_lock:
+        if _worker and _worker.is_alive():
+            return
+        _worker = threading.Thread(target=_mail_worker, daemon=True, name="watchlist-alert-mail")
+        _worker.start()
+
+
+def _mail_worker():
+    import mailer
+    while True:
+        report = _q.get()
+        try:
+            r = mailer.send(report)
+            print(f"[个股预警] 邮件 {r.get('mode')} - {r.get('reason') or r.get('sent_at', '')}")
+        except Exception as e:
+            print(f"[个股预警] 邮件发送失败: {type(e).__name__} {e}")
+        finally:
+            _q.task_done()
+
+
+def _enqueue(report):
+    if os.environ.get("WB_ALERTS_DRY_RUN") == "1":
+        print(f"[个股预警][dry-run] {report['title']}: " +
+              " | ".join(b["text"] for b in report["blocks"]))
+        return
+    _ensure_worker()
+    _q.put(report)
+
+
+if __name__ == "__main__":
+    p = _load_json(VIEW_PATH, {})
+    print(f"views={len(p.get('views') or {})} updated_at={p.get('updated_at')}")
+    out = evaluate(p)
+    for a in out:
+        print(a["level"], a["name"], a["label"], a["text"])

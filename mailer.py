@@ -21,7 +21,18 @@ with open(os.path.join(BASE, "monitor_rules.json"), encoding="utf-8") as f:
     RULES = json.load(f)
 MAIL = RULES.get("mail", {})
 
-# 凭据优先从环境变量读取（避免明文进仓库）
+# 本机凭据文件（已 gitignore）：优先于仓库里的空配置，避免把授权码写进版本库
+_local_mail = os.path.join(BASE, "mail_config.local.json")
+if os.path.exists(_local_mail):
+    try:
+        with open(_local_mail, encoding="utf-8") as f:
+            _local_cfg = json.load(f)
+        if isinstance(_local_cfg, dict):
+            MAIL.update({k: v for k, v in _local_cfg.items() if v not in (None, "", [])})
+    except Exception as e:
+        print(f"[邮件] 本地配置读取失败: {type(e).__name__} {e}")
+
+# 环境变量优先级最高（便于临时覆盖/云端注入）
 _env_user = os.environ.get("WB_MAIL_USER")
 _env_pass = os.environ.get("WB_MAIL_PASS")
 _env_to = os.environ.get("WB_MAIL_TO")
