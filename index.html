@@ -1215,6 +1215,20 @@ function renderWatchlist(d){
       .map(t=>`<span class="ta-chip struct">${escHtml(t)}</span>`).join("");
     const turn=(m.turnover!=null)?`<span class="ta-chip liq">换手 ${Number(m.turnover).toFixed(2)}%</span>`:"";
     const pe=(m.pe!=null&&m.pe>0)?`<span class="ta-chip liq">PE ${Number(m.pe).toFixed(1)}</span>`:"";
+    // 操作提示：与盯盘中心同结构；A股不能做空，偏空只提示减仓/规避
+    const sup0=(z.supports||[])[0], res0=(z.resistances||[])[0];
+    let actCls="", actTxt="";
+    if(stance.includes("偏多")){
+      actCls="bull";
+      actTxt=`回踩 ${sup0?fmtMa(sup0.low):"关键支撑"} 附近企稳可关注做多机会；${vw.target||"上看前方压力"}。跌破失效位则放弃。`;
+    }else if(stance.includes("偏空")){
+      actCls="bear";
+      const act=v.market==="OKX"?"做空/减仓":"减仓/规避";
+      actTxt=`反弹至 ${res0?fmtMa(res0.high):"关键压力"} 附近受阻可关注${act}；${vw.target||"下看前方支撑"}。站上失效位则放弃。`;
+    }else{
+      actTxt=`方向未明，区间内高抛低吸为主，等 ${(v.structure||{}).event||"结构突破"} 给出方向再跟进；不追单。`;
+    }
+    const actBlock=`<div class="ta-action ${actCls}"><div class="lbl">操作提示（概率推演·非投资建议）</div><div class="txt">${escHtml(actTxt)}</div></div>`;
     return `<div class="ta-card" data-key="${escHtml(k)}">
       <div class="ta-card-h">
         <span class="tn">${escHtml(v.name)}<span class="ta-tag">${v.market==="OKX"?"OKX":"A股"}</span> <button class="wl-del" data-del="${escHtml(k)}" title="删除自选股">✕</button></span>
@@ -1230,6 +1244,7 @@ function renderWatchlist(d){
         <div class="ta-row k-opp"><span class="k">${oppLabel}</span><span class="v">${escHtml(vw.trigger||"—")}</span></div>
         <div class="ta-row k-tgt"><span class="k">目标</span><span class="v">${escHtml(vw.target||"—")}</span></div>
         <div class="ta-row k-inv"><span class="k">失效</span><span class="v">${escHtml(vw.invalidation||"—")}</span></div>
+        ${actBlock}
       </div>
     </div>`;
   }).join("");
