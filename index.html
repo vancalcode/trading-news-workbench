@@ -1281,6 +1281,9 @@ async function wlAdd(){
   }catch(e){ wlMsg("添加失败："+e.message,"err"); }
 }
 async function wlRemove(key){
+  const v=wlCache&&wlCache.views?wlCache.views[key]:null;
+  const nm=v&&v.name?v.name:key;
+  if(!confirm(`确定删除「${nm}」？\n\n本地历史 K 线会保留，页面不再展示；以后重新添加时会自动刷新补齐，不会从零开始。`)) return;
   try{
     const r=await fetch("/api/watchlist/remove",{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({key})});

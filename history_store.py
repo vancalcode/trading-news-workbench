@@ -21,7 +21,7 @@ import sys
 import sqlite3
 import threading
 from pathlib import Path
-from datetime import datetime
+from datetime import datetime, timedelta
 
 DATA_DIR = None
 DB_PATH = None
@@ -243,8 +243,52 @@ def _stale(symbol, period, max_age_minutes=20):
         return True
 
 
-def live_bar(quote, period):
-    """用最新报价合成当前周期的实时 bar，使研判与报价同一时刻。"""
+def _cn_session(now):
+    """A股连续竞价时段（含 11:30 / 15:00 收尾），集合竞价与午休不算。"""
+    hm = now.hour * 60 + now.minute
+    return (9 * 60 + 30 <= hm <= 11 * 60 + 30) or (13 * 60 <= hm <= 15 * 60)
+
+
+def _cn_bar_end(now, period):
+    """A股分钟 K 的标签是"周期结束时刻"（5m 的 15:00、60m 的 10:30/11:30/14:00/15:00）。
+
+    新浪/腾讯返回的分钟 K 用结束时刻标记，live bar 必须跟着用结束时刻，
+    否则会把已经走完的上一根 K 当成当前 K 覆盖掉，或者凭空造出 10:00 这种不存在的 60m 标签。
+    """
+    hm = now.hour * 60 + now.minute
+    if period == "60m":
+        if hm < 10 * 60 + 30:
+            return now.replace(hour=10, minute=30, second=0, microsecond=0)
+        if hm < 11 * 60 + 30:
+            return now.replace(hour=11, minute=30, second=0, microsecond=0)
+        if hm == 11 * 60 + 30:
+            return now.replace(hour=11, minute=30, second=0, microsecond=0)
+        if hm < 14 * 60:
+            return now.replace(hour=14, minute=0, second=0, microsecond=0)
+        return now.replace(hour=15, minute=0, second=0, microsecond=0)
+
+    step = 15 if period == "15m" else 5
+    if hm >= 15 * 60:
+        return now.replace(hour=15, minute=0, second=0, microsecond=0)
+    if 11 * 60 + 30 <= hm < 13 * 60:
+        return now.replace(hour=11, minute=30, second=0, microsecond=0)
+    base = now.replace(second=0, microsecond=0)
+    slot = base + timedelta(minutes=step - (base.minute % step))
+    slot_hm = slot.hour * 60 + slot.minute
+    if slot_hm > 11 * 60 + 30 and slot.hour < 13:
+        return slot.replace(hour=11, minute=30)
+    if slot_hm > 15 * 60:
+        return slot.replace(hour=15, minute=0)
+    return slot
+
+
+def live_bar(quote, period, bars=None, symbol=""):
+    """用最新报价合成当前周期的实时 bar，使研判与报价同一时刻。
+
+    关键约束：只允许改 close（以及用最新价扩展 high/low），不能拿"当日最高/最低"
+    去填充 5/15/60 分钟 bar——那会让最后一根分钟 K 出现整日振幅，制造假摆动点。
+    A股收盘后/午休/集合竞价不合成分钟 bar，直接用最后一根已完成 K 线。
+    """
     try:
         price = float(quote.get("price") or 0)
     except (TypeError, ValueError):
@@ -263,21 +307,56 @@ def live_bar(quote, period):
             now = None
     if now is None:
         now = datetime.now()
+
+    is_okx = str(symbol).startswith("okx_")
+    if period != "1D" and not is_okx and not _cn_session(now):
+        return None
+
     if period == "1D":
-        slot = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        # 日线源数据有"2026-12-04"和"2026-12-04 00:00:00"两种格式，
+        # live bar 必须跟随已有格式，否则同一天会被追加成两根日 K。
+        day = now.strftime("%Y-%m-%d")
+        if bars and len(str(bars[-1].get("day") or "")) > 10:
+            day = now.strftime("%Y-%m-%d 00:00:00")
     elif period == "60m":
-        slot = now.replace(minute=0, second=0, microsecond=0)
+        slot = (now.replace(minute=0, second=0, microsecond=0) if is_okx
+                else _cn_bar_end(now, "60m"))
+        day = slot.strftime("%Y-%m-%d %H:%M:%S")
     elif period == "15m":
-        slot = now.replace(minute=(now.minute // 15) * 15, second=0, microsecond=0)
+        slot = (now.replace(minute=(now.minute // 15) * 15, second=0, microsecond=0) if is_okx
+                else _cn_bar_end(now, "15m"))
+        day = slot.strftime("%Y-%m-%d %H:%M:%S")
     else:
-        slot = now.replace(minute=(now.minute // 5) * 5, second=0, microsecond=0)
-    high = float(quote.get("high") or price)
-    low = float(quote.get("low") or price)
-    return {
-        "day": slot.strftime("%Y-%m-%d %H:%M:%S"),
-        "open": price, "high": max(price, high), "low": min(price, low),
-        "close": price, "volume": float(quote.get("volume") or 0),
-    }
+        slot = (now.replace(minute=(now.minute // 5) * 5, second=0, microsecond=0) if is_okx
+                else _cn_bar_end(now, "5m"))
+        day = slot.strftime("%Y-%m-%d %H:%M:%S")
+
+    base = None
+    if bars and str(bars[-1].get("day") or "") == day:
+        base = bars[-1]
+
+    if base:
+        # 已完成/正在生长的同一根 K：保留 open，close 用最新价，high/low 只向外扩展
+        o = float(base.get("open") or price)
+        h = max(float(base.get("high") or price), price)
+        l = min(float(base.get("low") or price), price)
+        v = base.get("volume") or 0
+    else:
+        # 当前周期还没有 K：开一根平价 bar，绝不借用当日振幅
+        o = h = l = price
+        v = 0
+        if period == "1D":
+            o = float(quote.get("open") or price)
+            h = max(price, float(quote.get("high") or price))
+            l = min(price, float(quote.get("low") or price))
+            v = float(quote.get("volume") or 0)
+        elif not is_okx and day.endswith("09:30:00"):
+            # 当天第一根 5/15 分钟 K，用当日开盘价作为 open
+            o = float(quote.get("open") or price)
+            h = max(o, price)
+            l = min(o, price)
+
+    return {"day": day, "open": o, "high": h, "low": l, "close": price, "volume": v}
 
 
 def series(symbol, period, limit=120, quote=None, live=True):
@@ -285,7 +364,7 @@ def series(symbol, period, limit=120, quote=None, live=True):
     bars = read_bars(symbol, period, limit)
     if not live or quote is None:
         return bars
-    lb = live_bar(quote, period)
+    lb = live_bar(quote, period, bars=bars, symbol=symbol)
     if not lb:
         return bars
     # 报价比本地最后一根还旧（例如非交易时段复用了过期快照），不要倒序追加

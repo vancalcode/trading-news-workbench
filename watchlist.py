@@ -99,6 +99,9 @@ def add(raw_code, name=""):
     key, err = normalize_code(raw_code)
     if err:
         return False, err, None
+    # 之前添加过、后来删除的标的，本地库仍有历史；重新添加时强制刷新补齐，
+    # 避免只靠增量同步留下删除期间的缺口。
+    had_history = history_store.has_data(key, 20)
     with _lock:
         data = load()
         stocks = data.get("stocks", [])
@@ -109,14 +112,14 @@ def add(raw_code, name=""):
         stocks.append({"key": key, "name": name.strip(), "added_at": datetime.now().strftime("%Y-%m-%d %H:%M")})
         data["stocks"] = stocks
         _save(data)
-    # 添加即补齐本地历史 K 线，避免首轮研判无数据
-    result = history_store.backfill(key, key, force=False)
+    # 添加即补齐本地历史 K 线；重新添加时 force 刷新，覆盖删除期间的空档
+    result = history_store.backfill(key, key, force=had_history)
     ok_periods = [p for p, n in result.items() if n >= 20]
-    msg = f"已添加 {key}"
+    msg = f"已重新添加 {key}" if had_history else f"已添加 {key}"
     if ok_periods:
-        msg += f"（历史已补齐 {len(ok_periods)}/4 个周期）"
+        msg += f"（历史已{'刷新' if had_history else '补齐'} {len(ok_periods)}/4 个周期）"
     else:
-        msg += "（历史补齐失败，将用实时行情兜底）"
+        msg += "（历史刷新失败，将用实时行情兜底）"
     return True, msg, data
 
 
@@ -129,7 +132,8 @@ def remove(key):
         if len(data["stocks"]) == before:
             return False, "未找到该股票", data
         _save(data)
-    return True, f"已删除 {key}", data
+    # 只从清单移除，不删 history_store 的 K 线：以后重新添加可直接续用
+    return True, f"已删除 {key}（本地 K 线已保留）", data
 
 
 def _parse_sina(raw):
