@@ -173,6 +173,7 @@ def analyze_one(stock, quote, market_pct, btc_pct=0):
         "market": "OKX" if is_okx else "A股",
         "name": sym["name"],
         "price": q.get("price"), "pct": round(q.get("pct", 0), 2),
+        "amplitude": q.get("amplitude"), "open": q.get("open"), "prev_close": q.get("prev_close"),
         "asof": (q.get("quote_date", "") + " " if q.get("quote_date") else "") + q.get("quote_time", ""),
         "quote_time": q.get("quote_time", ""),
         "metrics": metrics,

@@ -48,6 +48,7 @@ RULE_LABEL = {
     "target_hit": "目标到达",
     "fast_move": "快速波动",
     "volume_price": "量价异常",
+    "amplitude_gap": "振幅/跳空",
     "ma_break_m15": "15分均线",
     "ma_break_m60": "60分均线",
     "relative": "相对强弱",
@@ -273,6 +274,34 @@ def _volume_price(v, st):
     return f"15 分钟量比 {float(vr):.2f}，当日{pct:+.2f}%，{kind}；现价 {_fmt(v.get('price'))}"
 
 
+def _amplitude_gap(v, st):
+    c = _cfg("amplitude_gap", {
+        "amplitude_pct": 5.0, "okx_amplitude_pct": 8.0,
+        "gap_pct": 3.0, "cooldown_seconds": 1800,
+    })
+    is_okx = str(v.get("key", "")).startswith("okx_")
+    amp = v.get("amplitude")
+    threshold = float(c["okx_amplitude_pct"] if is_okx else c["amplitude_pct"])
+    if amp is not None and float(amp) >= threshold:
+        if not _can_fire(st, "amplitude_gap", c["cooldown_seconds"]):
+            return None
+        _mark(st, "amplitude_gap")
+        return f"日内振幅 {float(amp):.2f}%（阈值 {threshold:.1f}%），现价 {_fmt(v.get('price'))}"
+    if not is_okx:
+        op, pc = v.get("open"), v.get("prev_close")
+        try:
+            gap = (float(op) - float(pc)) / float(pc) * 100
+        except (TypeError, ValueError, ZeroDivisionError):
+            gap = None
+        if gap is not None and abs(gap) >= float(c["gap_pct"]):
+            if not _can_fire(st, "amplitude_gap", c["cooldown_seconds"]):
+                return None
+            _mark(st, "amplitude_gap")
+            kind = "高开" if gap > 0 else "低开"
+            return f"跳空{kind} {abs(gap):.2f}%（阈值 {c['gap_pct']}%），现价 {_fmt(v.get('price'))}"
+    return None
+
+
 def _ma_break(v, st, which, label):
     c = _cfg("ma_break", {"buffer_pct": 0.25, "cooldown_seconds": 1800})
     ma = ((v.get("ma") or {}).get(which) or {})
@@ -394,6 +423,7 @@ def evaluate(payload):
                 ("fast_move", "P1", _fast_move),
                 ("stance_flip", "P1", _stance_flip),
                 ("volume_price", "P2", _volume_price),
+                ("amplitude_gap", "P2", _amplitude_gap),
             ):
                 text = fn(v, st)
                 if text:

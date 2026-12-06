@@ -791,6 +791,12 @@
       "min_pct": 1.0,
       "cooldown_seconds": 1800
     },
+    "amplitude_gap": {
+      "amplitude_pct": 5.0,
+      "okx_amplitude_pct": 8.0,
+      "gap_pct": 3.0,
+      "cooldown_seconds": 1800
+    },
     "ma_break": {
       "buffer_pct": 0.25,
       "cooldown_seconds": 1800
