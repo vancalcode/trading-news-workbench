@@ -547,7 +547,7 @@
   <!-- ===== Tab 3: 个股盯盘 ===== -->
   <div class="tab-pane" id="pane-stock">
   <div class="pane-bar mon-pane-bar">
-    <p class="pane-title"><span class="live-dot"></span>自选个股 · 报价 15 秒 · 技术面研判 60 秒 · PA + 多周期均线 + 量价</p>
+    <p class="pane-title"><span class="live-dot"></span>自选个股 · 报价与研判同步刷新 · PA + 多周期均线 + 量价</p>
     <div class="refresh-box">
       <div class="rt"><span class="rt-label">更新</span><b id="wlUpd">加载中…</b></div>
       <button class="btn" id="wlRefreshBtn">↻ 刷新</button>
@@ -1062,7 +1062,7 @@ function renderTech(d){
   }).join("");
   box.innerHTML=cards;
 
-  // 首屏渲染后，用最新报价补齐价格（研判 60 秒一刷，报价 15 秒一刷，两者不同步）
+  // 首屏渲染后，用最新报价补齐价格（盯盘中心报价 15 秒、研判 60 秒，仍不同步）
   if(quoteCache) applyQuotes(quoteCache);
 }
 
@@ -1323,7 +1323,7 @@ document.getElementById("wlRefreshBtn").addEventListener("click",async function(
   finally{ btn.disabled=false; }
 });
 loadWatchlist();
-setInterval(loadWatchlist, 20000);   // 个股列表 20 秒（15 秒报价 + 60 秒研判折中）
+setInterval(loadWatchlist, 15000);   // 个股列表 15 秒：报价与研判已同步刷新，同一时间戳
 
 /* ============ 板块资金流看板 ============ */
 const TREND_CLS={"持续增强":"strong-up","转为增强":"up","增强":"up","震荡":"flat","持平":"flat","转为减弱":"down","减弱":"down","持续减弱":"strong-down"};

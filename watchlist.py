@@ -25,6 +25,7 @@ from datetime import datetime
 
 import technical
 import okx
+import history_store
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 WL_PATH = os.path.join(BASE, "watchlist.json")
@@ -108,7 +109,15 @@ def add(raw_code, name=""):
         stocks.append({"key": key, "name": name.strip(), "added_at": datetime.now().strftime("%Y-%m-%d %H:%M")})
         data["stocks"] = stocks
         _save(data)
-    return True, f"已添加 {key}", data
+    # 添加即补齐本地历史 K 线，避免首轮研判无数据
+    result = history_store.backfill(key, key, force=False)
+    ok_periods = [p for p, n in result.items() if n >= 20]
+    msg = f"已添加 {key}"
+    if ok_periods:
+        msg += f"（历史已补齐 {len(ok_periods)}/4 个周期）"
+    else:
+        msg += "（历史补齐失败，将用实时行情兜底）"
+    return True, msg, data
 
 
 def remove(key):
@@ -271,12 +280,16 @@ def refresh(force=False):
         return payload
 
 
-def start_scheduler(interval=15):
+def start_scheduler(interval=15, on_refresh=None):
+    """报价线程。on_refresh 在每次报价落盘后同步调用（用于即时重算研判）。"""
     def loop():
-        print(f"[个股] 报价线程启动，每 {interval} 秒刷新")
+        print(f"[个股] 报价线程启动，每 {interval} 秒刷新" +
+              ("（研判同步）" if on_refresh else ""))
         while True:
             try:
-                refresh()
+                payload = refresh()
+                if on_refresh and payload.get("quotes"):
+                    on_refresh()
             except Exception as e:
                 print(f"[个股] 刷新失败: {type(e).__name__} {e}")
             time.sleep(interval)

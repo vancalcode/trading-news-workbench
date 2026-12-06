@@ -21,6 +21,7 @@ import technical
 import ictpa
 import watchlist
 import okx
+import history_store
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 VIEW_PATH = os.path.join(BASE, "watchlist_view.json")
@@ -103,19 +104,15 @@ def analyze_one(stock, quote, market_pct, btc_pct=0):
     base_sym = sym
     is_okx = key.startswith("okx_")
 
-    # 四周期：日线/60分定趋势，15分定方向，5分只定点位（不进打分）
+    # 四周期：从 data-infra 本地库读历史 + 最新报价合成 live bar，
+    # 研判与报价同一时刻，不再各自拉取导致时间错位。
+    daily = history_store.series(key, "1D", 120, quote=q)
+    m60 = history_store.series(key, "60m", 120, quote=q)
+    intra = history_store.series(key, "15m", 120, quote=q)
+    m5 = history_store.series(key, "5m", 120, quote=q)
+
     if is_okx:
         inst = key[4:]
-        def _okx_bars(bar, n):
-            try:
-                return okx.fetch_kline_cached(inst, bar=bar, limit=n)
-            except Exception as e:
-                print(f"[个股研判] OKX K线失败 {inst} {bar}: {type(e).__name__}")
-                return []
-        daily = _okx_bars("1D", 65)
-        m60 = _okx_bars("1H", 120)
-        intra = _okx_bars("15m", 120)
-        m5 = _okx_bars("5m", 120)
         base_ccy = inst.split("-")[0].upper()
         if base_ccy == "BTC":
             rel_name, rel_base = None, 0       # BTC 自身无相对基准
@@ -124,10 +121,6 @@ def analyze_one(stock, quote, market_pct, btc_pct=0):
         else:
             rel_name, rel_base = None, 0       # 股票永续不做大盘比较
     else:
-        daily = technical.fetch_kline_cached(key, datalen=65) or []
-        m60 = technical.fetch_intraday_cached(key, scale=60, datalen=120) or []
-        intra = technical.fetch_intraday_cached(key, scale=15, datalen=120) or []
-        m5 = technical.fetch_intraday_cached(key, scale=5, datalen=120) or []
         rel_name, rel_base = "大盘", market_pct
 
     multi = {
@@ -150,7 +143,7 @@ def analyze_one(stock, quote, market_pct, btc_pct=0):
         "market": "OKX" if is_okx else "A股",
         "name": sym["name"],
         "price": q.get("price"), "pct": round(q.get("pct", 0), 2),
-        "asof": datetime.now().strftime("%Y-%m-%d %H:%M"),
+        "asof": (q.get("quote_date", "") + " " if q.get("quote_date") else "") + q.get("quote_time", ""),
         "quote_time": q.get("quote_time", ""),
         "metrics": metrics,
         "data_level": (view or {}).get("data_level", "limited"),
@@ -175,8 +168,15 @@ def analyze_one(stock, quote, market_pct, btc_pct=0):
 
 
 def refresh_view(verbose=False):
-    """刷新全部自选股研判并落盘。"""
+    """刷新全部自选股研判并落盘（报价与研判同一时间戳）。"""
     with _lock:
+        # 增量同步本地 K 线库：只拉最近几根，历史已持久化无需全量重拉
+        try:
+            for _s in watchlist.load().get("stocks", []):
+                history_store.sync_incremental(_s["key"], _s["key"])
+        except Exception as e:
+            print(f"[个股研判] 历史增量同步失败: {type(e).__name__} {e}")
+
         stocks = watchlist.load().get("stocks", [])
         if not stocks:
             payload = {"updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
@@ -219,7 +219,11 @@ def refresh_view(verbose=False):
             if s["key"] in views and not views[s["key"]]["name"]:
                 views[s["key"]]["name"] = s.get("name") or s["key"]
 
-        payload = {"updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        # 时间戳取报价快照的时间——研判正是基于这份报价算的，保证语义一致
+        ql_quotes = watchlist.load_quotes() or {}
+        quote_asof = ql_quotes.get("updated_at") or datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        payload = {"updated_at": quote_asof,
+                   "quote_time": quote_asof,
                    "views": views, "count": len(views),
                    "market_pct": round(market_pct, 2)}
         _write(payload)

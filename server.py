@@ -382,12 +382,11 @@ def main():
     except Exception as e:
         print(f"[报价] 启动失败: {type(e).__name__} {e}")
 
-    # 后台个股盯盘线程（15 秒报价 + 60 秒技术面研判）
+    # 后台个股盯盘线程（15 秒报价 + 同步研判，时间戳一致）
     try:
         import watchlist, watchlist_view
-        watchlist.start_scheduler(interval=15)
-        watchlist_view.start_scheduler(interval=60)
-        print("[个股] 个股盯盘线程已启动")
+        watchlist.start_scheduler(interval=15, on_refresh=watchlist_view.refresh_view)
+        print("[个股] 个股盯盘线程已启动（报价与研判同步）")
     except Exception as e:
         print(f"[个股] 启动失败: {type(e).__name__} {e}")
 
