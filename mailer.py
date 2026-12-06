@@ -62,12 +62,15 @@ def build_email(report):
 
     # HTML（红涨绿跌，A股习惯）
     tone_colors = {"red": "#e0342b", "green": "#1f9d63", "orange": "#e07b13", "blue": "#2b7fc4", "gray": "#64748b"}
+    from html import escape
     html_blocks = ""
     for blk in report.get("blocks", []):
         color = tone_colors.get(blk.get("tone", "gray"), "#64748b")
+        name = escape(str(blk.get("name", "")))
+        body = escape(str(blk.get("text", ""))).replace("\n", "<br>")
         html_blocks += f"""
-        <tr><td style="padding:8px 12px;vertical-align:top;white-space:nowrap;color:#64748b;font-weight:600;width:88px">{blk['name']}</td>
-            <td style="padding:8px 12px;line-height:1.7;color:#16202c">{blk['text']}</td></tr>"""
+        <tr><td style="padding:8px 12px;vertical-align:top;color:{color};font-weight:600;width:130px;word-break:break-all">{name}</td>
+            <td style="padding:8px 12px;line-height:1.7;color:#16202c">{body}</td></tr>"""
     html = f"""
     <div style="font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;max-width:640px;margin:0 auto;color:#16202c">
       <div style="background:#16324f;color:#fff;padding:16px 20px;border-radius:10px 10px 0 0">

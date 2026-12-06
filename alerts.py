@@ -371,11 +371,15 @@ def _stance_flip(v, st):
 
 
 def _make_alert(v, rule, level, text):
+    vw = v.get("view") or {}
     return {
         "key": v.get("key", ""), "name": v.get("name", v.get("key", "")),
         "market": v.get("market", ""), "rule": rule,
         "label": RULE_LABEL.get(rule, rule), "level": level,
-        "text": text, "price": v.get("price"), "stance": (v.get("view") or {}).get("stance", ""),
+        "text": text, "price": v.get("price"), "pct": v.get("pct"),
+        "stance": vw.get("stance", ""), "score": vw.get("score", 0),
+        "reasoning": vw.get("reasoning", ""), "trigger": vw.get("trigger", ""),
+        "target": vw.get("target", ""), "invalidation": vw.get("invalidation", ""),
     }
 
 
@@ -482,13 +486,40 @@ def _tone(a):
 def _report(alerts):
     alerts = sorted(alerts, key=lambda a: (LEVEL_RANK.get(a["level"], 9), a["key"]))
     p0 = any(a["level"] == "P0" for a in alerts)
-    title = ("P0 " if p0 else "") + f"个股预警 · {len(alerts)} 条"
-    blocks = []
+    groups = {}
     for a in alerts:
-        text = f"[{a['level']}] {a['text']}"
-        if a.get("stance"):
-            text += f"；当前研判 {a['stance']}"
-        blocks.append({"name": f"{a['name']} · {a['label']}", "text": text, "tone": _tone(a)})
+        groups.setdefault(a["key"], []).append(a)
+    title = ("P0 " if p0 else "") + f"个股预警 · {len(groups)} 只 / {len(alerts)} 条"
+    blocks = []
+    for items in groups.values():
+        first = items[0]
+        rules = " / ".join(f"{x['level']}-{x['label']}" for x in items)
+        lines = [f"[{x['level']}-{x['label']}] {x['text']}" for x in items]
+        stance = first.get("stance") or "中性"
+        try:
+            score = f"{float(first.get('score') or 0):g}"
+        except (TypeError, ValueError):
+            score = "—"
+        meta = f"研判 {stance}（净分 {score}）"
+        if first.get("price") is not None:
+            meta += f" · 现价 {_fmt(first['price'])}"
+            if first.get("pct") is not None:
+                meta += f"（{float(first['pct']):+.2f}%）"
+        lines.append(meta)
+        if first.get("reasoning"):
+            lines.append(f"依据：{first['reasoning']}")
+        if first.get("trigger"):
+            label = "机会" if "偏多" in stance else "风险提示"
+            lines.append(f"{label}：{first['trigger']}")
+        tail = []
+        if first.get("target"):
+            tail.append(f"目标：{first['target']}")
+        if first.get("invalidation"):
+            tail.append(f"失效：{first['invalidation']}")
+        if tail:
+            lines.append(" ｜ ".join(tail))
+        blocks.append({"name": f"{first['name']} · {rules}",
+                       "text": "\n".join(lines), "tone": _tone(first)})
     return {
         "title": title,
         "time": datetime.now().strftime("%Y-%m-%d %H:%M"),
