@@ -328,9 +328,10 @@
   .ta-chip{font-size:9.5px;padding:2px 7px;border-radius:4px;white-space:nowrap}
   .ta-chip.sup{background:var(--green-bg);color:var(--green)}
   .ta-chip.res{background:var(--red-bg);color:var(--red)}
+  .ta-chip.mtf{background:var(--blue-bg);color:var(--blue)}
   .ta-chip.liq{background:var(--blue-bg);color:var(--blue)}
   .ta-chip.struct{background:var(--orange-bg);color:var(--orange)}
-  /* 强池（测试次数≥3）用实心底纹突出：反复验证过的价位分量更重 */
+  /* 强区间（测试次数≥3）用实心底纹突出：反复验证过的价位分量更重 */
   .ta-chip.strong{font-weight:700;box-shadow:inset 0 0 0 1px currentColor}
   .ta-chip.sup.strong{background:var(--green);color:#fff}
   .ta-chip.res.strong{background:var(--red);color:#fff}
@@ -504,7 +505,7 @@
 
   <div class="mon-panel">
     <div class="mon-head">
-      <h2><span class="dot" id="monDot"></span>盯盘中心 <span style="font-size:10px;color:var(--muted);font-weight:400">ICT/PA 多周期研判 · 自动巡检 · 异常追查消息</span></h2>
+      <h2><span class="dot" id="monDot"></span>盯盘中心 <span style="font-size:10px;color:var(--muted);font-weight:400">PA + 多周期均线研判 · 自动巡检 · 异常追查消息</span></h2>
       <div class="mon-actions">
         <span class="mail-status" id="mailStatus">邮件未配置</span>
         <button class="btn-ghost" id="mailTestBtn">测试邮件</button>
@@ -518,16 +519,16 @@
     <div class="sect">
       <div class="sect-h">
         <span class="t">标的研判</span>
-        <span class="hint">支撑压力区间 · 流动性点位 · 市场结构 · 价格到位后的反应</span>
+        <span class="hint">支撑压力区间 · 多周期均线 · 市场结构 · 价格到位后的反应</span>
         <span class="upd" id="taUpd">—</span>
       </div>
       <div class="ta-toolbar">
         <div class="seg" id="viewSeg">
           <button class="on" data-m="all">全部</button><button data-m="a">A股</button><button data-m="us">美股</button>
         </div>
-        <span class="ta-legend" id="taLegend">取最近区间作触发/失效位 · ×N 为测试次数（越多越有效） · A股 15 分钟结构 + 日线背景</span>
+        <span class="ta-legend" id="taLegend">取最近区间作触发/失效位 · ×N 为测试次数（≥3 标强） · 日线/60分 MA 定趋势 + 15分 EMA 定方向 + 5分定点位</span>
       </div>
-      <div class="ta-note">研判基于 ICT（BSL/SSL 流动性、BOS/CHoCH 结构、FVG 失衡）与 PA（影线拒绝、吞没、收盘位置）规则推断，是概率语言非投资建议。支撑/压力为<b>区间</b>，重点看价格进区后的反应。</div>
+      <div class="ta-note">研判基于价格行为（影线拒绝、吞没、收盘位置、结构突破）与多周期均线（日线/60分 MA 定趋势、15分 EMA 定方向、5分 EMA 仅定触发参考，不计入方向分）规则推断，是概率语言非投资建议。支撑/压力为<b>区间</b>，重点看价格进区后的反应。</div>
       <div class="ta-body" id="taBody">
         <div class="mon-empty" style="grid-column:1/-1">技术研判加载中…</div>
       </div>
@@ -539,7 +540,7 @@
   <!-- ===== Tab 3: 个股盯盘 ===== -->
   <div class="tab-pane" id="pane-stock">
   <div class="pane-bar mon-pane-bar">
-    <p class="pane-title"><span class="live-dot"></span>自选个股 · 报价 15 秒 · 技术面研判 60 秒 · ICT/PA + 均线量价</p>
+    <p class="pane-title"><span class="live-dot"></span>自选个股 · 报价 15 秒 · 技术面研判 60 秒 · PA + 多周期均线 + 量价</p>
     <div class="refresh-box">
       <div class="rt"><span class="rt-label">更新</span><b id="wlUpd">加载中…</b></div>
       <button class="btn" id="wlRefreshBtn">↻ 刷新</button>
@@ -548,7 +549,7 @@
 
   <div class="mon-panel">
     <div class="mon-head">
-      <h2><span class="dot"></span>个股盯盘 <span style="font-size:10px;color:var(--muted);font-weight:400">自己添加 · 支撑压力/流动性/结构 + 均线量价/相对强弱</span></h2>
+      <h2><span class="dot"></span>个股盯盘 <span style="font-size:10px;color:var(--muted);font-weight:400">自己添加 · 支撑压力/结构 + 四周期 MA/EMA + 量价强弱</span></h2>
       <div class="mon-actions">
         <span class="wl-count" id="wlCount">0 / 30</span>
       </div>
@@ -562,7 +563,7 @@
     </div>
     <div class="wl-msg" id="wlMsg"></div>
 
-    <div class="ta-note">技术面基于 ICT/PA（15 分钟结构 + 日线背景）与个股指标（MA5/10/20/60、量价配合、相对大盘强弱、换手率）。概率推演，非投资建议。</div>
+    <div class="ta-note">技术面基于价格行为 + 四周期均线（日线/60分 MA 定趋势、15分 EMA 定方向、5分 EMA 仅定触发参考）与个股指标（MA5/10/20/60、量价配合、相对大盘强弱、换手率）。概率推演，非投资建议。</div>
     <div class="ta-body" id="wlBody">
       <div class="mon-empty" style="grid-column:1/-1">暂无自选股。在上方输入代码添加，即可开始盯盘。</div>
     </div>
@@ -982,18 +983,23 @@ function renderTech(d){
     const vw=v.view||{};
     const stance=vw.stance||"中性";
     const sCls=stance.includes("偏多")?"bull":(stance.includes("偏空")?"bear":"neutral");
-    const z=v.zones||{}, liq=v.liquidity||{}, st=v.structure||{};
+    const z=v.zones||{}, st=v.structure||{};
     const q=(isUS(v.key)?qu:qa)[v.key]||{};
-    // 展示全部档位（最多4档），测试次数≥3 标为强池：
-    // 近端档位定触发/失效，强池定目标——两者分工不同，不能只留近端两档。
+    // 展示全部档位（最多4档），测试次数≥3 标为强区间：
+    // 近端档位定触发/失效，强区间定目标——两者分工不同，不能只留近端两档。
     const zoneChip=(x,side)=>{
       const strong=(x.touches||0)>=3;
-      return `<span class="ta-chip ${side}${strong?" strong":""}" title="${strong?"反复验证的强流动性池，适合作为目标位":"近端档位，适合作为触发/失效位"}">${side==="sup"?"支撑":"压力"} ${fmtLvl(x.low)}–${fmtLvl(x.high)} ×${x.touches||1}${strong?" 强":""}</span>`;
+      return `<span class="ta-chip ${side}${strong?" strong":""}" title="${strong?"反复验证的强区间，适合作为目标位":"近端档位，适合作为触发/失效位"}">${side==="sup"?"支撑":"压力"} ${fmtLvl(x.low)}–${fmtLvl(x.high)} ×${x.touches||1}${strong?" 强":""}</span>`;
     };
     const sup=(z.supports||[]).slice(0,4).map(x=>zoneChip(x,"sup")).join("");
     const res=(z.resistances||[]).slice(0,4).map(x=>zoneChip(x,"res")).join("");
-    const bsl=(liq.bsl||[]).slice(0,1).map(x=>`<span class="ta-chip liq">BSL ${fmtLvl(x.price)}(${x.type})</span>`).join("");
-    const ssl=(liq.ssl||[]).slice(0,1).map(x=>`<span class="ta-chip liq">SSL ${fmtLvl(x.price)}(${x.type})</span>`).join("");
+    // 多周期均线：日线/60分 MA + 15分 EMA；5分仅作触发参考，不进方向分
+    const mat=v.ma||{};
+    const maChips=Object.keys(mat).filter(k=>mat[k]&&mat[k].align).map(k=>{
+      const s=mat[k];
+      return `<span class="ta-chip mtf" title="${escHtml(s.label+" "+s.kind+s.fast+"/"+s.slow+" "+s.cross)}">${escHtml(s.label)} ${escHtml(s.align)}</span>`;
+    }).join("");
+    const entryChip=v.entry?`<span class="ta-chip mtf" title="5分钟触发参考，不计入方向分">5分 ${escHtml(v.entry.align||"")}</span>`:"";
     const stChip=`<span class="ta-chip struct">${escHtml(st.trend||"—")}</span>`;
     // 当日高低：盘中已验证的真实价位，比聚类区间更近
     const dayChip=(vw.day_high!=null&&vw.day_low!=null)
@@ -1016,7 +1022,7 @@ function renderTech(d){
       actCls="bear";
       actTxt=`反弹至 ${(z.resistances||[])[0]?fmtLvl((z.resistances||[])[0].high):"关键压力"} 附近受阻可关注做空/减仓机会；${vw.target||"下看前方支撑"}。站上失效位则放弃。`;
     }else{
-      actTxt=`方向未明，区间内高抛低吸为主，等 ${st.event||"结构突破(BOS)"} 给出方向再跟进；不追单。`;
+      actTxt=`方向未明，区间内高抛低吸为主，等 ${st.event||"结构突破"} 给出方向再跟进；不追单。`;
     }
     const actBlock=`<div class="ta-action ${actCls}"><div class="lbl">操作提示（概率推演·非投资建议）</div><div class="txt">${escHtml(actTxt)}</div></div>`;
 
@@ -1035,7 +1041,7 @@ function renderTech(d){
       <div class="ta-card-b">
         <div class="ta-headline">${escHtml(vw.headline||"")}${tfChip}${w52}${amp}${limited}${sess}</div>
         <div class="ta-row"><span class="k">依据</span><span class="v">${escHtml(vw.reasoning||"—")}</span></div>
-        <div class="ta-lvl">${sup}${res}${dayChip}${w52Chip}${bsl}${ssl}${stChip}</div>
+        <div class="ta-lvl">${sup}${res}${dayChip}${w52Chip}${stChip}${maChips}${entryChip}</div>
         <div class="ta-row k-opp"><span class="k">机会</span><span class="v">${escHtml(vw.trigger||"—")}</span></div>
         <div class="ta-row k-tgt"><span class="k">目标</span><span class="v">${escHtml(vw.target||"—")}</span></div>
         <div class="ta-row k-inv"><span class="k">失效</span><span class="v">${escHtml(vw.invalidation||"—")}</span></div>
@@ -1173,16 +1179,22 @@ function renderWatchlist(d){
     const stance=vw.stance||"中性";
     const sCls=stance.includes("偏多")?"bull":(stance.includes("偏空")?"bear":"neutral");
     const pctCls=v.pct>=0?"var(--red)":"var(--green)";
-    const z=v.zones||{}, liq=v.liquidity||{};
+    const z=v.zones||{};
     const zoneChip=(x,side)=>{
       const strong=(x.touches||0)>=3;
       return `<span class="ta-chip ${side}${strong?" strong":""}">${side==="sup"?"支撑":"压力"} ${fmtMa(x.low)}–${fmtMa(x.high)} ×${x.touches||1}${strong?" 强":""}</span>`;
     };
     const sup=(z.supports||[]).slice(0,4).map(x=>zoneChip(x,"sup")).join("");
     const res=(z.resistances||[]).slice(0,4).map(x=>zoneChip(x,"res")).join("");
-    const bsl=(liq.bsl||[]).slice(0,1).map(x=>`<span class="ta-chip liq">BSL ${fmtMa(x.price)}</span>`).join("");
-    const ssl=(liq.ssl||[]).slice(0,1).map(x=>`<span class="ta-chip liq">SSL ${fmtMa(x.price)}</span>`).join("");
     const day=(v.day_high!=null&&v.day_low!=null)?`<span class="ta-chip day">当日 ${fmtMa(v.day_low)}–${fmtMa(v.day_high)}</span>`:"";
+    // 多周期均线：日线/60分 MA + 15分 EMA；5分仅触发参考
+    const mtf=v.ma||{};
+    const mtfChips=Object.keys(mtf).filter(k=>mtf[k]&&mtf[k].align).map(k=>{
+      const s=mtf[k];
+      return `<span class="ta-chip mtf" title="${escHtml(s.label+" "+s.kind+s.fast+"/"+s.slow+" "+s.cross)}">${escHtml(s.label)} ${escHtml(s.align)}</span>`;
+    }).join("");
+    const entryChip=v.entry?`<span class="ta-chip mtf" title="5分钟触发参考，不计入方向分">5分 ${escHtml(v.entry.align||"")}</span>`:"";
+    const stChip=`<span class="ta-chip struct">${escHtml((v.structure||{}).trend||"—")}</span>`;
     const MA=m.ma||{};
     const maChips=`<span class="ta-chip ma">MA5 ${fmtMa(MA.ma5)}</span><span class="ta-chip ma">MA10 ${fmtMa(MA.ma10)}</span><span class="ta-chip ma">MA20 ${fmtMa(MA.ma20)}</span><span class="ta-chip ma">MA60 ${fmtMa(MA.ma60)}</span>`;
     const extra=[m.ma_align,m.vol_price,m.relative].filter(Boolean)
@@ -1200,7 +1212,7 @@ function renderWatchlist(d){
         <div class="wl-metrics">${maChips}${turn}${pe}</div>
         <div class="wl-metrics">${extra}</div>
         <div class="ta-row"><span class="k">依据</span><span class="v">${escHtml(vw.reasoning||"—")}</span></div>
-        <div class="ta-lvl">${sup}${res}${day}${bsl}${ssl}</div>
+        <div class="ta-lvl">${sup}${res}${day}${stChip}${mtfChips}${entryChip}</div>
         <div class="ta-row k-opp"><span class="k">机会</span><span class="v">${escHtml(vw.trigger||"—")}</span></div>
         <div class="ta-row k-tgt"><span class="k">目标</span><span class="v">${escHtml(vw.target||"—")}</span></div>
         <div class="ta-row k-inv"><span class="k">失效</span><span class="v">${escHtml(vw.invalidation||"—")}</span></div>

@@ -301,9 +301,11 @@ def fetch_intraday_kline(key, scale=15, datalen=120):
 
 
 def fetch_intraday_cached(key, scale=15, datalen=120):
-    """带缓存的分钟K。默认缓存 45 秒——15 分钟K的最新一根是实时生长的，
-    缓存太短会频繁打接口，太长又跟不上盘中变化。"""
-    ttl = RULES.get("refresh", {}).get("intraday_kline_ttl_seconds", 45)
+    """带缓存的分钟K。TTL 按周期分级：一根 K 线的生长周期决定缓存时长。
+    5分钟 20s / 15分钟 45s / 60分钟 300s，避免四周期拉取把每轮研判拖慢。"""
+    rf = RULES.get("refresh", {})
+    ttl_map = rf.get("kline_ttl_by_scale", {})
+    ttl = ttl_map.get(str(scale), rf.get("intraday_kline_ttl_seconds", 45))
     return _cached("intra", key, scale, ttl, lambda: fetch_intraday_kline(key, scale, datalen))
 
 
@@ -557,7 +559,7 @@ def analyze(prev_state=None, quotes=None, us_quotes=None):
     snapshot.update({k: {"price": v["price"], "time": datetime.now().strftime("%H:%M:%S")}
                      for k, v in us_quotes.items()})
 
-    # ICT+PA 技术研判（盘中用分钟级结构，日线作大级别背景）
+    # PA + 多周期均线研判（日线/60分定趋势，15分定方向，5分定点位）
     views = {}
     if RULES.get("ictpa", {}).get("enabled", True):
         try:
@@ -566,16 +568,28 @@ def analyze(prev_state=None, quotes=None, us_quotes=None):
             intra_cfg = RULES.get("ictpa", {}).get("intraday", {})
             intra_tf = intra_cfg.get("tf", 15)
             intra_bars = intra_cfg.get("bars", 120)
+            ma_cfg = RULES.get("ictpa", {}).get("ma", {})
+            use_multi = bool(ma_cfg.get("enabled", True) and intra_cfg.get("enabled", True))
+
+            def _fetch_multi(k):
+                return {
+                    "daily": fetch_kline_cached(k, datalen=65),
+                    "m60": fetch_intraday_cached(k, 60, 120),
+                    "m15": fetch_intraday_cached(k, intra_tf, intra_bars),
+                    "m5": fetch_intraday_cached(k, 5, 120),
+                }
+
             views = ictpa.build_view_all(
                 quotes, us_quotes,
                 lambda k: stock_klines.get(k, []) or fetch_kline_cached(k),
                 fetch_quotes_fn=fetch_quotes,
                 fetch_intraday_fn=(lambda k: fetch_intraday_cached(k, intra_tf, intra_bars))
                                   if intra_cfg.get("enabled", True) else None,
+                fetch_multi_fn=_fetch_multi if use_multi else None,
                 intra_tf=intra_tf,
             )
         except Exception as e:
-            print(f"  [ICT/PA] 研判生成失败: {type(e).__name__} {e}")
+            print(f"  [PA] 研判生成失败: {type(e).__name__} {e}")
 
     return {"trading_day": ok, "a_share_reason": reason,
             "quotes": quotes, "anomalies": anomalies,

@@ -6,7 +6,7 @@
   · 盯盘中心是固定的 6 指数/ETF + 9 美股，配置在 monitor_rules.json
   · 个股盯盘是用户【自己在页面上增删】的个股，配置在 watchlist.json
 
-技术面复用 ictpa.analyze_symbol（支撑压力/流动性/结构/FVG/价格行为），
+技术面复用 ictpa.analyze_symbol（支撑压力/市场结构/多周期均线/价格行为），
 另外叠加个股特有指标：均线系统、量价配合、相对大盘强弱、换手率。
 
 数据源：新浪 hq.sinajs.cn（主）+ 腾讯 qt.gtimg.cn（补换手率/量比/市盈率）。

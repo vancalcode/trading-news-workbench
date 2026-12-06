@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
-个股技术面研判 —— 复用 ICT/PA 引擎 + 个股特有指标
+个股技术面研判 —— 复用 PA + 多周期均线引擎 + 个股特有指标
 
+周期分工：日线/60分 MA 定趋势，15分 EMA 定方向，5分 EMA 只定触发点位。
 个股与指数/ETF 的研判差异：
   1. 均线系统 MA5/10/20/60 与多空排列（指数研判没有）
   2. 量价配合（放量上涨/缩量回调/量价背离）
@@ -96,17 +97,25 @@ def analyze_one(stock, quote, market_pct):
     sym = {"key": key, "name": q.get("name") or stock.get("name") or key}
     base_sym = sym
 
+    # 四周期：日线/60分定趋势，15分定方向，5分只定点位（不进打分）
     # MA60 需要至少 60 根日K，默认 30 根不够 -> 拉 65 根
     daily = technical.fetch_kline_cached(key, datalen=65) or []
+    m60 = technical.fetch_intraday_cached(key, scale=60, datalen=120) or []
     intra = technical.fetch_intraday_cached(key, scale=15, datalen=120) or []
+    m5 = technical.fetch_intraday_cached(key, scale=5, datalen=120) or []
 
-    # ICT/PA 研判：分钟级结构 + 日线背景
+    multi = {
+        "ma": ictpa.build_ma_states(daily, m60, intra),
+        "entry": ictpa.entry_points(m5),
+        "daily_bars": daily,
+    }
+
+    # PA + 多周期均线研判
     view = None
-    ctx = ictpa.daily_context(daily, q.get("price", 0))
     if len(intra) >= 20:
-        view = ictpa.analyze_symbol(base_sym, q, intra, tf=15, daily_ctx=ctx)
+        view = ictpa.analyze_symbol(base_sym, q, intra, tf=15, multi=multi)
     elif len(daily) >= 12:
-        view = ictpa.analyze_symbol(base_sym, q, daily, tf=240)
+        view = ictpa.analyze_symbol(base_sym, q, daily, tf=240, multi=multi)
 
     metrics = stock_metrics(key, q, daily, market_pct)
 
@@ -123,8 +132,10 @@ def analyze_one(stock, quote, market_pct):
         result.update({
             "view": view.get("view", {}),
             "zones": view.get("zones", {}),
-            "liquidity": view.get("liquidity", {}),
             "structure": view.get("structure", {}),
+            "ma": view.get("ma", {}),
+            "entry": view.get("entry"),
+            "range_pos": view.get("range_pos"),
             "tf_label": view.get("tf_label", ""),
             "day_high": view.get("day_high"), "day_low": view.get("day_low"),
         })
