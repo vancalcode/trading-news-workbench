@@ -330,6 +330,11 @@
   .ta-chip.res{background:var(--red-bg);color:var(--red)}
   .ta-chip.liq{background:var(--blue-bg);color:var(--blue)}
   .ta-chip.struct{background:var(--orange-bg);color:var(--orange)}
+  /* 强池（测试次数≥3）用实心底纹突出：反复验证过的价位分量更重 */
+  .ta-chip.strong{font-weight:700;box-shadow:inset 0 0 0 1px currentColor}
+  .ta-chip.sup.strong{background:var(--green);color:#fff}
+  .ta-chip.res.strong{background:var(--red);color:#fff}
+  .ta-chip.day{background:var(--purple-bg);color:var(--purple)}
   .ta-tag{display:inline-block;font-size:9px;padding:1px 6px;border-radius:3px;background:var(--gray-bg);color:var(--muted);margin-left:6px}
   .ta-action{margin-top:8px;padding:7px 9px;border-radius:7px;background:var(--surface-2);border-left:3px solid var(--gray)}
   .ta-action.bull{background:var(--red-bg);border-left-color:var(--red)}
@@ -878,25 +883,31 @@ let techCache=null;          // 最近一次 /api/monitor/tech
 let quoteCache=null;         // 最近一次 /api/quotes
 let viewFilter="all";        // all | a | us
 let priceMap={};             // key -> 上次渲染的价格，用于涨跌闪烁
+let alertCache=[];           // 15 秒报价算出的实时异动（优先展示）
 
-function renderAlertStrip(d){
+function renderAlertStrip(){
   const box=document.getElementById("alertStrip");
   if(!box) return;
   const rank={high:3,mid:2,low:1};
-  const arr=[...(d.anomalies||[]),...(d.us_anomalies||[])]
-    .filter(a=>a.level!=="micro")
-    .sort((a,b)=>(rank[b.level]||0)-(rank[a.level]||0));
+  // 实时异动（15秒）为主；研判异动（60秒，量能/均线/背离）只补充前者没有的类型
+  const live=alertCache||[];
+  const liveTypes=new Set(live.map(a=>(a.symbol||a.symbol_name)+"|"+a.type));
+  const slow=(techCache?[...(techCache.anomalies||[]),...(techCache.us_anomalies||[])]:[])
+    .filter(a=>a.level!=="micro" && !liveTypes.has((a.symbol||a.symbol_name)+"|"+a.type));
+  const arr=[...live,...slow].sort((a,b)=>(rank[b.level]||0)-(rank[a.level]||0));
+  const isStale=quoteCache&&quoteCache.stale;
   if(!arr.length){
     box.innerHTML='<span class="as-lbl">异动</span><span class="alert-none">当前无触发阈值的异动</span>';
     return;
   }
   const items=arr.slice(0,8).map(a=>{
-    // 用异动数值（涨跌幅/振幅/位置）比用刷新时间更有信息量
     const val=(a.value!=null)?`<b style="font-weight:700">${Number(a.value).toFixed(2)}%</b>`:"";
     return `<span class="alert-item ${a.level||'low'}">${escHtml(a.symbol_name||'')} · ${escHtml(a.type||'')} ${val}</span>`;
   }).join("");
   const more=arr.length>8?`<span class="alert-none">+${arr.length-8}</span>`:"";
-  box.innerHTML=`<span class="as-lbl">异动 ${arr.length}</span>`+items+more;
+  const lbl=isStale?`<span class="as-lbl" title="非交易时段，以下为上一交易日收盘数据">异动 ${arr.length} · 收盘</span>`
+                   :`<span class="as-lbl">异动 ${arr.length}</span>`;
+  box.innerHTML=lbl+items+more;
 }
 
 function renderTech(d){
@@ -906,7 +917,7 @@ function renderTech(d){
     box.innerHTML='<div class="mon-empty" style="grid-column:1/-1">暂无研判，点击「立即巡检」生成</div>'; return;
   }
   document.getElementById("taUpd").textContent="研判 "+(d.updated_at||"").slice(5);
-  renderAlertStrip(d);
+  renderAlertStrip();
 
   const qa=d.quotes||{}, qu=d.us_quotes||{};
   let list=sortViews(Object.values(d.views));
@@ -923,16 +934,27 @@ function renderTech(d){
     const sCls=stance.includes("偏多")?"bull":(stance.includes("偏空")?"bear":"neutral");
     const z=v.zones||{}, liq=v.liquidity||{}, st=v.structure||{};
     const q=(isUS(v.key)?qu:qa)[v.key]||{};
-    const sup=(z.supports||[]).slice(0,2).map(x=>`<span class="ta-chip sup">支撑 ${fmtLvl(x.low)}–${fmtLvl(x.high)}${x.touches?` ×${x.touches}`:""}</span>`).join("");
-    const res=(z.resistances||[]).slice(0,2).map(x=>`<span class="ta-chip res">压力 ${fmtLvl(x.low)}–${fmtLvl(x.high)}${x.touches?` ×${x.touches}`:""}</span>`).join("");
+    // 展示全部档位（最多4档），测试次数≥3 标为强池：
+    // 近端档位定触发/失效，强池定目标——两者分工不同，不能只留近端两档。
+    const zoneChip=(x,side)=>{
+      const strong=(x.touches||0)>=3;
+      return `<span class="ta-chip ${side}${strong?" strong":""}" title="${strong?"反复验证的强流动性池，适合作为目标位":"近端档位，适合作为触发/失效位"}">${side==="sup"?"支撑":"压力"} ${fmtLvl(x.low)}–${fmtLvl(x.high)} ×${x.touches||1}${strong?" 强":""}</span>`;
+    };
+    const sup=(z.supports||[]).slice(0,4).map(x=>zoneChip(x,"sup")).join("");
+    const res=(z.resistances||[]).slice(0,4).map(x=>zoneChip(x,"res")).join("");
     const bsl=(liq.bsl||[]).slice(0,1).map(x=>`<span class="ta-chip liq">BSL ${fmtLvl(x.price)}(${x.type})</span>`).join("");
     const ssl=(liq.ssl||[]).slice(0,1).map(x=>`<span class="ta-chip liq">SSL ${fmtLvl(x.price)}(${x.type})</span>`).join("");
     const stChip=`<span class="ta-chip struct">${escHtml(st.trend||"—")}</span>`;
+    // 当日高低：盘中已验证的真实价位，比聚类区间更近
+    const dayChip=(vw.day_high!=null&&vw.day_low!=null)
+      ? `<span class="ta-chip day" title="当日已验证的高低点，作为更近的目标/失效锚点">当日 ${fmtLvl(vw.day_low)}–${fmtLvl(vw.day_high)}</span>` : "";
+    const w52Chip=(isUS(v.key)&&q.week52_h!=null&&q.week52_l!=null)
+      ? `<span class="ta-chip day" title="52周区间">52周 ${fmtLvl(q.week52_l)}–${fmtLvl(q.week52_h)}</span>` : "";
     const limited=v.data_level!=="daily"&&v.data_level!=="intraday"?'<span class="ta-tag">数据受限</span>':'';
     const sess=sessionBadge(v);
     const tf=v.tf_label||vw.tf||"";
     const tfChip=tf?`<span class="tv-tf">${escHtml(tf)}</span>`:"";
-    // 美股独有信息：52 周位置（原先在已删除的「美股监控」卡片里）
+    // 美股独有信息：52 周位置 + 高低点位（原先在已删除的「美股监控」卡片里）
     const w52=(q.week52_pos!=null)?`<span class="tv-w52">52周位 ${q.week52_pos}%</span>`:"";
     const amp=(q.amplitude!=null)?`<span class="tv-w52">振幅 ${Number(q.amplitude).toFixed(2)}%</span>`:"";
 
@@ -963,7 +985,7 @@ function renderTech(d){
       <div class="ta-card-b">
         <div class="ta-headline">${escHtml(vw.headline||"")}${tfChip}${w52}${amp}${limited}${sess}</div>
         <div class="ta-row"><span class="k">依据</span><span class="v">${escHtml(vw.reasoning||"—")}</span></div>
-        <div class="ta-lvl">${sup}${res}${bsl}${ssl}${stChip}</div>
+        <div class="ta-lvl">${sup}${res}${dayChip}${w52Chip}${bsl}${ssl}${stChip}</div>
         <div class="ta-row k-opp"><span class="k">机会</span><span class="v">${escHtml(vw.trigger||"—")}</span></div>
         <div class="ta-row k-tgt"><span class="k">目标</span><span class="v">${escHtml(vw.target||"—")}</span></div>
         <div class="ta-row k-inv"><span class="k">失效</span><span class="v">${escHtml(vw.invalidation||"—")}</span></div>
@@ -1029,10 +1051,21 @@ function applyQuotes(d){
     }
   }
   const el=document.getElementById("qUpd");
-  if(el && d.updated_at){
-    const age=d.age_seconds!=null?d.age_seconds+"s前":"";
-    el.textContent=d.updated_at.slice(5)+"（"+age+"）";
+  if(el){
+    // ★ 显示数据真实时刻，而不是刷新动作时刻。非交易日沿用收盘价时标注"收盘"，
+    //   避免把周五的收盘数据误读成当前实时行情。
+    if(d.stale){
+      // 非交易时段：数据来自上一次收盘，不显示时间戳也不当作实时
+      el.textContent="收盘数据 · 非实时";
+      el.style.color="var(--muted)";
+    }else{
+      const ts=d.data_time||d.updated_at;
+      el.textContent="报价 "+(ts?ts.slice(5):"")+"（"+((d.age_seconds!=null?d.age_seconds:0))+"s前）";
+      el.style.color="";
+    }
   }
+  alertCache=d.live_alerts||[];
+  renderAlertStrip();
   if(hit===0 && d.count===0) setQDot("err");
 }
 

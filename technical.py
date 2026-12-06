@@ -79,19 +79,68 @@ def fetch_quotes():
     return out
 
 
+def _et_now(now=None):
+    """把北京时间（naive datetime）转成美东时间（tz-aware）。
+    zoneinfo 不可用时按固定 -5 兜底（冬令时偏移，仅降级用）。"""
+    local = now or datetime.now()
+    try:
+        from zoneinfo import ZoneInfo
+        return local.astimezone(ZoneInfo("America/New_York"))
+    except Exception:
+        return (local - timedelta(hours=13)).replace(tzinfo=None)
+
+
+def et_to_local(et_date, et_hhmm):
+    """把美东某日的 HH:MM 转成北京时间 naive datetime。
+    供调度器把美股时点（按 ET 定义）换算成北京时间。"""
+    hh, mm = [int(x) for x in et_hhmm.split(":")]
+    try:
+        from zoneinfo import ZoneInfo
+        et = datetime(et_date.year, et_date.month, et_date.day, hh, mm,
+                      tzinfo=ZoneInfo("America/New_York"))
+        return et.astimezone().replace(tzinfo=None)
+    except Exception:
+        return datetime(et_date.year, et_date.month, et_date.day, hh, mm) + timedelta(hours=13)
+
+
+def is_us_trading_day(at=None):
+    """判断美股当前（或指定 ET 日期）是否交易日，跳过周末 + 官方休市日。
+
+    at: 可选。
+      · None        → 取当前北京时间的 ET 日期（常规用法）
+      · date 对象   → 直接视为【美东日期】（调度器换算时点时用，避免二次转换）
+      · datetime    → 按北京时间转 ET 日期
+
+    返回 (bool, reason)。★必须用美东日期判断——北京时间 11-27 凌晨
+    02:00 实为美东 11-26 感恩节，用北京日期查表会漏判。
+    """
+    from datetime import date as _date
+    if isinstance(at, _date) and not isinstance(at, datetime):
+        et_date = at
+    elif at is not None:
+        et_date = _et_now(at).date()
+    else:
+        et_date = _et_now().date()
+    d = et_date.strftime("%Y-%m-%d")
+    cal = RULES.get("trade_calendar", {})
+    if et_date.weekday() >= 5:
+        return False, "美股周末休市"
+    if d in cal.get("us_holidays", []):
+        return False, "美股节假日休市"
+    return True, ""
+
+
 def _us_session(now=None):
     """按美东时间判定当前所处交易时段。
 
     常规时段 09:30-16:00 ET；盘前 04:00-09:30；盘后 16:00-20:00；其余为休市。
     返回 (code, label)：code ∈ pre / regular / post / closed。
     用 zoneinfo 自动处理夏令时（EDT/EST），不可用时按固定 -5 兜底。
+    ★ 休市日（含官方节假日）一律 closed，避免休市日仍拉行情被误判异动。
     """
-    try:
-        from zoneinfo import ZoneInfo
-        et = (now or datetime.now()).astimezone(ZoneInfo("America/New_York"))
-    except Exception:
-        et = (now or datetime.now()) - timedelta(hours=5)
-    if et.weekday() >= 5:            # 周六/周日休市
+    et = _et_now(now)
+    ok, _reason = is_us_trading_day(now)
+    if not ok:
         return "closed", "休市"
     t = et.hour * 60 + et.minute
     if 4 * 60 <= t < 9 * 60 + 30:
@@ -185,6 +234,7 @@ def fetch_us_quotes():
                 "amount": 0, "quote_time": quote_time,
                 "amplitude": (high - low) / prev_close * 100 if prev_close else 0,
                 "week52_pos": round(pos52, 1),
+                "week52_h": week52_h, "week52_l": week52_l,
                 "market": "美股", "session": sess, "session_label": sess_label,
                 "price_source": price_source,
             }

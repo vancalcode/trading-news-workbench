@@ -403,11 +403,13 @@ def _uniq_near(vals, tol=0.002):
 
 
 def build_view(name, price, pct, structure, premium, reaction, supports, resistances, liquidity,
-               tf_label="日线", daily_ctx=None):
+               tf_label="日线", daily_ctx=None, day_high=None, day_low=None):
     """把以上信号揉成一段【有观点】的研判，而不是复述事实。
 
     tf_label:  本次研判所用周期（15分钟 / 60分钟 / 日线）
     daily_ctx: 大级别（日线）背景 {trend, event}，用于顺势/逆势修正
+    day_high/day_low: 当日最高/最低（来自报价）。盘中已验证的真实价位，
+        比聚类区间更贴近现价，作为更近的目标/失效锚点，避免"大跌后上看 +8% 压力"。
     """
     reason_parts = []
 
@@ -512,17 +514,30 @@ def build_view(name, price, pct, structure, premium, reaction, supports, resista
     bsl = liquidity["bsl"][0]["price"] if liquidity["bsl"] else None
     ssl = liquidity["ssl"][0]["price"] if liquidity["ssl"] else None
 
+    # ★ 当日高低是盘中已验证的真实价位，比聚类区间更近。
+    #   只在"比区间锚点更贴近现价"时纳入，避免 duplicates 或价格倒挂。
+    dh = _num(day_high, 0) or None
+    dl = _num(day_low, 0) or None
+    # 上方候选：当日高点若低于最近压力，则是更近的第一目标
+    up_anchor = dh if (dh and dh > price and (not res or dh < res)) else None
+    # 下方候选：当日低点若高于最近支撑，则是更近的第一目标
+    down_anchor = dl if (dl and dl < price and (not sup or dl > sup)) else None
+
     if stance.startswith("偏多"):
         trigger = f"守住 {sup:g} 支撑、或其上方企稳为多单触发" if sup else "等待回踩支撑企稳"
         invalidation = f"{tf_label}有效跌破 {sup:g}（或 {ssl:g} 卖侧流动性被扫）则研判失效" if sup else "跌破近期前低则失效"
-        # 目标必须按"由近及远"排，否则会写成"上看 2556 压力，再到 2493 流动性"这种反序
-        ups = _uniq_near(sorted({round(x, 4) for x in (res, bsl) if x}))
+        # 目标按"由近及远"排，否则会写成"上看 2556 压力，再到 2493 流动性"这种反序
+        ups = _uniq_near(sorted({round(x, 4) for x in (up_anchor, res, bsl) if x}))
         target = ("上看 " + "，再到 ".join(f"{x:g}" for x in ups)) if ups else "上方空间看前高流动性"
+        if up_anchor and (not res or up_anchor < res):
+            reason_parts.append(f"当日高点 {up_anchor:g} 是更近的反抽目标，先看此处能否收复")
     elif stance.startswith("偏空"):
         trigger = f"受压于 {res:g} 阻力、或其下方承压为空单触发" if res else "等待反抽压力受压"
         invalidation = f"{tf_label}站上 {res:g}（或 {bsl:g} 买侧流动性被扫）则研判失效" if res else "站上近期前高则失效"
-        downs = _uniq_near(sorted({round(x, 4) for x in (sup, ssl) if x}, reverse=True))
+        downs = _uniq_near(sorted({round(x, 4) for x in (down_anchor, sup, ssl) if x}, reverse=True))
         target = ("下看 " + "，再到 ".join(f"{x:g}" for x in downs)) if downs else "下方看前低流动性"
+        if down_anchor and (not sup or down_anchor > sup):
+            reason_parts.append(f"当日低点 {down_anchor:g} 是更近的下探锚点，先看此处能否守住")
     else:
         trigger = f"在 {sup:g}—{res:g} 区间内高抛低吸，等 BOS 定方向" if sup and res else "等待结构突破(BOS)给出方向"
         invalidation = "区间边界被有效突破则转为趋势思路"
@@ -541,6 +556,7 @@ def build_view(name, price, pct, structure, premium, reaction, supports, resista
         "headline": headline_map.get(stance, f"{name} 方向待定"),
         "reasoning": "；".join(reason_parts),
         "trigger": trigger, "invalidation": invalidation, "target": target,
+        "day_high": dh, "day_low": dl,
         "score": score,
     }
 
@@ -592,10 +608,13 @@ def analyze_symbol(sym, quote, kline, tf=240, daily_ctx=None):
     reaction = analyze_reaction(bars, supports, resistances, price, tf=tf)
     view = build_view(name, price, pct, structure, premium, reaction,
                       supports, resistances, liquidity,
-                      tf_label=tf_label, daily_ctx=daily_ctx)
+                      tf_label=tf_label, daily_ctx=daily_ctx,
+                      day_high=quote.get("high"), day_low=quote.get("low"))
 
     base.update({
         "data_level": "intraday" if tf < 240 else "daily",
+        "day_high": _num(quote.get("high"), 0) or None,
+        "day_low": _num(quote.get("low"), 0) or None,
         "zones": {"supports": supports, "resistances": resistances},
         "liquidity": liquidity, "structure": structure, "fvg": fvg,
         "premium": premium, "reaction": reaction, "view": view,

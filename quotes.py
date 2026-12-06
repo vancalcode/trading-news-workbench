@@ -94,11 +94,46 @@ def refresh(force=False):
                 us_sess = q["session_label"]
                 break
 
+        # 数据新鲜度：A股非交易日沿用上次收盘价、美股休市沿用上次收盘价时，
+        # 必须把 updated_at 标为真实数据时间，而不是"刚刚刷新"的时间。
+        # 否则周末打开页面会显示"报价 15 秒前"，误导为实时行情。
+        prev_ts = prev.get("updated_at")
+        a_stale = (not ok) and bool(prev.get("a"))
+        us_stale = (us_sess in ("", "休市")) and bool(prev.get("us"))
+        stale = a_stale and us_stale
+        fresh_ts = prev_ts if stale else datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+        # ★ 轻量实时异动：只依据当前报价的日内涨跌幅/振幅，不依赖 K 线，
+        #   随 15 秒报价一起更新。让顶部异动条真正准实时，而不是等 60 秒研判。
+        #   完整异动（量能/均线/背离）仍由 technical.analyze 每 60 秒算，两者合并展示。
+        #   ★ 非交易时段沿用收盘价，绝不能当"实时异动"上报（否则周末满屏周五的异动）。
+        th = RULES.get("thresholds", {})
+        live_alerts = []
+        live_quotes = [] if stale else (list(a.values()) + list(us.values()))
+        for q in live_quotes:
+            pct = float(q.get("pct") or 0)
+            amp = float(q.get("amplitude") or 0)
+            is_us = "market" in q and q.get("market") == "美股"
+            level = "high" if abs(pct) >= 2.0 else ("mid" if abs(pct) >= 0.7 else None)
+            if level:
+                live_alerts.append({"symbol_name": q.get("name", ""), "symbol": q.get("key", ""),
+                                    "type": "日内异动", "level": level, "value": round(pct, 2),
+                                    "market": "美股" if is_us else "A股"})
+            amp_th = (th.get("amplitude_pct_high", 2.0) * 1.5) if is_us else th.get("amplitude_pct", 1.5)
+            if amp >= amp_th:
+                live_alerts.append({"symbol_name": q.get("name", ""), "symbol": q.get("key", ""),
+                                    "type": "振幅异常", "level": "mid", "value": round(amp, 2),
+                                    "market": "美股" if is_us else "A股"})
+
         payload = {
-            "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),  # 刷新动作时刻
+            "data_time": fresh_ts,              # ★ 数据真实时刻（前端应显示这个）
+            "stale": stale,                      # True=沿用的收盘数据，非实时
+            "a_stale": a_stale, "us_stale": us_stale,
             "a": a, "us": us,
             "a_trading_day": ok, "a_reason": reason,
             "us_session": us_sess,
+            "live_alerts": live_alerts,
             "count": len(a) + len(us),
         }
         _atomic_write(payload)

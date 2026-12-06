@@ -627,25 +627,42 @@ def generate_technical_view(verbose=True):
 
 
 def next_checkpoint(now=None):
-    """计算下一个巡检时点（A股+美股），返回 (datetime, label)"""
+    """计算下一个巡检时点（A股+美股），返回 (datetime, label)。
+
+    A股时点按北京时间、只在 A 股交易日候选；
+    美股时点按【美东时间 ET】定义，自动换算成北京时间（夏令时/冬令时由
+    zoneinfo 处理），并跳过美股官方休市日。
+    """
     now = now or datetime.now()
-    points = list(RULES["checkpoints"]) + list(RULES.get("us_checkpoints", []))
     a_ok, _ = technical.is_trading_day()
     candidates = []
-    for c in points:
-        mkt = c.get("market", "A股")
-        # A股时点只在交易日候选；美股时点每天候选（美股盘=北京时间夜间跨日）
-        if mkt == "A股" and not a_ok:
+
+    for c in RULES["checkpoints"]:
+        if not a_ok:
             continue
         t = datetime.strptime(c["time"], "%H:%M").time()
         cand = now.replace(hour=t.hour, minute=t.minute, second=0, microsecond=0)
-        # ★ 关键修复：容差内视为"刚过点"而非"已过期"。
-        # 旧逻辑是 `if cand <= now: cand += 1天`，而调度循环必须睡到点才醒，
-        # 醒来必然晚零点几秒 → 该时点被判为过期推到明天 → 当天巡检永不执行。
-        # 实测日志里 0 条"定时·"，全是手动巡检，根因就在这里。
         if cand <= now - GRACE:
             cand += timedelta(days=1)
-        candidates.append((cand, f"{mkt}·{c['label']}"))
+        candidates.append((cand, f"A股·{c['label']}"))
+
+    # 美股：ET 时间点。今天 ET 与明天 ET 都要候选（北京时间凌晨属于 ET 前一天）
+    try:
+        from zoneinfo import ZoneInfo
+        et_today = now.astimezone(ZoneInfo("America/New_York")).date()
+    except Exception:
+        et_today = (now - timedelta(hours=13)).date()
+    for day_offset in (0, 1):
+        et_date = et_today + timedelta(days=day_offset)
+        us_ok, _why = technical.is_us_trading_day(et_date)
+        if not us_ok:
+            continue
+        for c in RULES.get("us_checkpoints", []):
+            cand = technical.et_to_local(et_date, c["et_time"])
+            if cand <= now - GRACE:
+                continue
+            candidates.append((cand, f"美股·{c['label']}"))
+
     candidates.sort(key=lambda x: x[0])
     return candidates[0] if candidates else (now + timedelta(hours=1), "巡检")
 
