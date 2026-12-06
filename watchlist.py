@@ -1,0 +1,242 @@
+#!/usr/bin/env python3
+"""
+个股盯盘 —— 自选股清单与行情层
+
+与盯盘中心的区别：
+  · 盯盘中心是固定的 6 指数/ETF + 9 美股，配置在 monitor_rules.json
+  · 个股盯盘是用户【自己在页面上增删】的个股，配置在 watchlist.json
+
+技术面复用 ictpa.analyze_symbol（支撑压力/流动性/结构/FVG/价格行为），
+另外叠加个股特有指标：均线系统、量价配合、相对大盘强弱、换手率。
+
+数据源：新浪 hq.sinajs.cn（主）+ 腾讯 qt.gtimg.cn（补换手率/量比/市盈率）。
+"""
+import os
+import re
+import json
+import time
+import threading
+import urllib.request
+from datetime import datetime
+
+import technical
+
+BASE = os.path.dirname(os.path.abspath(__file__))
+WL_PATH = os.path.join(BASE, "watchlist.json")
+QUOTES_PATH = os.path.join(BASE, "watchlist_quotes.json")
+
+RULES = technical.RULES
+_lock = threading.Lock()
+
+# 代码规范化：用户输入 600519 / sh600519 / 600519.SH 都能识别
+def normalize_code(raw):
+    """返回 (key, error)。key 形如 sh600519 / sz000001。"""
+    s = str(raw or "").strip().lower().replace(" ", "")
+    s = s.replace(".sh", "").replace(".sz", "").replace(".bj", "")
+    s = re.sub(r"^(sh|sz|bj)", "", s)
+    if not re.fullmatch(r"\d{6}", s):
+        return None, "请输入 6 位股票代码（如 600519）"
+    if s.startswith(("6", "9")):
+        key = "sh" + s
+    elif s.startswith(("0", "3")):
+        key = "sz" + s
+    elif s.startswith(("4", "8")):
+        key = "bj" + s
+    else:
+        return None, "无法识别的市场代码（应以上海6/9、深圳0/3、北交所4/8 开头）"
+    return key, None
+
+
+def load():
+    try:
+        with open(WL_PATH, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return {"stocks": [], "updated_at": ""}
+
+
+def _save(data):
+    data["updated_at"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    tmp = WL_PATH + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, WL_PATH)
+
+
+def add(raw_code, name=""):
+    """添加自选股。返回 (ok, message, data)。"""
+    key, err = normalize_code(raw_code)
+    if err:
+        return False, err, None
+    with _lock:
+        data = load()
+        stocks = data.get("stocks", [])
+        if any(s["key"] == key for s in stocks):
+            return False, "该股票已在自选列表中", data
+        if len(stocks) >= 30:
+            return False, "自选股上限 30 只", data
+        stocks.append({"key": key, "name": name.strip(), "added_at": datetime.now().strftime("%Y-%m-%d %H:%M")})
+        data["stocks"] = stocks
+        _save(data)
+    return True, f"已添加 {key}", data
+
+
+def remove(key):
+    """删除自选股。"""
+    with _lock:
+        data = load()
+        before = len(data.get("stocks", []))
+        data["stocks"] = [s for s in data.get("stocks", []) if s["key"] != key]
+        if len(data["stocks"]) == before:
+            return False, "未找到该股票", data
+        _save(data)
+    return True, f"已删除 {key}", data
+
+
+def _parse_sina(raw):
+    """解析新浪 A 股行情（个股字段与指数一致，多出五档盘口）。"""
+    out = {}
+    for line in raw.split(";"):
+        if '="' not in line:
+            continue
+        key = line.split("=")[0].replace("var hq_str_", "").strip()
+        vals = line.split('"')[1].split(",")
+        if len(vals) < 32:
+            continue
+        try:
+            prev = float(vals[2]) if vals[2] else 0
+            price = float(vals[3]) if vals[3] else 0
+            if price <= 0:
+                continue
+            high = float(vals[4]) or price
+            low = float(vals[5]) or price
+            out[key] = {
+                "key": key, "name": vals[0], "price": price, "prev_close": prev,
+                "pct": ((price - prev) / prev * 100) if prev else 0,
+                "high": high, "low": low,
+                "open": float(vals[1]) if vals[1] else 0,
+                "volume": float(vals[8]) if vals[8] else 0,
+                "amount": float(vals[9]) if vals[9] else 0,
+                "amplitude": ((high - low) / prev * 100) if prev else 0,
+                "quote_date": vals[30] if len(vals) > 30 else "",
+                "quote_time": vals[31] if len(vals) > 31 else "",
+            }
+        except (ValueError, IndexError):
+            continue
+    return out
+
+
+def _parse_tencent_extra(raw):
+    """腾讯行情补充：换手率、量比、市盈率、流通市值。返回 {key: {...}}"""
+    out = {}
+    for line in raw.split(";"):
+        if '~"' not in line:
+            continue
+        m = re.search(r'v_(\w+)="([^"]+)"', line)
+        if not m:
+            continue
+        key = m.group(1)
+        f = m.group(2).split("~")
+        try:
+            def num(i, d=0):
+                return float(f[i]) if len(f) > i and f[i] else d
+            out[key] = {
+                "turnover": num(38),      # 换手率 %
+                "pe": num(39),            # 市盈率 TTM
+                "vol_ratio": num(49),     # 量比
+                "float_mv": num(44),      # 流通市值(亿)
+            }
+        except (ValueError, IndexError):
+            continue
+    return out
+
+
+def _fetch(url, referer, encoding="utf-8", timeout=10):
+    req = urllib.request.Request(url, headers={
+        "User-Agent": "Mozilla/5.0", "Referer": referer})
+    return urllib.request.urlopen(req, timeout=timeout).read().decode(encoding, errors="ignore")
+
+
+def fetch_all(keys=None):
+    """拉自选股行情 + 腾讯补充指标。返回 {key: quote}"""
+    if keys is None:
+        keys = [s["key"] for s in load().get("stocks", [])]
+    if not keys:
+        return {}
+    quotes = {}
+    try:
+        raw = _fetch("https://hq.sinajs.cn/list=" + ",".join(keys),
+                     "https://finance.sina.com.cn/", encoding="gbk")
+        quotes = _parse_sina(raw)
+    except Exception as e:
+        print(f"[个股] 新浪行情失败: {type(e).__name__} {e}")
+
+    if quotes:
+        try:
+            extra = _fetch("https://qt.gtimg.cn/q=" + ",".join(keys), "https://gu.qq.com/", encoding="gbk")
+            ex = _parse_tencent_extra(extra)
+            for k, q in quotes.items():
+                q.update(ex.get(k, {}))
+        except Exception as e:
+            print(f"[个股] 腾讯补充失败: {type(e).__name__} {e}")
+    return quotes
+
+
+def load_quotes():
+    try:
+        with open(QUOTES_PATH, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return None
+
+
+def refresh(force=False):
+    """拉一次自选股报价并落盘（供 15 秒线程与研判复用）。"""
+    with _lock:
+        ok, reason = technical.is_trading_day()
+        prev = load_quotes() or {}
+        prev_q = prev.get("quotes", {})
+        if not ok and not force and prev_q:
+            quotes = prev_q          # 非交易日沿用收盘价
+            stale = True
+        else:
+            codes = [s["key"] for s in load().get("stocks", [])]
+            quotes = fetch_all(codes)
+            stale = not ok
+
+        us = ""  # 个股只做 A 股
+        payload = {
+            "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "data_time": prev.get("data_time") if stale else datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "stale": stale, "trading_day": ok, "reason": reason,
+            "quotes": quotes, "count": len(quotes),
+        }
+        tmp = QUOTES_PATH + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(payload, f, ensure_ascii=False)
+        os.replace(tmp, QUOTES_PATH)
+        return payload
+
+
+def start_scheduler(interval=15):
+    def loop():
+        print(f"[个股] 报价线程启动，每 {interval} 秒刷新")
+        while True:
+            try:
+                refresh()
+            except Exception as e:
+                print(f"[个股] 刷新失败: {type(e).__name__} {e}")
+            time.sleep(interval)
+    t = threading.Thread(target=loop, daemon=True, name="watchlist-quote-loop")
+    t.start()
+    return t
+
+
+if __name__ == "__main__":
+    import sys
+    if len(sys.argv) > 1 and sys.argv[1] == "add":
+        print(add(sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else "")[1])
+    elif len(sys.argv) > 1 and sys.argv[1] == "rm":
+        print(remove(sys.argv[2])[1])
+    else:
+        print(json.dumps(refresh(force=True), ensure_ascii=False, indent=2)[:1200])

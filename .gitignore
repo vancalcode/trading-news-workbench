@@ -6,3 +6,5 @@ __pycache__/
 .DS_Store
 *.log
 quotes.json
+watchlist_quotes.json
+watchlist_view.json

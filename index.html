@@ -335,6 +335,22 @@
   .ta-chip.sup.strong{background:var(--green);color:#fff}
   .ta-chip.res.strong{background:var(--red);color:#fff}
   .ta-chip.day{background:var(--purple-bg);color:var(--purple)}
+  /* ===== 个股盯盘 ===== */
+  .wl-addbar{display:flex;gap:8px;align-items:center;padding:11px 18px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+  .wl-addbar input{background:var(--surface);border:1px solid var(--line);border-radius:6px;color:var(--text);font-size:11px;padding:7px 10px;outline:none}
+  .wl-addbar input:first-child{width:260px}
+  .wl-addbar input:focus{border-color:var(--primary)}
+  .wl-addbar .wl-hint{font-size:9.5px;color:var(--muted)}
+  .wl-count{font-size:10px;color:var(--muted);background:var(--surface-2);padding:3px 9px;border-radius:5px}
+  .wl-msg{font-size:10.5px;padding:0 18px;height:0;overflow:hidden;color:var(--muted)}
+  .wl-msg.show{height:auto;padding:7px 18px;background:var(--surface-2)}
+  .wl-msg.err{color:var(--red)}
+  .wl-msg.ok{color:var(--green)}
+  .wl-metrics{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0}
+  .wl-metrics .ta-chip.ma{background:var(--blue-bg);color:var(--blue)}
+  .wl-del{border:0;background:transparent;color:var(--muted);font-size:11px;cursor:pointer;padding:2px 5px;border-radius:4px}
+  .wl-del:hover{background:var(--red-bg);color:var(--red)}
+  .wl-empty-hint{font-size:10px;color:var(--muted);text-align:center;padding:30px 10px}
   .ta-tag{display:inline-block;font-size:9px;padding:1px 6px;border-radius:3px;background:var(--gray-bg);color:var(--muted);margin-left:6px}
   .ta-action{margin-top:8px;padding:7px 9px;border-radius:7px;background:var(--surface-2);border-left:3px solid var(--gray)}
   .ta-action.bull{background:var(--red-bg);border-left-color:var(--red)}
@@ -408,6 +424,7 @@
   <div class="tabs" id="tabs">
     <button class="tab on" data-tab="news"><span class="ic">▤</span>消息工作台</button>
     <button class="tab" data-tab="monitor"><span class="ic">◈</span>盯盘中心</button>
+    <button class="tab" data-tab="stock"><span class="ic">◎</span>个股盯盘</button>
     <button class="tab" data-tab="fund"><span class="ic">▥</span>资金流动</button>
   </div>
 
@@ -519,7 +536,40 @@
 
   </div><!-- /pane-monitor -->
 
-  <!-- ===== Tab 3: 资金流动 ===== -->
+  <!-- ===== Tab 3: 个股盯盘 ===== -->
+  <div class="tab-pane" id="pane-stock">
+  <div class="pane-bar mon-pane-bar">
+    <p class="pane-title"><span class="live-dot"></span>自选个股 · 报价 15 秒 · 技术面研判 60 秒 · ICT/PA + 均线量价</p>
+    <div class="refresh-box">
+      <div class="rt"><span class="rt-label">更新</span><b id="wlUpd">加载中…</b></div>
+      <button class="btn" id="wlRefreshBtn">↻ 刷新</button>
+    </div>
+  </div>
+
+  <div class="mon-panel">
+    <div class="mon-head">
+      <h2><span class="dot"></span>个股盯盘 <span style="font-size:10px;color:var(--muted);font-weight:400">自己添加 · 支撑压力/流动性/结构 + 均线量价/相对强弱</span></h2>
+      <div class="mon-actions">
+        <span class="wl-count" id="wlCount">0 / 30</span>
+      </div>
+    </div>
+
+    <div class="wl-addbar">
+      <input type="text" id="wlCode" placeholder="输入股票代码，如 600519 / 000001 / 300750" maxlength="12" autocomplete="off">
+      <input type="text" id="wlName" placeholder="备注名称（可选）" maxlength="16" autocomplete="off">
+      <button class="btn-scan" id="wlAddBtn">＋ 添加</button>
+      <span class="wl-hint">支持沪深A股，自动识别市场；最多 30 只</span>
+    </div>
+    <div class="wl-msg" id="wlMsg"></div>
+
+    <div class="ta-note">技术面基于 ICT/PA（15 分钟结构 + 日线背景）与个股指标（MA5/10/20/60、量价配合、相对大盘强弱、换手率）。概率推演，非投资建议。</div>
+    <div class="ta-body" id="wlBody">
+      <div class="mon-empty" style="grid-column:1/-1">暂无自选股。在上方输入代码添加，即可开始盯盘。</div>
+    </div>
+  </div>
+  </div><!-- /pane-stock -->
+
+  <!-- ===== Tab 4: 资金流动 ===== -->
   <div class="tab-pane" id="pane-fund">
   <div class="pane-bar">
     <p class="pane-title"><span class="live-dot"></span>17个热门板块 · 主力净流入 · 点板块看成分股相对资金流 Top10</p>
@@ -596,8 +646,8 @@ document.getElementById("tabs").addEventListener("click",e=>{
 // 恢复上次选中的 tab：优先 URL hash（支持 #monitor / #fund 深链），其次 localStorage
 (function(){
   const h=(location.hash||"").replace("#","");
-  if(h==="monitor"||h==="news"||h==="fund"){ switchTab(h); return; }
-  try{ const t=localStorage.getItem("wb_active_tab"); if(t==="monitor"||t==="news"||t==="fund") switchTab(t); }catch(e){}
+  if(h==="monitor"||h==="news"||h==="fund"||h==="stock"){ switchTab(h); return; }
+  try{ const t=localStorage.getItem("wb_active_tab"); if(t==="monitor"||t==="news"||t==="fund"||t==="stock") switchTab(t); }catch(e){}
 })();
 
 const state={market:"全部", query:"", messages:[], liquidity:null, refreshInfo:null, scanned:0, kept:0, dropped:0, source:"", sourceStatus:{}};
@@ -1092,6 +1142,114 @@ loadQuotes();
 loadTech();
 setInterval(loadQuotes, 15000);   // 报价 15 秒
 setInterval(loadTech, 60000);     // 研判 60 秒
+
+/* ============ 个股盯盘 ============ */
+let wlCache=null;
+function fmtMa(v){ return (v==null)?"—":(Number(v)>=100?v.toFixed(1):v.toFixed(v<10?3:2)); }
+function wlMsg(txt,cls){
+  const el=document.getElementById("wlMsg");
+  el.textContent=txt||"";
+  el.className="wl-msg"+(txt?" show":"")+(cls?" "+cls:"");
+  if(txt) setTimeout(()=>{ if(el.textContent===txt) el.className="wl-msg"; },5000);
+}
+function renderWatchlist(d){
+  wlCache=d;
+  const box=document.getElementById("wlBody");
+  const stocks=d.stocks||[], views=d.views||{};
+  document.getElementById("wlCount").textContent=stocks.length+" / 30";
+  const upd=document.getElementById("wlUpd");
+  if(upd){
+    upd.textContent=(d.quote_stale?"收盘 ":"")+(d.updated_at||"").slice(5)
+      +(d.market_pct!=null?` · 大盘 ${Number(d.market_pct)>=0?"+":""}${Number(d.market_pct).toFixed(2)}%`:"");
+  }
+  if(!stocks.length){
+    box.innerHTML='<div class="wl-empty-hint">暂无自选股。在上方输入 6 位代码添加，例如 600519（贵州茅台）、000001（平安银行）、300750（宁德时代）。</div>';
+    return;
+  }
+  const keys=stocks.map(s=>s.key);
+  const cards=keys.map(k=>{
+    const v=views[k]; if(!v) return "";
+    const vw=v.view||{}, m=v.metrics||{};
+    const stance=vw.stance||"中性";
+    const sCls=stance.includes("偏多")?"bull":(stance.includes("偏空")?"bear":"neutral");
+    const pctCls=v.pct>=0?"var(--red)":"var(--green)";
+    const z=v.zones||{}, liq=v.liquidity||{};
+    const zoneChip=(x,side)=>{
+      const strong=(x.touches||0)>=3;
+      return `<span class="ta-chip ${side}${strong?" strong":""}">${side==="sup"?"支撑":"压力"} ${fmtMa(x.low)}–${fmtMa(x.high)} ×${x.touches||1}${strong?" 强":""}</span>`;
+    };
+    const sup=(z.supports||[]).slice(0,4).map(x=>zoneChip(x,"sup")).join("");
+    const res=(z.resistances||[]).slice(0,4).map(x=>zoneChip(x,"res")).join("");
+    const bsl=(liq.bsl||[]).slice(0,1).map(x=>`<span class="ta-chip liq">BSL ${fmtMa(x.price)}</span>`).join("");
+    const ssl=(liq.ssl||[]).slice(0,1).map(x=>`<span class="ta-chip liq">SSL ${fmtMa(x.price)}</span>`).join("");
+    const day=(v.day_high!=null&&v.day_low!=null)?`<span class="ta-chip day">当日 ${fmtMa(v.day_low)}–${fmtMa(v.day_high)}</span>`:"";
+    const MA=m.ma||{};
+    const maChips=`<span class="ta-chip ma">MA5 ${fmtMa(MA.ma5)}</span><span class="ta-chip ma">MA10 ${fmtMa(MA.ma10)}</span><span class="ta-chip ma">MA20 ${fmtMa(MA.ma20)}</span><span class="ta-chip ma">MA60 ${fmtMa(MA.ma60)}</span>`;
+    const extra=[m.ma_align,m.vol_price,m.relative].filter(Boolean)
+      .map(t=>`<span class="ta-chip struct">${escHtml(t)}</span>`).join("");
+    const turn=(m.turnover!=null)?`<span class="ta-chip liq">换手 ${Number(m.turnover).toFixed(2)}%</span>`:"";
+    const pe=(m.pe!=null&&m.pe>0)?`<span class="ta-chip liq">PE ${Number(m.pe).toFixed(1)}</span>`:"";
+    return `<div class="ta-card" data-key="${escHtml(k)}">
+      <div class="ta-card-h">
+        <span class="tn">${escHtml(v.name)} <button class="wl-del" data-del="${escHtml(k)}" title="删除自选股">✕</button></span>
+        <span class="tpx"><span class="tv-px">${fmtMa(v.price)}</span> <b class="tv-pct" style="color:${pctCls}">${fmtPct(v.pct)}</b></span>
+        <span class="ta-stance ${sCls}">${escHtml(stance)}</span>
+      </div>
+      <div class="ta-card-b">
+        <div class="ta-headline">${escHtml(vw.headline||"")}<span class="tv-tf">${escHtml(v.tf_label||"")}</span></div>
+        <div class="wl-metrics">${maChips}${turn}${pe}</div>
+        <div class="wl-metrics">${extra}</div>
+        <div class="ta-row"><span class="k">依据</span><span class="v">${escHtml(vw.reasoning||"—")}</span></div>
+        <div class="ta-lvl">${sup}${res}${day}${bsl}${ssl}</div>
+        <div class="ta-row k-opp"><span class="k">机会</span><span class="v">${escHtml(vw.trigger||"—")}</span></div>
+        <div class="ta-row k-tgt"><span class="k">目标</span><span class="v">${escHtml(vw.target||"—")}</span></div>
+        <div class="ta-row k-inv"><span class="k">失效</span><span class="v">${escHtml(vw.invalidation||"—")}</span></div>
+      </div>
+    </div>`;
+  }).join("");
+  box.innerHTML=cards||'<div class="wl-empty-hint">自选股数据加载中…</div>';
+}
+async function loadWatchlist(){
+  try{
+    const r=await fetch("/api/watchlist?t="+Date.now()); const d=await r.json();
+    if(d.ok) renderWatchlist(d);
+  }catch(e){}
+}
+async function wlAdd(){
+  const codeEl=document.getElementById("wlCode"), nameEl=document.getElementById("wlName");
+  const code=codeEl.value.trim();
+  if(!code){ wlMsg("请输入股票代码","err"); return; }
+  try{
+    const r=await fetch("/api/watchlist/add",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({code, name:nameEl.value.trim()})});
+    const d=await r.json();
+    wlMsg(d.message||d.error, d.ok?"ok":"err");
+    if(d.ok){ codeEl.value=""; nameEl.value=""; loadWatchlist(); }
+  }catch(e){ wlMsg("添加失败："+e.message,"err"); }
+}
+async function wlRemove(key){
+  try{
+    const r=await fetch("/api/watchlist/remove",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({key})});
+    const d=await r.json();
+    wlMsg(d.message||d.error, d.ok?"ok":"err");
+    if(d.ok) loadWatchlist();
+  }catch(e){ wlMsg("删除失败："+e.message,"err"); }
+}
+document.getElementById("wlAddBtn").addEventListener("click",wlAdd);
+document.getElementById("wlCode").addEventListener("keydown",e=>{ if(e.key==="Enter") wlAdd(); });
+document.getElementById("wlName").addEventListener("keydown",e=>{ if(e.key==="Enter") wlAdd(); });
+document.getElementById("wlBody").addEventListener("click",e=>{
+  const btn=e.target.closest("[data-del]");
+  if(btn) wlRemove(btn.dataset.del);
+});
+document.getElementById("wlRefreshBtn").addEventListener("click",async function(){
+  const btn=this; btn.disabled=true;
+  try{ await fetch("/api/watchlist/refresh",{method:"POST"}); loadWatchlist(); }catch(e){}
+  finally{ btn.disabled=false; }
+});
+loadWatchlist();
+setInterval(loadWatchlist, 20000);   // 个股列表 20 秒（15 秒报价 + 60 秒研判折中）
 
 /* ============ 板块资金流看板 ============ */
 const TREND_CLS={"持续增强":"strong-up","转为增强":"up","增强":"up","震荡":"flat","持平":"flat","转为减弱":"down","减弱":"down","持续减弱":"strong-down"};

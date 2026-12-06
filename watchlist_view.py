@@ -1,0 +1,225 @@
+#!/usr/bin/env python3
+"""
+个股技术面研判 —— 复用 ICT/PA 引擎 + 个股特有指标
+
+个股与指数/ETF 的研判差异：
+  1. 均线系统 MA5/10/20/60 与多空排列（指数研判没有）
+  2. 量价配合（放量上涨/缩量回调/量价背离）
+  3. 相对大盘强弱（个股 pct - 上证 pct，判断抗跌/领涨）
+  4. 换手率、量比、市盈率（腾讯补充）
+
+输出落到 watchlist_view.json，供前端个股盯盘 tab 读取。
+"""
+import os
+import json
+import time
+import threading
+from datetime import datetime
+
+import technical
+import ictpa
+import watchlist
+
+BASE = os.path.dirname(os.path.abspath(__file__))
+VIEW_PATH = os.path.join(BASE, "watchlist_view.json")
+
+_RULES = technical.RULES
+_lock = threading.Lock()
+
+
+def _ma(bars, n):
+    closes = [b["close"] for b in bars[-n:]]
+    return sum(closes) / len(closes) if len(closes) == n else None
+
+
+def stock_metrics(key, quote, daily_bars, market_pct):
+    """个股特有指标：均线系统、量价配合、相对强弱、换手率。"""
+    out = {"ma": {}, "ma_align": "数据不足", "vol_price": "—", "relative": "—",
+           "turnover": quote.get("turnover"), "vol_ratio": quote.get("vol_ratio"),
+           "pe": quote.get("pe")}
+
+    price = quote.get("price", 0)
+    pct = quote.get("pct", 0)
+    ma5, ma10, ma20, ma60 = (_ma(daily_bars, n) for n in (5, 10, 20, 60))
+    out["ma"] = {f"ma{n}": round(v, 3) if v else None for n, v in
+                 [(5, ma5), (10, ma10), (20, ma20), (60, ma60)]}
+
+    # 均线多空排列
+    mas = [x for x in (ma5, ma10, ma20, ma60) if x]
+    if len(mas) == 4:
+        if ma5 > ma10 > ma20 > ma60 and price > ma5:
+            out["ma_align"] = "多头排列"
+        elif ma5 < ma10 < ma20 < ma60 and price < ma5:
+            out["ma_align"] = "空头排列"
+        elif ma5 > ma10 and ma10 < ma20:
+            out["ma_align"] = "均线纠缠(转折待确认)"
+        else:
+            out["ma_align"] = "均线交织"
+    elif len(mas) >= 2:
+        out["ma_align"] = "短均线多头" if ma5 > ma10 else "短均线空头"
+
+    # 均线偏离（最近的一根）
+    if ma5:
+        out["ma5_dev"] = round((price - ma5) / ma5 * 100, 2)
+    if ma20:
+        out["ma20_dev"] = round((price - ma20) / ma20 * 100, 2)
+
+    # 量价配合：量比 + 当日涨跌
+    vr = quote.get("vol_ratio") or 0
+    if vr >= 1.5 and pct >= 1:
+        out["vol_price"] = f"放量上涨(量比{vr:.1f})，多头动能确认"
+    elif vr >= 1.5 and pct <= -1:
+        out["vol_price"] = f"放量下跌(量比{vr:.1f})，抛压较重"
+    elif vr < 0.8 and pct >= 0:
+        out["vol_price"] = f"缩量上涨(量比{vr:.1f})，动能不足需确认"
+    elif vr < 0.8 and pct < 0:
+        out["vol_price"] = f"缩量回调(量比{vr:.1f})，属正常整理"
+    elif vr:
+        out["vol_price"] = f"量能平稳(量比{vr:.1f})"
+
+    # 相对大盘强弱
+    rel = pct - market_pct
+    if rel >= 1.5:
+        out["relative"] = f"领涨大盘 {rel:+.2f}%"
+    elif rel <= -1.5:
+        out["relative"] = f"弱于大盘 {rel:+.2f}%"
+    else:
+        out["relative"] = f"与大盘同步({rel:+.2f}%)"
+    out["rel_pct"] = round(rel, 2)
+    return out
+
+
+def analyze_one(stock, quote, market_pct):
+    """分析单只自选股：ICT/PA 研判 + 个股指标。"""
+    key = stock["key"]
+    q = dict(quote)   # 拷贝，避免污染
+    sym = {"key": key, "name": q.get("name") or stock.get("name") or key}
+    base_sym = sym
+
+    # MA60 需要至少 60 根日K，默认 30 根不够 -> 拉 65 根
+    daily = technical.fetch_kline_cached(key, datalen=65) or []
+    intra = technical.fetch_intraday_cached(key, scale=15, datalen=120) or []
+
+    # ICT/PA 研判：分钟级结构 + 日线背景
+    view = None
+    ctx = ictpa.daily_context(daily, q.get("price", 0))
+    if len(intra) >= 20:
+        view = ictpa.analyze_symbol(base_sym, q, intra, tf=15, daily_ctx=ctx)
+    elif len(daily) >= 12:
+        view = ictpa.analyze_symbol(base_sym, q, daily, tf=240)
+
+    metrics = stock_metrics(key, q, daily, market_pct)
+
+    result = {
+        "key": key,
+        "name": sym["name"],
+        "price": q.get("price"), "pct": round(q.get("pct", 0), 2),
+        "asof": datetime.now().strftime("%Y-%m-%d %H:%M"),
+        "quote_time": q.get("quote_time", ""),
+        "metrics": metrics,
+        "data_level": (view or {}).get("data_level", "limited"),
+    }
+    if view:
+        result.update({
+            "view": view.get("view", {}),
+            "zones": view.get("zones", {}),
+            "liquidity": view.get("liquidity", {}),
+            "structure": view.get("structure", {}),
+            "tf_label": view.get("tf_label", ""),
+            "day_high": view.get("day_high"), "day_low": view.get("day_low"),
+        })
+    else:
+        result["view"] = {"stance": "样本不足", "confidence": "低",
+                          "headline": f"{sym['name']} K线数据不足，暂不研判",
+                          "reasoning": "行情接口未返回足够K线", "trigger": "—",
+                          "target": "—", "invalidation": "—"}
+    return result
+
+
+def refresh_view(verbose=False):
+    """刷新全部自选股研判并落盘。"""
+    with _lock:
+        stocks = watchlist.load().get("stocks", [])
+        if not stocks:
+            payload = {"updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                       "views": {}, "count": 0}
+            _write(payload)
+            return payload
+
+        # 大盘基准：上证涨跌幅。优先复用盯盘中心报价线程，避免重复打接口。
+        market_pct = 0
+        try:
+            import quotes as quotes_mod
+            p = quotes_mod.load() or {}
+            market_pct = (p.get("a", {}).get("sh000001") or {}).get("pct", 0)
+        except Exception:
+            pass
+
+        ql = watchlist.load_quotes()
+        quotes = (ql or {}).get("quotes", {})
+        if not quotes:
+            quotes = watchlist.fetch_all([s["key"] for s in stocks])
+
+        views = {}
+        for s in stocks:
+            key = s["key"]
+            q = quotes.get(key)
+            if not q:
+                continue
+            try:
+                views[key] = analyze_one(s, q, market_pct)
+            except Exception as e:
+                print(f"[个股研判] {s.get('name') or key} 失败: {type(e).__name__} {e}")
+
+        # 补上名称（若行情未返回名称用配置里的）
+        for s in stocks:
+            if s["key"] in views and not views[s["key"]]["name"]:
+                views[s["key"]]["name"] = s.get("name") or s["key"]
+
+        payload = {"updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                   "views": views, "count": len(views),
+                   "market_pct": round(market_pct, 2)}
+        _write(payload)
+        if verbose:
+            print(f"[个股研判] {len(views)} 只自选股已刷新")
+        return payload
+
+
+def _write(payload):
+    tmp = VIEW_PATH + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, VIEW_PATH)
+
+
+def load_view():
+    try:
+        with open(VIEW_PATH, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return {"views": {}, "updated_at": "", "count": 0}
+
+
+def start_scheduler(interval=60):
+    def loop():
+        print(f"[个股] 研判线程启动，每 {interval} 秒刷新")
+        while True:
+            try:
+                refresh_view()
+            except Exception as e:
+                print(f"[个股] 研判刷新失败: {type(e).__name__} {e}")
+            time.sleep(interval)
+    t = threading.Thread(target=loop, daemon=True, name="watchlist-analysis-loop")
+    t.start()
+    return t
+
+
+if __name__ == "__main__":
+    import sys, time as _t
+    watchlist.add("600519", "贵州茅台")
+    watchlist.add("300750", "宁德时代")
+    watchlist.refresh(force=True)
+    r = refresh_view(verbose=True)
+    for k, v in r["views"].items():
+        m = v["metrics"]
+        print(f"{v['name']:<8} {v['price']:>8.2f} {v['pct']:+6.2f}% | {v['view']['stance']:<8} | {m['ma_align']} | {m['vol_price']} | {m['relative']}")

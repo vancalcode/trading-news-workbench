@@ -14,6 +14,9 @@
   - /api/refresh       手动刷新：重新抓取+算分，记录 mode=手动
   - /api/data          返回最新数据（含刷新提示）
   - /api/quotes        返回 15 秒级报价（前端局部更新价格用）
+  - 个股盯盘线程：自选股 15 秒报价 + 60 秒技术面研判（ICT/PA + 均线/量价/相对强弱）
+  - /api/watchlist     自选股清单 + 研判 + 报价
+  - /api/watchlist/add /api/watchlist/remove  增删自选股
   - /api/monitor/inspect  手动触发一次巡检
   - /api/monitor/log   返回盯盘日志（审计用）
   - /api/monitor/mail/config  返回邮件配置状态 + 发测试邮件
@@ -231,6 +234,68 @@ def api_monitor_inspect():
         return jsonify({"ok": False, "error": f"{type(e).__name__}: {e}"}), 500
 
 
+# ---------- 个股盯盘 API ----------
+
+@app.route("/api/watchlist")
+def api_watchlist_get():
+    """自选股清单 + 技术面研判 + 报价（一次返回，前端单请求）"""
+    try:
+        import watchlist, watchlist_view
+        wl = watchlist.load()
+        view = watchlist_view.load_view()
+        quotes = watchlist.load_quotes() or {}
+        return jsonify({
+            "ok": True,
+            "stocks": wl.get("stocks", []),
+            "views": view.get("views", {}),
+            "updated_at": view.get("updated_at", ""),
+            "market_pct": view.get("market_pct", 0),
+            "quote_time": quotes.get("updated_at", ""),
+            "quote_stale": quotes.get("stale", False),
+        })
+    except Exception as e:
+        return jsonify({"ok": False, "error": f"{type(e).__name__}: {e}"}), 500
+
+
+@app.route("/api/watchlist/add", methods=["POST"])
+def api_watchlist_add():
+    try:
+        import watchlist, watchlist_view
+        d = request.get_json(silent=True) or {}
+        ok, msg, data = watchlist.add(d.get("code", ""), d.get("name", ""))
+        if ok:
+            watchlist.refresh(force=True)      # 立刻拉新个股行情
+            watchlist_view.refresh_view()       # 立刻生成研判
+        return jsonify({"ok": ok, "message": msg, "stocks": (data or {}).get("stocks", [])})
+    except Exception as e:
+        return jsonify({"ok": False, "error": f"{type(e).__name__}: {e}"}), 500
+
+
+@app.route("/api/watchlist/remove", methods=["POST"])
+def api_watchlist_remove():
+    try:
+        import watchlist, watchlist_view
+        d = request.get_json(silent=True) or {}
+        ok, msg, data = watchlist.remove(d.get("key", ""))
+        if ok:
+            watchlist_view.refresh_view()
+        return jsonify({"ok": ok, "message": msg, "stocks": (data or {}).get("stocks", [])})
+    except Exception as e:
+        return jsonify({"ok": False, "error": f"{type(e).__name__}: {e}"}), 500
+
+
+@app.route("/api/watchlist/refresh", methods=["POST"])
+def api_watchlist_refresh():
+    try:
+        import watchlist, watchlist_view
+        q = watchlist.refresh(force=True)
+        v = watchlist_view.refresh_view()
+        return jsonify({"ok": True, "count": v.get("count", 0),
+                        "updated_at": v.get("updated_at", "")})
+    except Exception as e:
+        return jsonify({"ok": False, "error": f"{type(e).__name__}: {e}"}), 500
+
+
 @app.route("/api/monitor/mail/config")
 def api_mail_config():
     """返回邮件配置状态（不泄露密码/key）"""
@@ -304,6 +369,15 @@ def main():
         print("[报价] 报价线程已启动")
     except Exception as e:
         print(f"[报价] 启动失败: {type(e).__name__} {e}")
+
+    # 后台个股盯盘线程（15 秒报价 + 60 秒技术面研判）
+    try:
+        import watchlist, watchlist_view
+        watchlist.start_scheduler(interval=15)
+        watchlist_view.start_scheduler(interval=60)
+        print("[个股] 个股盯盘线程已启动")
+    except Exception as e:
+        print(f"[个股] 启动失败: {type(e).__name__} {e}")
 
     # 后台盘中盯盘线程（时点巡检 + 高频研判刷新）
     if CONFIG.get("monitor_enabled"):
