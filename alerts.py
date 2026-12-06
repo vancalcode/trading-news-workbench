@@ -26,6 +26,8 @@ import queue
 import threading
 from datetime import datetime
 
+import subs
+
 BASE = os.path.dirname(os.path.abspath(__file__))
 VIEW_PATH = os.path.join(BASE, "watchlist_view.json")
 QUOTES_PATH = os.path.join(BASE, "watchlist_quotes.json")
@@ -398,6 +400,7 @@ def evaluate(payload):
 
         quotes = _load_json(QUOTES_PATH, {})
         a_stale = bool(quotes.get("a_stale"))
+        sub_data = subs.load()          # 订阅开关：未订阅的标的只推进状态，不评估不发邮件
         now = time.time()
         alerts = []
         symbols = state.setdefault("symbols", {})
@@ -424,6 +427,18 @@ def evaluate(payload):
                     "score": (v.get("view") or {}).get("score", 0),
                     "last_levels": v.get("levels") or {}, "fired": {},
                 })
+                continue
+
+            # 未订阅邮件：状态照常推进（价格/时间戳/点位），但不评估规则、不发邮件。
+            # 这样重新打开订阅时不会因为 prev 价格过期而误报。
+            if not subs.is_on("watchlist", key, sub_data):
+                st.update({
+                    "last_price": price, "last_ts": now,
+                    "stance": (v.get("view") or {}).get("stance", ""),
+                    "score": (v.get("view") or {}).get("score", 0),
+                    "last_levels": v.get("levels") or {},
+                })
+                _add_history(st, now, price)
                 continue
 
             # 用上一轮的点位判断"穿越"：突破后原压力会从当前 zones 消失，

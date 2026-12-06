@@ -358,6 +358,15 @@
   .wl-metrics .ta-chip.ma{background:var(--blue-bg);color:var(--blue)}
   .wl-del{border:0;background:transparent;color:var(--muted);font-size:11px;cursor:pointer;padding:2px 5px;border-radius:4px}
   .wl-del:hover{background:var(--red-bg);color:var(--red)}
+  /* 预警邮件订阅小按钮：开=蓝底，关=灰底 */
+  .sub-btn{margin-left:auto;border:1px solid var(--line);background:var(--surface);color:var(--muted);
+    font-size:9.5px;font-family:inherit;cursor:pointer;padding:2px 8px;border-radius:10px;line-height:1.6;white-space:nowrap}
+  .sub-btn.on{border-color:var(--blue);background:var(--blue-bg);color:var(--blue);font-weight:600}
+  .sub-btn:hover{border-color:var(--accent)}
+  .sub-btn:disabled{opacity:.55;cursor:default}
+  .sub-btn i{font-style:normal;display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--gray);margin-right:4px;vertical-align:1px}
+  .sub-btn.on i{background:var(--blue)}
+  .sub-count{font-size:10px;color:var(--muted);background:var(--surface-2);padding:3px 9px;border-radius:5px}
   .wl-empty-hint{font-size:10px;color:var(--muted);text-align:center;padding:30px 10px}
   .ta-tag{display:inline-block;font-size:9px;padding:1px 6px;border-radius:3px;background:var(--gray-bg);color:var(--muted);margin-left:6px}
   .ta-action{margin-top:8px;padding:7px 9px;border-radius:7px;background:var(--surface-2);border-left:3px solid var(--gray)}
@@ -514,6 +523,7 @@
     <div class="mon-head">
       <h2><span class="dot" id="monDot"></span>盯盘中心 <span style="font-size:10px;color:var(--muted);font-weight:400">PA + 多周期均线研判 · 自动巡检 · 异常追查消息</span></h2>
       <div class="mon-actions">
+        <span class="sub-count" id="monSub">邮件预警 —</span>
         <span class="mail-status" id="mailStatus">邮件未配置</span>
         <button class="btn-ghost" id="mailTestBtn">测试邮件</button>
         <button class="btn-scan" id="scanBtn">立即巡检</button>
@@ -558,6 +568,7 @@
     <div class="mon-head">
       <h2><span class="dot"></span>个股盯盘 <span style="font-size:10px;color:var(--muted);font-weight:400">自己添加 · 支撑压力/结构 + 四周期 MA/EMA + 量价强弱</span></h2>
       <div class="mon-actions">
+        <span class="sub-count" id="wlSub">邮件预警 —</span>
         <span class="wl-count" id="wlCount">0 / 30</span>
       </div>
     </div>
@@ -971,13 +982,55 @@ function renderAlertStrip(){
   box.innerHTML=lbl+items+more;
 }
 
+/* ============ 预警邮件订阅（盯盘中心 + 个股盯盘共用） ============ */
+// 未记录过的标的默认开启；后端 alert_subscriptions.json 为准
+let subCache={monitor:{},watchlist:{}};
+function subSetCache(s){ if(s) subCache={monitor:s.monitor||{},watchlist:s.watchlist||{}}; }
+function subOn(scope,key){ return ((subCache[scope]||{})[key])!==false; }
+function subLabel(on){ return on?"已开启：该标的触发预警会发邮件":"已关闭：该标的不发预警邮件"; }
+function subBtn(scope,key){
+  const on=subOn(scope,key);
+  return `<button class="sub-btn${on?" on":""}" data-sub="${scope}" data-key="${escHtml(key)}" title="${subLabel(on)}"><i></i>预警${on?"开":"关"}</button>`;
+}
+function setSubCount(id,scope,keys){
+  const el=document.getElementById(id); if(!el) return;
+  const ks=keys||[];
+  el.textContent=`邮件预警 ${ks.filter(k=>subOn(scope,k)).length}/${ks.length}`;
+  el.title="点击卡片右上角「预警 开/关」可单独开关邮件通知";
+}
+function refreshSubButtons(){
+  document.querySelectorAll(".sub-btn[data-sub]").forEach(b=>{
+    const on=subOn(b.dataset.sub,b.dataset.key);
+    b.classList.toggle("on",on); b.title=subLabel(on);
+    b.innerHTML=`<i></i>预警${on?"开":"关"}`;
+  });
+  if(techCache&&techCache.views) setSubCount("monSub","monitor",Object.keys(techCache.views));
+  if(wlCache&&wlCache.stocks) setSubCount("wlSub","watchlist",wlCache.stocks.map(s=>s.key));
+}
+async function toggleSub(btn){
+  const scope=btn.dataset.sub, key=btn.dataset.key;
+  if(!scope||!key||btn.disabled) return;
+  const want=!btn.classList.contains("on");
+  btn.disabled=true;
+  try{
+    const r=await fetch("/api/alerts/sub",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({scope,key,on:want})});
+    const d=await r.json();
+    if(d.ok){ subSetCache(d.subs); refreshSubButtons(); }
+    else console.error("订阅设置失败:", d.error);
+  }catch(e){ console.error("订阅设置失败:", e); }
+  finally{ btn.disabled=false; }
+}
+
 function renderTech(d){
   techCache=d;
+  subSetCache(d.subs);
   const box=document.getElementById("taBody");
   if(!d||!d.views||!Object.keys(d.views).length){
     box.innerHTML='<div class="mon-empty" style="grid-column:1/-1">暂无研判，点击「立即巡检」生成</div>'; return;
   }
   document.getElementById("taUpd").textContent="研判 "+(d.updated_at||"").slice(5);
+  setSubCount("monSub","monitor",Object.keys(d.views));
   renderAlertStrip();
 
   const qa=d.quotes||{}, qu=d.us_quotes||{};
@@ -1048,6 +1101,7 @@ function renderTech(d){
         <span class="tn">${escHtml(v.name)}</span>
         <span class="tpx"><span class="tv-px">${fmtLvl(v.price)}</span> <b class="tv-pct" style="color:${pctColor(v.pct)}">${fmtPct(v.pct)}</b></span>
         <span class="ta-stance ${sCls}">${escHtml(stance)}</span>
+        ${subBtn("monitor",v.key)}
       </div>
       <div class="ta-card-b">
         <div class="ta-headline">${escHtml(vw.headline||"")}${tfChip}${w52}${amp}${limited}${sess}</div>
@@ -1172,9 +1226,11 @@ function wlMsg(txt,cls){
 }
 function renderWatchlist(d){
   wlCache=d;
+  subSetCache(d.subs);
   const box=document.getElementById("wlBody");
   const stocks=d.stocks||[], views=d.views||{};
   document.getElementById("wlCount").textContent=stocks.length+" / 30";
+  setSubCount("wlSub","watchlist",stocks.map(s=>s.key));
   const upd=document.getElementById("wlUpd");
   if(upd){
     upd.textContent=(d.quote_stale?"收盘 ":"")+(d.updated_at||"").slice(5)
@@ -1234,6 +1290,7 @@ function renderWatchlist(d){
         <span class="tn">${escHtml(v.name)}<span class="ta-tag">${v.market==="OKX"?"OKX":"A股"}</span> <button class="wl-del" data-del="${escHtml(k)}" title="删除自选股">✕</button></span>
         <span class="tpx"><span class="tv-px">${fmtMa(v.price)}</span> <b class="tv-pct" style="color:${pctCls}">${fmtPct(v.pct)}</b></span>
         <span class="ta-stance ${sCls}">${escHtml(stance)}</span>
+        ${subBtn("watchlist",k)}
       </div>
       <div class="ta-card-b">
         <div class="ta-headline">${escHtml(vw.headline||"")}<span class="tv-tf">${escHtml(v.tf_label||"")}</span></div>
@@ -1333,8 +1390,14 @@ document.addEventListener("click",e=>{
 });
 document.getElementById("wlName").addEventListener("keydown",e=>{ if(e.key==="Enter") wlAdd(); });
 document.getElementById("wlBody").addEventListener("click",e=>{
+  const sub=e.target.closest("[data-sub]");
+  if(sub){ toggleSub(sub); return; }
   const btn=e.target.closest("[data-del]");
   if(btn) wlRemove(btn.dataset.del);
+});
+document.getElementById("taBody").addEventListener("click",e=>{
+  const sub=e.target.closest("[data-sub]");
+  if(sub) toggleSub(sub);
 });
 document.getElementById("wlRefreshBtn").addEventListener("click",async function(){
   const btn=this; btn.disabled=true;

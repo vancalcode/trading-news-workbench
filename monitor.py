@@ -17,6 +17,7 @@ from datetime import datetime, timedelta
 import technical
 import mailer
 import fetch_news
+import subs
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 with open(os.path.join(BASE, "monitor_rules.json"), encoding="utf-8") as f:
@@ -540,16 +541,28 @@ def inspect(trigger="自动巡检", send_mail=True, verbose=True, result=None):
     anomalies = result.get("anomalies", [])
     us_anomalies = result.get("us_anomalies", [])
     us_quotes = result.get("us_quotes", {})
+
+    # 订阅开关：未订阅的标的即使异动也不进报告、不发邮件（页面照常展示全部研判）
+    sub_data = subs.load()
+    raw_count = len(anomalies) + len(us_anomalies)
+    anomalies = [a for a in anomalies if subs.is_on("monitor", a.get("symbol"), sub_data)]
+    us_anomalies = [a for a in us_anomalies if subs.is_on("monitor", a.get("symbol"), sub_data)]
+    muted = raw_count - (len(anomalies) + len(us_anomalies))
+
     if verbose:
         print(f"  技术面：A股{len(result.get('quotes', {}))}标的/{len(anomalies)}异常，"
-              f"美股{len(us_quotes)}标的/{len(us_anomalies)}异常")
+              f"美股{len(us_quotes)}标的/{len(us_anomalies)}异常"
+              + (f"（另有 {muted} 条异动属未订阅标的，已跳过）" if muted else ""))
 
     # 2. 无异常：只记一条精简日志，不发邮件
     if not anomalies and not us_anomalies:
+        note = ("各标的运行平稳，未触发阈值" if not muted
+                else f"{muted} 条异动属于未订阅邮件的标的，已跳过（未发邮件）")
         save_log_entry({"time": result["checked_at"], "trigger": trigger, "anomalies": 0,
                         "us_anomalies": 0, "signal": "中性震荡", "report": None, "mail": None,
-                        "note": "各标的运行平稳，未触发阈值"})
-        return {"anomalies": 0, "us_anomalies": 0, "signal": "中性震荡", "mail": None}
+                        "muted": muted, "note": note})
+        return {"anomalies": 0, "us_anomalies": 0, "signal": "中性震荡",
+                "mail": None, "muted": muted}
 
     # 3. ★ 事件驱动不再作为"记不记、发不发"的门槛，只作为加分项与标题来源。
     #    旧逻辑要求「技术异动 + 90 分钟内明确事件」同时成立才记录，导致盘中绝大多数
@@ -602,12 +615,14 @@ def inspect(trigger="自动巡检", send_mail=True, verbose=True, result=None):
     save_log_entry({
         "time": result["checked_at"], "trigger": trigger,
         "anomalies": len(anomalies), "us_anomalies": len(us_anomalies),
+        "muted": muted,
         "event_driven": bool(related), "event_count": len(related),
         "signal": judgement["signal"],
         "score": judgement["score"], "report": report, "mail": mail_result,
     })
 
     return {"anomalies": len(anomalies), "us_anomalies": len(us_anomalies),
+            "muted": muted,
             "event_driven": bool(related), "event_count": len(related),
             "signal": judgement["signal"], "score": judgement["score"],
             "mail": mail_result, "report": report}

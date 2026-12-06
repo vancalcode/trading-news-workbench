@@ -206,10 +206,13 @@ def api_monitor_us():
 
 @app.route("/api/monitor/tech")
 def api_monitor_tech():
-    """ICT+PA 技术研判（带观点的盯盘分析）"""
+    """ICT+PA 技术研判（带观点的盯盘分析）+ 邮件订阅状态"""
     try:
+        import subs
         with open(os.path.join(BASE, "technical_view.json"), "r", encoding="utf-8") as f:
-            return jsonify(json.load(f))
+            d = json.load(f)
+        d["subs"] = subs.load()
+        return jsonify(d)
     except Exception as e:
         return jsonify({"ok": False, "error": str(e)}), 500
 
@@ -239,9 +242,9 @@ def api_monitor_inspect():
 
 @app.route("/api/watchlist")
 def api_watchlist_get():
-    """自选股清单 + 技术面研判 + 报价（一次返回，前端单请求）"""
+    """自选股清单 + 技术面研判 + 报价（一次返回，前端单请求）+ 邮件订阅状态"""
     try:
-        import watchlist, watchlist_view
+        import watchlist, watchlist_view, subs
         wl = watchlist.load()
         view = watchlist_view.load_view()
         quotes = watchlist.load_quotes() or {}
@@ -253,7 +256,35 @@ def api_watchlist_get():
             "market_pct": view.get("market_pct", 0),
             "quote_time": quotes.get("updated_at", ""),
             "quote_stale": quotes.get("stale", False),
+            "subs": subs.load(),
         })
+    except Exception as e:
+        return jsonify({"ok": False, "error": f"{type(e).__name__}: {e}"}), 500
+
+
+@app.route("/api/alerts/subs")
+def api_alerts_subs():
+    """全部标的的邮件订阅状态（未记录过默认开启）"""
+    try:
+        import subs
+        return jsonify({"ok": True, **subs.load()})
+    except Exception as e:
+        return jsonify({"ok": False, "error": f"{type(e).__name__}: {e}"}), 500
+
+
+@app.route("/api/alerts/sub", methods=["POST"])
+def api_alerts_sub():
+    """开关单个标的的预警邮件。body: {scope: monitor|watchlist, key, on: bool}"""
+    try:
+        import subs
+        d = request.get_json(silent=True) or {}
+        scope, key = d.get("scope", ""), (d.get("key") or "").strip()
+        if scope not in subs.SCOPES or not key:
+            return jsonify({"ok": False, "error": "参数不合法"}), 400
+        on = bool(d.get("on"))
+        ok, msg = subs.set_on(scope, key, on)
+        return jsonify({"ok": ok, "message": msg, "scope": scope, "key": key, "on": on,
+                        "subs": subs.load()})
     except Exception as e:
         return jsonify({"ok": False, "error": f"{type(e).__name__}: {e}"}), 500
 
