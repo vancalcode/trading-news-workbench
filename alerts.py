@@ -199,7 +199,7 @@ def _zone_break(v, st, levels=None):
 
 
 def _trigger_hit(v, st):
-    c = _cfg("trigger_hit", {"cooldown_seconds": 900})
+    c = _cfg("trigger_hit", {"buffer_pct": 0.15, "max_extension_pct": 1.5, "cooldown_seconds": 900})
     levels = v.get("levels") or {}
     trig = levels.get("trigger")
     price = float(v.get("price") or 0)
@@ -209,7 +209,9 @@ def _trigger_hit(v, st):
     cat = _stance_cat(v.get("view", {}).get("stance"))
     if cat == "neutral":
         return None
-    if not (float(prev) < float(trig) <= price):
+    buf = float(trig) * float(c["buffer_pct"]) / 100
+    max_ext = float(trig) * float(c["max_extension_pct"]) / 100
+    if not (float(prev) < float(trig) and float(trig) + buf <= price <= float(trig) + max_ext):
         return None
     if not _can_fire(st, "trigger_hit", c["cooldown_seconds"]):
         return None

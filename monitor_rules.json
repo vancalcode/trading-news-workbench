@@ -778,6 +778,8 @@
       "cooldown_seconds": 900
     },
     "trigger_hit": {
+      "buffer_pct": 0.15,
+      "max_extension_pct": 1.5,
       "cooldown_seconds": 900
     },
     "target_hit": {
