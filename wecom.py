@@ -105,20 +105,53 @@ def _alert_block(blk, lines):
             pass
         head += f" · {tag}"
     lines.append(head)
+
+    # 与个股盯盘卡片同序：价格/成本 → 标题 → 背景趋势 → 依据 → 点位 → 机会 → 目标 → 失效 → 操作
+    price = _fmt_num(blk.get("price"))
+    pct = blk.get("pct")
+    meta = f"现价 {price}" if price else "现价 —"
+    if pct not in (None, ""):
+        try:
+            meta += f"（{float(pct):+.2f}%）"
+        except (TypeError, ValueError):
+            pass
+    cost = blk.get("cost")
+    if cost:
+        meta += f" · 成本 {_fmt_num(cost)}"
+        pnl = blk.get("pnl")
+        if pnl is not None:
+            meta += f" {float(pnl):+.2f}%"
+        label = blk.get("rr_label")
+        if not label and blk.get("rr") is not None:
+            label = f"{float(blk['rr']):.2f}"
+        meta += f" · 盈亏比 {label or '—'}"
+    lines.append(meta)
+    if blk.get("headline"):
+        lines.append(str(blk["headline"])[:60])
     if blk.get("bg"):
         lines.append(f"大背景：{blk['bg']}")
     if blk.get("trend"):
         lines.append(f"小趋势：{blk['trend']}")
-    for ev in (blk.get("events") or [])[:6]:
-        lines.append(_event_line(ev, blk.get("price")))
-    tail = []
+    if blk.get("reasoning"):
+        lines.append(f"依据：{str(blk['reasoning'])[:80]}")
+    if blk.get("chips"):
+        lines.append(str(blk["chips"])[:90])
+    stance = blk.get("stance_tag") or ""
+    opp_label = "机会" if "看多" in stance else "风险提示"
+    if blk.get("trigger"):
+        lines.append(f"{opp_label}：{str(blk['trigger'])[:70]}")
     tgt, inv = _fmt_num(blk.get("lv_target")), _fmt_num(blk.get("lv_inv"))
-    if tgt:
-        tail.append(f"目标 {tgt}")
-    if inv:
-        tail.append(f"失效 {inv}")
-    if tail:
-        lines.append(" ｜ ".join(tail))
+    if tgt or inv:
+        parts = []
+        if tgt:
+            parts.append(f"目标 {tgt}")
+        if inv:
+            parts.append(f"失效 {inv}")
+        lines.append(" ｜ ".join(parts))
+    if blk.get("trade"):
+        lines.append(f"操作：{str(blk['trade'])[:70]}")
+    for ev in (blk.get("events") or [])[:3]:
+        lines.append(_event_line(ev, blk.get("price")))
     lines.append("")
 
 

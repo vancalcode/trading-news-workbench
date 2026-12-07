@@ -27,6 +27,7 @@ import threading
 from datetime import datetime
 
 import subs
+import cost_store
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 VIEW_PATH = os.path.join(BASE, "watchlist_view.json")
@@ -424,6 +425,49 @@ def _make_alert(v, rule, level, text):
         "target_hit": (lv.get("targets") or [None])[0],
         "zone_break": lv.get("resistance") or lv.get("support"),
     }
+
+    # 卡片同款字段：微信通知按卡片内容渲染
+    stance_txt = vw.get("stance", "")
+    bull, bear = "偏多" in stance_txt, "偏空" in stance_txt
+    direction = -1 if bear else 1
+    price = v.get("price")
+    cost = 0.0
+    try:
+        cost = float(cost_store.load().get(v.get("key", ""), 0) or 0)
+    except (TypeError, ValueError):
+        pass
+    pnl = rr = None
+    rr_label = None
+    if cost > 0 and price:
+        pnl = (float(price) - cost) / cost * 100 * direction
+        tgt, inv = (lv.get("targets") or [None])[0], lv.get("invalidation")
+        if (bull or bear) and tgt and inv:
+            reward, risk = direction * (float(tgt) - cost), direction * (cost - float(inv))
+            rr_label = "到目标" if reward <= 0 else ("破失效" if risk <= 0 else f"{reward / risk:.2f}")
+            if risk > 0 and reward > 0:
+                rr = reward / risk
+
+    zones = v.get("zones") or {}
+    sup = (zones.get("supports") or [None])[0]
+    res = (zones.get("resistances") or [None])[0]
+    chips = []
+    if sup:
+        chips.append(f"支撑 {_fmt(sup.get('low'))}–{_fmt(sup.get('high'))}")
+    if res:
+        chips.append(f"压力 {_fmt(res.get('low'))}–{_fmt(res.get('high'))}")
+    if v.get("day_high") is not None and v.get("day_low") is not None:
+        chips.append(f"当日 {_fmt(v['day_low'])}–{_fmt(v['day_high'])}")
+    if (v.get("structure") or {}).get("trend"):
+        chips.append(f"结构 {_short_trend(v['structure']['trend'])}")
+
+    if bull:
+        trade = f"回踩 {_fmt(sup.get('low')) if sup else '关键支撑'} 企稳可关注做多；{vw.get('target') or '上看压力'}。跌破失效放弃。"
+    elif bear:
+        act = "做空/减仓" if v.get("market") == "OKX" else "减仓/规避"
+        trade = f"反弹至 {_fmt(res.get('high')) if res else '关键压力'} 受阻可关注{act}；{vw.get('target') or '下看支撑'}。站上失效放弃。"
+    else:
+        trade = ""
+
     return {
         "key": v.get("key", ""), "name": v.get("name", v.get("key", "")),
         "market": v.get("market", ""), "rule": rule,
@@ -436,6 +480,9 @@ def _make_alert(v, rule, level, text):
         "ref": ref_map.get(rule),
         "lv_target": (lv.get("targets") or [None])[0],
         "lv_inv": lv.get("invalidation"),
+        "headline": vw.get("headline", ""),
+        "cost": cost, "pnl": pnl, "rr": rr, "rr_label": rr_label,
+        "chips": " ｜ ".join(chips), "trade": trade,
         "reasoning": vw.get("reasoning", ""), "trigger": vw.get("trigger", ""),
         "target": vw.get("target", ""), "invalidation": vw.get("invalidation", ""),
     }
@@ -600,6 +647,11 @@ def _report(alerts):
             "bg": first.get("bg", ""), "trend": first.get("trend", ""),
             "price": first.get("price"), "pct": first.get("pct"),
             "lv_target": first.get("lv_target"), "lv_inv": first.get("lv_inv"),
+            "headline": first.get("headline", ""),
+            "cost": first.get("cost"), "pnl": first.get("pnl"), "rr": first.get("rr"),
+            "rr_label": first.get("rr_label"),
+            "chips": first.get("chips", ""), "trade": first.get("trade", ""),
+            "reasoning": first.get("reasoning", ""), "trigger": first.get("trigger", ""),
             "events": [{"level": x["level"], "label": x["label"],
                         "ref": x.get("ref"), "text": x["text"]} for x in items],
         })
