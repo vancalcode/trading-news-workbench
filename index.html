@@ -29,6 +29,7 @@
     background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);padding:10px 12px}
   .setting-pop.show{display:block}
   .sp-title{font-size:11px;font-weight:600;color:var(--primary);margin-bottom:6px}
+  .sp-title.sp-gap{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
   .sp-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;
     font-size:11.5px;color:var(--text);cursor:pointer}
   .sp-row+.sp-row{border-top:1px solid var(--line)}
@@ -497,6 +498,8 @@
         <div class="sp-title">通知</div>
         <label class="sp-row"><span>邮件</span><input type="checkbox" class="sp-switch" data-channel="mail"></label>
         <label class="sp-row"><span>企业微信</span><input type="checkbox" class="sp-switch" data-channel="wecom"></label>
+        <div class="sp-title sp-gap">操作建议</div>
+        <label class="sp-row"><span>使用 DeepSeek</span><input type="checkbox" class="sp-switch" data-ai="1"></label>
         <div class="sp-foot" id="spFoot">—</div>
       </div>
     </div>
@@ -690,14 +693,20 @@ const API="/api";
 async function loadNotifyConfig(){
   try{
     const r=await fetch("/api/notify/config?t="+Date.now()); const d=await r.json();
-    if(!d.ok) return;
-    document.querySelectorAll(".sp-switch").forEach(el=>{
-      const ch=el.dataset.channel;
-      el.checked=!!(d[ch]&&d[ch].enabled);
-      if(ch==="wecom"&&d.wecom&&d.wecom.configured===false) el.disabled=true;
-    });
-    const foot=document.getElementById("spFoot");
-    if(foot) foot.textContent=d.wecom&&d.wecom.configured?"企业微信已连接":"企业微信未配置";
+    if(d.ok){
+      document.querySelectorAll(".sp-switch[data-channel]").forEach(el=>{
+        const ch=el.dataset.channel;
+        el.checked=!!(d[ch]&&d[ch].enabled);
+        if(ch==="wecom"&&d.wecom&&d.wecom.configured===false) el.disabled=true;
+      });
+      const foot=document.getElementById("spFoot");
+      if(foot) foot.textContent=d.wecom&&d.wecom.configured?"企业微信已连接":"企业微信未配置";
+    }
+  }catch(e){}
+  try{
+    const r=await fetch("/api/ai/status?t="+Date.now()); const d=await r.json();
+    const el=document.querySelector("[data-ai]");
+    if(el&&d.ok){ el.checked=!!d.enabled; el.disabled=!d.configured; }
   }catch(e){}
 }
 document.getElementById("settingBtn").addEventListener("click",e=>{
@@ -713,7 +722,7 @@ document.addEventListener("click",e=>{
     document.getElementById("settingBtn").classList.remove("on");
   }
 });
-document.querySelectorAll(".sp-switch").forEach(el=>el.addEventListener("change",async()=>{
+document.querySelectorAll(".sp-switch[data-channel]").forEach(el=>el.addEventListener("change",async()=>{
   const ch=el.dataset.channel, want=el.checked;
   el.disabled=true;
   try{
@@ -721,6 +730,17 @@ document.querySelectorAll(".sp-switch").forEach(el=>el.addEventListener("change"
       body:JSON.stringify({channel:ch,enabled:want})});
     const d=await r.json();
     if(!d.ok){ el.checked=!want; console.error("通知设置失败:",d.error); }
+  }catch(e){ el.checked=!want; }
+  finally{ el.disabled=false; }
+}));
+document.querySelectorAll(".sp-switch[data-ai]").forEach(el=>el.addEventListener("change",async()=>{
+  const want=el.checked;
+  el.disabled=true;
+  try{
+    const r=await fetch("/api/ai/config",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({enabled:want})});
+    const d=await r.json();
+    if(d.ok) loadWatchlist(); else { el.checked=!want; console.error("操作建议设置失败:",d.error); }
   }catch(e){ el.checked=!want; }
   finally{ el.disabled=false; }
 }));
@@ -1407,7 +1427,7 @@ function renderWatchlist(d){
     }else{
       actTxt=`方向未明，区间内高抛低吸为主，等 ${(v.structure||{}).event||"结构突破"} 给出方向再跟进；不追单。`;
     }
-    const aiTxt=((d.ai||{})[k]||{}).text||"";
+    const aiTxt=(d.ai_enabled!==false)?(((d.ai||{})[k]||{}).text||""):"";
     const actBlock=`<div class="ta-action ${actCls}"><div class="lbl">${aiTxt?"AI 操作建议（每5分钟更新·非投资建议）":"操作提示（概率推演·非投资建议）"}</div><div class="txt">${escHtml(aiTxt||actTxt)}</div></div>`;
     const costRec=costs[k]||{}, cost=Number(costRec.cost||0), side=costRec.side==="short"?"short":"long";
     const dir=side==="short"?-1:1;                 // 按持仓方向，不按研判方向

@@ -210,6 +210,21 @@ def refresh(force=False):
             "targets": len(targets), "interval_seconds": interval}
 
 
+def set_enabled(on):
+    """开关 AI 建议；关闭后卡片回退到本地规则文案，也不再调用模型。"""
+    with _lock:
+        cfg = load_config()
+        cfg["enabled"] = bool(on)
+        tmp = CONFIG_PATH + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(cfg, f, ensure_ascii=False, indent=2)
+        os.chmod(tmp, 0o600)
+        os.replace(tmp, CONFIG_PATH)
+        os.chmod(CONFIG_PATH, 0o600)
+    return {"ok": True, "enabled": bool(on),
+            "message": f"操作建议已切换为{'DeepSeek' if on else '本地规则'}"}
+
+
 def status():
     cfg = load_config()
     cache = load_cache()

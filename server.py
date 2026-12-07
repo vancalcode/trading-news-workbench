@@ -278,6 +278,7 @@ def api_watchlist_get():
             "quote_stale": quotes.get("stale", False),
             "subs": subs.load(),
             "costs": cost_store.load(),
+            "ai_enabled": bool(ai_advice.load_config().get("enabled", True)),
             "ai": (ai_advice.load_cache().get("items") or {}),
         })
     except Exception as e:
@@ -302,6 +303,17 @@ def api_ai_status():
     try:
         import ai_advice
         return jsonify(ai_advice.status())
+    except Exception as e:
+        return jsonify({"ok": False, "error": f"{type(e).__name__}: {e}"}), 500
+
+
+@app.route("/api/ai/config", methods=["POST"])
+def api_ai_config():
+    """开关 AI 操作建议。body: {enabled: bool}"""
+    try:
+        import ai_advice
+        d = request.get_json(silent=True) or {}
+        return jsonify(ai_advice.set_enabled(bool(d.get("enabled"))))
     except Exception as e:
         return jsonify({"ok": False, "error": f"{type(e).__name__}: {e}"}), 500
 
