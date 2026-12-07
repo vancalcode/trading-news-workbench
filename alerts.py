@@ -372,14 +372,70 @@ def _stance_flip(v, st):
     return f"立场由 {old} → {new}（净分 {old_score:g} → {new_score:g}），现价 {_fmt(v.get('price'))}"
 
 
+def _short_align(x):
+    """把均线状态压成两三个字，避免预警消息被长文字占满。"""
+    s = str(x or "")
+    if not s or s == "—":
+        return "—"
+    if "多头" in s and "回踩" in s:
+        return "多头回踩"
+    if "空头" in s and "回踩" in s:
+        return "空头反弹"
+    if "空头" in s:
+        return "空头"
+    if "多头" in s:
+        return "多头"
+    if "纠缠" in s:
+        return "纠缠"
+    if "交织" in s:
+        return "交织"
+    return s[:6]
+
+
+def _short_trend(x):
+    """市场结构压成短标签。"""
+    s = str(x or "")
+    if "下降" in s:
+        return "下降结构"
+    if "上升" in s:
+        return "上升结构"
+    if "震荡" in s or "区间" in s:
+        return "震荡"
+    return _short_align(s)
+
+
+def _stance_tag(stance):
+    s = str(stance or "")
+    if "偏多" in s:
+        return "看多"
+    if "偏空" in s:
+        return "看空"
+    return "中性"
+
+
 def _make_alert(v, rule, level, text):
     vw = v.get("view") or {}
+    ma = v.get("ma") or {}
+    lv = v.get("levels") or {}
+    st = v.get("structure") or {}
+    ref_map = {
+        "invalidation": lv.get("invalidation"),
+        "trigger_hit": lv.get("trigger"),
+        "target_hit": (lv.get("targets") or [None])[0],
+        "zone_break": lv.get("resistance") or lv.get("support"),
+    }
     return {
         "key": v.get("key", ""), "name": v.get("name", v.get("key", "")),
         "market": v.get("market", ""), "rule": rule,
         "label": RULE_LABEL.get(rule, rule), "level": level,
         "text": text, "price": v.get("price"), "pct": v.get("pct"),
         "stance": vw.get("stance", ""), "score": vw.get("score", 0),
+        "stance_tag": _stance_tag(vw.get("stance")),
+        "bg": f"日线{_short_align((ma.get('daily') or {}).get('align'))} / 60分{_short_align((ma.get('m60') or {}).get('align'))}",
+        "trend": f"15分{_short_align((ma.get('m15') or {}).get('align'))} / 5分{_short_align((v.get('entry') or {}).get('align'))} / {_short_trend(st.get('trend'))}",
+        "ref": ref_map.get(rule),
+        "lv_target": (lv.get("targets") or [None])[0],
+        "lv_inv": lv.get("invalidation"),
         "reasoning": vw.get("reasoning", ""), "trigger": vw.get("trigger", ""),
         "target": vw.get("target", ""), "invalidation": vw.get("invalidation", ""),
     }
@@ -533,8 +589,20 @@ def _report(alerts):
             tail.append(f"失效：{first['invalidation']}")
         if tail:
             lines.append(" ｜ ".join(tail))
-        blocks.append({"name": f"{first['name']} · {rules}",
-                       "text": "\n".join(lines), "tone": _tone(first)})
+        blocks.append({
+            "name": f"{first['name']} · {rules}",
+            "text": "\n".join(lines), "tone": _tone(first),
+            # 微信精简版用的结构化字段（邮件仍用上面的 text）
+            "code": first.get("key", ""),
+            "stock_name": first.get("name", ""),
+            "stance_tag": first.get("stance_tag") or _stance_tag(stance),
+            "score": score,
+            "bg": first.get("bg", ""), "trend": first.get("trend", ""),
+            "price": first.get("price"), "pct": first.get("pct"),
+            "lv_target": first.get("lv_target"), "lv_inv": first.get("lv_inv"),
+            "events": [{"level": x["level"], "label": x["label"],
+                        "ref": x.get("ref"), "text": x["text"]} for x in items],
+        })
     return {
         "title": title,
         "time": datetime.now().strftime("%Y-%m-%d %H:%M"),

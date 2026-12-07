@@ -47,8 +47,98 @@ def _plain(text):
     return html.unescape(s).strip()
 
 
+def _fmt_num(v):
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return ""
+    a = abs(f)
+    if a >= 1000:
+        return f"{f:.1f}"
+    if a >= 10:
+        return f"{f:.2f}"
+    if a >= 1:
+        return f"{f:.3f}"
+    return f"{f:.4f}"
+
+
+def _code_label(code):
+    """标的代码：A股去掉 sh/sz 前缀，OKX 去掉 okx_ 与币种后缀。"""
+    s = str(code or "")
+    if s.startswith("okx_"):
+        return s[4:].replace("-USDT-SWAP", " 永续").replace("-USDT", "")
+    return re.sub(r"^(sh|sz|bj)", "", s)
+
+
+def _event_line(ev, price):
+    """事件压成一行：级别-规则 + 动作，不堆说明文字。"""
+    label = f"{ev.get('level')}-{ev.get('label')}"
+    text = str(ev.get("text") or "")
+    ref = _fmt_num(ev.get("ref"))
+    price = _fmt_num(price)
+    if "立场由" in text:
+        m = re.search(r"立场由\s*(.+?)\s*→\s*(.+?)（", text)
+        brief = f"研判 {m.group(1)} → {m.group(2)}" if m else text.split("，")[0]
+    elif ref and any(k in text for k in ("跌破", "站上", "突破", "到达")):
+        verb = next(k for k in ("跌破", "站上", "突破", "到达") if k in text)
+        brief = f"现价 {price} {verb} {ref}" if price else f"{verb} {ref}"
+    else:
+        brief = text.split("；")[0].replace("5 分钟", "5分").replace("15 分钟", "15分")
+        brief = re.sub(r"（[^）]*）", "", brief)[:42]
+    return f"[{label}] {brief}"
+
+
+def _alert_block(blk, lines):
+    """个股预警：标的 / 看多看空 / 大背景 / 小趋势 / 事件 / 目标失效。"""
+    name = blk.get("stock_name") or _plain(blk.get("name")).split(" · ")[0]
+    code = _code_label(blk.get("code"))
+    # 名称里已含代码（如 SOXL 永续）就不再重复一遍
+    if code and code.split()[0].upper() in name.upper():
+        code = ""
+    head = f"**{name}{(' ' + code) if code else ''}**"
+    tag = blk.get("stance_tag")
+    if tag:
+        score = blk.get("score")
+        try:
+            tag += f" {float(score):g}" if score not in (None, "") else ""
+        except (TypeError, ValueError):
+            pass
+        head += f"  `{tag}`"
+    lines.append(head)
+    if blk.get("bg"):
+        lines.append(f"大背景：{blk['bg']}")
+    if blk.get("trend"):
+        lines.append(f"小趋势：{blk['trend']}")
+    for ev in (blk.get("events") or [])[:6]:
+        lines.append(_event_line(ev, blk.get("price")))
+    tail = []
+    tgt, inv = _fmt_num(blk.get("lv_target")), _fmt_num(blk.get("lv_inv"))
+    if tgt:
+        tail.append(f"目标 {tgt}")
+    if inv:
+        tail.append(f"失效 {inv}")
+    if tail:
+        lines.append(" ｜ ".join(tail))
+    lines.append("")
+
+
+def _generic_block(blk, lines):
+    """盯盘中心巡检报告：只留块名前两行，避免消息过长。"""
+    name = _plain(blk.get("name"))
+    text_lines = [x.strip() for x in _plain(blk.get("text")).splitlines() if x.strip()]
+    if not name and not text_lines:
+        return
+    if name:
+        lines.append(f"**{name}**")
+    for ln in text_lines[:2]:
+        lines.append(f"> {ln[:90]}")
+    if len(text_lines) > 2:
+        lines.append("> …")
+    lines.append("")
+
+
 def build_markdown(report):
-    """把邮件版 report 转成简洁的微信 markdown。"""
+    """把 report 转成简洁的微信 markdown。"""
     title = str(report.get("title") or "盯盘预警")
     lines = [f"## {title}"]
     meta = " · ".join(x for x in (report.get("time"), report.get("mode")) if x)
@@ -56,16 +146,12 @@ def build_markdown(report):
         lines.append(meta)
     lines.append("")
 
+    is_alert = str(report.get("mode") or "").endswith("预警")
     for blk in report.get("blocks") or []:
-        name = _plain(blk.get("name"))
-        text_lines = [x.strip() for x in _plain(blk.get("text")).splitlines() if x.strip()]
-        if not name and not text_lines:
-            continue
-        if name:
-            lines.append(f"**{name}**")
-        for ln in text_lines:
-            lines.append(f"> {ln[:160]}")
-        lines.append("")
+        if is_alert and blk.get("events"):
+            _alert_block(blk, lines)
+        else:
+            _generic_block(blk, lines)
 
     # 按 UTF-8 字节截断，避免超过 Webhook 4096 字节上限；保证不在中文字符中间断开
     out = []
