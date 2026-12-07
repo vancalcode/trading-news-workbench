@@ -295,11 +295,18 @@ def build_card(blk):
     except (TypeError, ValueError):
         pct_txt = ""
     px = f"{_fmt_num(blk.get('price')) or '—'} {pct_txt}".strip()
+
+    # 成本/盈亏与 AI 建议放一条短文本，避免挤掉 6 行字段
+    extras = []
     if blk.get("cost"):
-        px += f" · 成本{_fmt_num(blk['cost'])}"
+        cost_txt = f"成本 {_fmt_num(blk['cost'])}"
         pnl = blk.get("pnl")
         if pnl is not None:
-            px += f" {float(pnl):+.2f}%"
+            cost_txt += f" {float(pnl):+.2f}%"
+        extras.append(cost_txt)
+    advice = str(blk.get("ai_advice") or "").strip()
+    if advice:
+        extras.append(f"AI 建议：{advice}")
 
     rows = [{"keyname": "现价", "value": _cut(px, 26)}]
     if blk.get("bg"):
@@ -328,6 +335,9 @@ def build_card(blk):
         "horizontal_content_list": rows[:6],
         "card_action": {"type": 1, "url": CARD_URL},
     }
+    # 企微 horizontal_content_list 最多 6 行，成本与 AI 建议走一条短文本，不挤掉原有字段
+    if extras:
+        card["sub_title_text"] = _cut(" ｜ ".join(extras), 112)
     return {"msgtype": "template_card", "template_card": card}
 
 

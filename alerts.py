@@ -483,6 +483,14 @@ def _make_alert(v, rule, level, text):
     else:
         trade = ""
 
+    try:
+        import ai_advice
+        ai_text = ""
+        if ai_advice.load_config().get("enabled", True):
+            ai_text = (ai_advice.get(v.get("key", "")) or {}).get("text", "") or ""
+    except Exception:
+        ai_text = ""
+
     return {
         "key": v.get("key", ""), "name": v.get("name", v.get("key", "")),
         "market": v.get("market", ""), "rule": rule,
@@ -497,6 +505,7 @@ def _make_alert(v, rule, level, text):
         "lv_inv": lv.get("invalidation"),
         "headline": vw.get("headline", ""),
         "cost": cost, "pnl": pnl, "rr": rr, "rr_label": rr_label,
+        "ai_advice": ai_text,
         "chips": " ｜ ".join(chips), "trade": trade,
         "reasoning": vw.get("reasoning", ""), "trigger": vw.get("trigger", ""),
         "target": vw.get("target", ""), "invalidation": vw.get("invalidation", ""),
@@ -665,6 +674,7 @@ def _report(alerts):
             "headline": first.get("headline", ""),
             "cost": first.get("cost"), "pnl": first.get("pnl"), "rr": first.get("rr"),
             "rr_label": first.get("rr_label"),
+            "ai_advice": first.get("ai_advice", ""),
             "chips": first.get("chips", ""), "trade": first.get("trade", ""),
             "reasoning": first.get("reasoning", ""), "trigger": first.get("trigger", ""),
             "events": [{"level": x["level"], "label": x["label"],
