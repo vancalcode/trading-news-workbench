@@ -88,6 +88,9 @@ http://localhost:8899
 | `watchlist_alert_state.json` | 预警状态（每标的价格历史、上次触发时间），运行生成、已 gitignore |
 | `mailer.py` | 邮件推送：SMTP/AgentMail 双方式；优先读本机 `mail_config.local.json`，未配置时只出预览 |
 | `mail_config.local.json` | 本机邮箱凭据（0600、已 gitignore），不进仓库 |
+| `wecom.py` | **企业微信「消息推送」Webhook 通知**：把 report 压成手机可读的 markdown（≤3800 字节），推送到群 |
+| `notify.py` | **统一通知出口**：企业微信为主 + 邮件备份（可关），个股预警与盯盘中心巡检共用 |
+| `wecom_config.local.json` | 本机 Webhook 配置（0600、已 gitignore）：`enabled` / `webhook` / `keep_email` |
 | `monitor_rules.json` | 盯盘配置：敏感阈值、盯盘时点、标的、刷新节奏、邮件、关键词 |
 | `monitor_log.json` | 巡检审计日志（最近200次），运行生成；前端不再展示 |
 | `fund_flow.py` | 板块资金流模块：17板块主力净流入 + 近3/5日趋势 + 成分股相对资金流 Top10 |

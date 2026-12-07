@@ -564,12 +564,14 @@ def _ensure_worker():
 
 
 def _mail_worker():
-    import mailer
+    import notify
     while True:
         report = _q.get()
         try:
-            r = mailer.send(report)
-            print(f"[个股预警] 邮件 {r.get('mode')} - {r.get('reason') or r.get('sent_at', '')}")
+            r = notify.send(report)
+            wx, mail = r.get("wecom") or {}, r.get("mail") or {}
+            print(f"[个股预警] 企业微信 {wx.get('mode')} ok={wx.get('ok')} - {wx.get('reason', '')}"
+                  f" | 邮件 {mail.get('mode')} ok={mail.get('ok')}")
         except Exception as e:
             print(f"[个股预警] 邮件发送失败: {type(e).__name__} {e}")
         finally:

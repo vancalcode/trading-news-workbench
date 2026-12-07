@@ -362,13 +362,16 @@ def api_watchlist_refresh():
 
 @app.route("/api/monitor/mail/config")
 def api_mail_config():
-    """返回邮件配置状态（不泄露密码/key）"""
+    """返回通知配置状态（不泄露凭据）"""
     try:
-        import mailer
+        import mailer, wecom
         configured, why = mailer.is_configured()
         return jsonify({"ok": True, "configured": configured, "reason": why,
                         "provider": mailer.MAIL.get("provider", "smtp"),
-                        "recipients": mailer.MAIL.get("recipients", [])})
+                        "recipients": mailer.MAIL.get("recipients", []),
+                        "wecom_configured": wecom.is_configured(),
+                        "wecom_enabled": wecom.enabled(),
+                        "keep_email": wecom.keep_email()})
     except Exception as e:
         return jsonify({"ok": False, "error": str(e)}), 500
 
@@ -380,6 +383,16 @@ def api_mail_test():
         import mailer
         r = mailer.send_test()
         return jsonify(r)
+    except Exception as e:
+        return jsonify({"ok": False, "error": f"{type(e).__name__}: {e}"}), 500
+
+
+@app.route("/api/notify/test", methods=["POST"])
+def api_notify_test():
+    """测试企业微信推送（含邮件备份）"""
+    try:
+        import notify
+        return jsonify(notify.send_test())
     except Exception as e:
         return jsonify({"ok": False, "error": f"{type(e).__name__}: {e}"}), 500
 

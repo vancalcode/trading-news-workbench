@@ -602,14 +602,17 @@ def inspect(trigger="自动巡检", send_mail=True, verbose=True, result=None):
         or (has_s and mail_cfg.get("send_on_s_news", True))
         or (not has_high and not has_s and mail_cfg.get("send_on_normal", False))
     )
-    mail_result = None
+    notify_result = None
     if should_mail:
-        mail_result = mailer.send(report)
+        import notify
+        notify_result = notify.send(report)
         if verbose:
-            print(f"  邮件: {mail_result['mode']} - {mail_result.get('reason') or mail_result.get('sent_at', '')}")
+            wx = (notify_result.get("wecom") or {}).get("mode")
+            ml = (notify_result.get("mail") or {}).get("mode")
+            print(f"  通知: 企业微信 {wx} / 邮件 {ml}")
     elif verbose:
-        why = "手动巡检不发邮件" if not send_mail else "无高级别异动且无S级事件"
-        print(f"  邮件: 跳过（{why}）")
+        why = "手动巡检不通知" if not send_mail else "无高级别异动且无S级事件"
+        print(f"  通知: 跳过（{why}）")
 
     # 7. 写日志（审计用，前端已不再展示巡检记录）
     save_log_entry({
@@ -618,14 +621,14 @@ def inspect(trigger="自动巡检", send_mail=True, verbose=True, result=None):
         "muted": muted,
         "event_driven": bool(related), "event_count": len(related),
         "signal": judgement["signal"],
-        "score": judgement["score"], "report": report, "mail": mail_result,
+        "score": judgement["score"], "report": report, "mail": notify_result,
     })
 
     return {"anomalies": len(anomalies), "us_anomalies": len(us_anomalies),
             "muted": muted,
             "event_driven": bool(related), "event_count": len(related),
             "signal": judgement["signal"], "score": judgement["score"],
-            "mail": mail_result, "report": report}
+            "mail": notify_result, "report": report}
 
 
 # ---------- 定时调度 ----------
