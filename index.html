@@ -373,6 +373,13 @@
   .wl-msg.ok{color:var(--green)}
   .wl-metrics{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0}
   .wl-metrics .ta-chip.ma{background:var(--blue-bg);color:var(--blue)}
+  .wl-cost{display:flex;align-items:center;gap:6px;margin:6px 0 2px;font-size:10px;color:var(--muted)}
+  .wl-cost input{width:82px;background:var(--surface);border:1px solid var(--line);border-radius:5px;
+    color:var(--text);font-size:10px;font-family:inherit;padding:3px 6px}
+  .wl-cost input:focus{border-color:var(--accent);outline:none}
+  .wl-cost .cv{font-variant-numeric:tabular-nums;padding:2px 7px;border-radius:4px;background:var(--surface-2)}
+  .wl-cost .cv.pos{background:var(--red-bg);color:var(--red)}
+  .wl-cost .cv.neg{background:var(--green-bg);color:var(--green)}
   .wl-del{border:0;background:transparent;color:var(--muted);font-size:11px;cursor:pointer;padding:2px 5px;border-radius:4px}
   .wl-del:hover{background:var(--red-bg);color:var(--red)}
   /* 预警邮件订阅小按钮：开=蓝底，关=灰底 */
@@ -1334,7 +1341,7 @@ function renderWatchlist(d){
   wlCache=d;
   subSetCache(d.subs);
   const box=document.getElementById("wlBody");
-  const stocks=d.stocks||[], views=d.views||{};
+  const stocks=d.stocks||[], views=d.views||{}, costs=d.costs||{};
   document.getElementById("wlCount").textContent=stocks.length+" / 30";
   setSubCount("wlSub","watchlist",stocks.map(s=>s.key));
   const upd=document.getElementById("wlUpd");
@@ -1398,6 +1405,22 @@ function renderWatchlist(d){
       actTxt=`方向未明，区间内高抛低吸为主，等 ${(v.structure||{}).event||"结构突破"} 给出方向再跟进；不追单。`;
     }
     const actBlock=`<div class="ta-action ${actCls}"><div class="lbl">操作提示（概率推演·非投资建议）</div><div class="txt">${escHtml(actTxt)}</div></div>`;
+    const cost=Number(costs[k]||0);
+    let costRow=`<div class="wl-cost">成本 <input type="number" step="0.001" data-cost="${escHtml(k)}" placeholder="填写成本" title="填写成本价后计算盈亏比"></div>`;
+    if(cost>0&&v.price>0){
+      const bull=stance.includes("偏多"), bear=stance.includes("偏空");
+      const dir=bear?-1:1;                       // 中性按多头口径显示浮动盈亏
+      const pnl=(v.price-cost)/cost*100*dir;
+      const pnlCls=pnl>=0?"pos":"neg";
+      const tgt=(v.levels&&v.levels.targets||[])[0], inv=v.levels&&v.levels.invalidation;
+      let rr="—";
+      if((bull||bear)&&tgt&&inv){
+        const reward=dir*(tgt-cost), risk=dir*(cost-inv);
+        rr=reward<=0?"到目标":(risk<=0?"破失效":(reward/risk).toFixed(2));
+      }
+      costRow=`<div class="wl-cost">成本 <input type="number" step="0.001" data-cost="${escHtml(k)}" value="${cost}" title="修改成本价">
+        <span class="cv ${pnlCls}">${pnl>=0?"+":""}${pnl.toFixed(2)}%</span><span class="cv">盈亏比 ${rr}</span></div>`;
+    }
     return `<div class="ta-card" data-key="${escHtml(k)}">
       <div class="ta-card-h">
         <span class="tn">${escHtml(v.name)}<span class="ta-tag">${v.market==="OKX"?"OKX":"A股"}</span> <button class="wl-del" data-del="${escHtml(k)}" title="删除自选股">✕</button></span>
@@ -1407,6 +1430,7 @@ function renderWatchlist(d){
       </div>
       <div class="ta-card-b">
         <div class="ta-headline">${escHtml(vw.headline||"")}<span class="tv-tf">${escHtml(v.tf_label||"")}</span></div>
+        ${costRow}
         <div class="wl-metrics">${maChips}${turn}${pe}</div>
         <div class="wl-metrics">${extra}</div>
         <div class="ta-row"><span class="k">依据</span><span class="v">${escHtml(vw.reasoning||"—")}</span></div>
@@ -1503,12 +1527,28 @@ document.addEventListener("click",e=>{
 });
 document.getElementById("wlName").addEventListener("keydown",e=>{ if(e.key==="Enter") wlAdd(); });
 document.getElementById("wlBody").addEventListener("click",e=>{
+  if(e.target.closest("[data-cost]")) return;      // 成本输入框不触发 K 线
   const sub=e.target.closest("[data-sub]");
   if(sub){ toggleSub(sub); return; }
   const btn=e.target.closest("[data-del]");
   if(btn){ wlRemove(btn.dataset.del); return; }
   const card=e.target.closest(".ta-card");
   if(card) openKline("watchlist",card.dataset.key);   // 点卡片看 K 线
+});
+async function saveCost(el){
+  const key=el.dataset.cost, cost=el.value.trim();
+  el.disabled=true;
+  try{
+    const r=await fetch("/api/watchlist/cost",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({key,cost})});
+    const d=await r.json();
+    if(d.ok) loadWatchlist(); else console.error("成本保存失败:",d.error);
+  }catch(e){ console.error("成本保存失败:",e); }
+  finally{ el.disabled=false; }
+}
+document.getElementById("wlBody").addEventListener("change",e=>{
+  const el=e.target.closest("[data-cost]");
+  if(el) saveCost(el);
 });
 document.getElementById("taBody").addEventListener("click",e=>{
   const sub=e.target.closest("[data-sub]");

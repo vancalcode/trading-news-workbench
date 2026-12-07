@@ -264,7 +264,7 @@ def api_monitor_inspect():
 def api_watchlist_get():
     """自选股清单 + 技术面研判 + 报价（一次返回，前端单请求）+ 邮件订阅状态"""
     try:
-        import watchlist, watchlist_view, subs
+        import watchlist, watchlist_view, subs, cost_store
         wl = watchlist.load()
         view = watchlist_view.load_view()
         quotes = watchlist.load_quotes() or {}
@@ -277,7 +277,21 @@ def api_watchlist_get():
             "quote_time": quotes.get("updated_at", ""),
             "quote_stale": quotes.get("stale", False),
             "subs": subs.load(),
+            "costs": cost_store.load(),
         })
+    except Exception as e:
+        return jsonify({"ok": False, "error": f"{type(e).__name__}: {e}"}), 500
+
+
+@app.route("/api/watchlist/cost", methods=["POST"])
+def api_watchlist_cost():
+    """设置/清除自选股成本。body: {key, cost}（cost 为空则清除）"""
+    try:
+        import cost_store
+        d = request.get_json(silent=True) or {}
+        ok, msg = cost_store.set_cost(d.get("key"), d.get("cost"))
+        return jsonify({"ok": ok, "message": msg, "key": d.get("key"),
+                        "cost": cost_store.load().get(str(d.get("key") or ""))})
     except Exception as e:
         return jsonify({"ok": False, "error": f"{type(e).__name__}: {e}"}), 500
 

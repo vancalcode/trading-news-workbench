@@ -32,6 +32,7 @@
 - **盯盘审计日志**：每次巡检（自动/手动）写一条 `monitor_log.json`，含异动、催化事件、影响面与买卖参考，供回溯与邮件核对；**前端不再展示**，避免与研判卡片重复
 - **卡片排序**：预警开在前、关在后（关掉的沉到底部并单独分组）；个股同档内**新增的在前**（`watchlist.json` 为追加顺序）
 - **点击卡片看 K 线**（`kline.py` + `vendor/lightweight-charts`）：弹窗内可切 日线/60分/15分/5分，蜡烛图（涨红跌绿）+ EMA5/20/60 + 关键位价格线（支撑/压力/触发/失效/目标，取自卡片研判的 `levels`，与页面文字同源）。数据走本地 K 线库 `history_store`（与研判同一份），最后一根用最新报价合成 live bar；本地库不足时只补当前周期。美股（`gb_`）只有日线
+- **持仓成本与盈亏比**：个股卡片可直接填成本价（`POST /api/watchlist/cost`，留空清除），卡片即时显示按当前立场方向计算的浮动盈亏和「盈亏比 = 到目标空间 ÷ 到失效空间」；已到目标/已破失效会直接标注。成本不参与研判与预警
 - **资金流表头排序**：板块资金流看板表头可点击排序；点板块名展开成分股相对资金流 Top10
 - **板块资金流看板**：17个热门板块的主力净流入，近3日/5日累计对比前3日/5日，直观看出资金**增强/减弱趋势**，含近5日迷你走势图；**点板块名可展开成分股相对资金流 Top10**
 
@@ -83,6 +84,8 @@ http://localhost:8899
 | `kline.py` | **K 线数据接口**：统一读本地 K 线库（与研判同源）+ live bar；本地库不足时只补当前周期；美股仅日线 |
 | `vendor/lightweight-charts.standalone.production.js` | TradingView lightweight-charts v5.3.0（Apache-2.0）本地化产物，K 线弹窗用，不依赖 CDN |
 | `watchlist.json` | 自选股清单（手动/页面增删，持久化） |
+| `cost_store.py` | 持仓成本：卡片内填写、落 `watchlist_costs.json`（已 gitignore），只用于显示浮动盈亏与盈亏比 |
+| `watchlist_costs.json` | 用户填写的成本价（运行生成、已 gitignore） |
 | `alert_subscriptions.json` | 预警邮件订阅开关（页面按钮写入；未记录的标的默认开启） |
 | `watchlist_view.json` | 个股技术面研判结果（运行生成） |
 | `watchlist_alert_state.json` | 预警状态（每标的价格历史、上次触发时间），运行生成、已 gitignore |

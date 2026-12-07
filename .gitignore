@@ -11,5 +11,6 @@ watchlist_view.json
 mail_config.local.json
 wecom_config.local.json
 notify_config.local.json
+watchlist_costs.json
 watchlist_alert_state.json
 watchlist_alert_history.json

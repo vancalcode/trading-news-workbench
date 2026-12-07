@@ -95,7 +95,7 @@ def _alert_block(blk, lines):
     # 名称里已含代码（如 SOXL 永续）就不再重复一遍
     if code and code.split()[0].upper() in name.upper():
         code = ""
-    head = f"**{name}{(' ' + code) if code else ''}**"
+    head = f"### {name}{(' ' + code) if code else ''}"
     tag = blk.get("stance_tag")
     if tag:
         score = blk.get("score")
@@ -103,7 +103,7 @@ def _alert_block(blk, lines):
             tag += f" {float(score):g}" if score not in (None, "") else ""
         except (TypeError, ValueError):
             pass
-        head += f"  `{tag}`"
+        head += f" · {tag}"
     lines.append(head)
     if blk.get("bg"):
         lines.append(f"大背景：{blk['bg']}")
@@ -139,16 +139,30 @@ def _generic_block(blk, lines):
 
 def build_markdown(report):
     """把 report 转成简洁的微信 markdown。"""
-    title = str(report.get("title") or "盯盘预警")
+    blocks = report.get("blocks") or []
+    is_alert = str(report.get("mode") or "").endswith("预警") and any(b.get("events") for b in blocks)
+
+    if is_alert:
+        # 消息标题就是标的名；多标的时逐个列出，不再用「个股预警 · N只」这种空标题
+        names = []
+        for blk in blocks:
+            nm = blk.get("stock_name") or _plain(blk.get("name")).split(" · ")[0]
+            code = _code_label(blk.get("code"))
+            if code and code.split()[0].upper() not in nm.upper():
+                nm = f"{nm} {code}"
+            names.append(nm)
+        title = "、".join(names[:3]) + (f" 等{len(names)}只" if len(names) > 3 else "")
+    else:
+        title = str(report.get("title") or "盯盘预警")
+
     lines = [f"## {title}"]
     meta = " · ".join(x for x in (report.get("time"), report.get("mode")) if x)
     if meta:
         lines.append(meta)
     lines.append("")
 
-    is_alert = str(report.get("mode") or "").endswith("预警")
-    for blk in report.get("blocks") or []:
-        if is_alert and blk.get("events"):
+    for blk in blocks:
+        if is_alert:
             _alert_block(blk, lines)
         else:
             _generic_block(blk, lines)
