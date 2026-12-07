@@ -264,7 +264,7 @@ def api_monitor_inspect():
 def api_watchlist_get():
     """自选股清单 + 技术面研判 + 报价（一次返回，前端单请求）+ 邮件订阅状态"""
     try:
-        import watchlist, watchlist_view, subs, cost_store
+        import watchlist, watchlist_view, subs, cost_store, ai_advice
         wl = watchlist.load()
         view = watchlist_view.load_view()
         quotes = watchlist.load_quotes() or {}
@@ -278,6 +278,7 @@ def api_watchlist_get():
             "quote_stale": quotes.get("stale", False),
             "subs": subs.load(),
             "costs": cost_store.load(),
+            "ai": (ai_advice.load_cache().get("items") or {}),
         })
     except Exception as e:
         return jsonify({"ok": False, "error": f"{type(e).__name__}: {e}"}), 500
@@ -292,6 +293,24 @@ def api_watchlist_cost():
         ok, msg = cost_store.set_cost(d.get("key"), d.get("cost"), d.get("side"))
         return jsonify({"ok": ok, "message": msg, "key": d.get("key"),
                         "cost": cost_store.load().get(str(d.get("key") or ""))})
+    except Exception as e:
+        return jsonify({"ok": False, "error": f"{type(e).__name__}: {e}"}), 500
+
+
+@app.route("/api/ai/status")
+def api_ai_status():
+    try:
+        import ai_advice
+        return jsonify(ai_advice.status())
+    except Exception as e:
+        return jsonify({"ok": False, "error": f"{type(e).__name__}: {e}"}), 500
+
+
+@app.route("/api/ai/refresh", methods=["POST"])
+def api_ai_refresh():
+    try:
+        import ai_advice
+        return jsonify(ai_advice.refresh(force=True))
     except Exception as e:
         return jsonify({"ok": False, "error": f"{type(e).__name__}: {e}"}), 500
 
@@ -504,6 +523,21 @@ def main():
         print("[个股] 个股盯盘线程已启动（30 秒，报价与研判同步）")
     except Exception as e:
         print(f"[个股] 启动失败: {type(e).__name__} {e}")
+
+    # AI 操作建议（5 分钟节流；内部只处理开启了预警的标的）
+    try:
+        import ai_advice
+        def ai_loop():
+            while True:
+                try:
+                    ai_advice.refresh()
+                except Exception as e:
+                    print(f"[AI建议] 刷新失败: {type(e).__name__} {e}")
+                time.sleep(60)
+        threading.Thread(target=ai_loop, daemon=True, name="ai-advice-loop").start()
+        print("[AI建议] 已启动（每5分钟，仅订阅标的）")
+    except Exception as e:
+        print(f"[AI建议] 启动失败: {type(e).__name__} {e}")
 
     app.run(host=CONFIG["host"], port=CONFIG["port"], debug=False, use_reloader=False)
 

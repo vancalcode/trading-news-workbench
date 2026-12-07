@@ -33,6 +33,7 @@
 - **卡片排序**：预警开在前、关在后（关掉的沉到底部并单独分组）；个股同档内**新增的在前**（`watchlist.json` 为追加顺序）
 - **点击卡片看 K 线**（`kline.py` + `vendor/lightweight-charts`）：弹窗内可切 日线/60分/15分/5分，蜡烛图（涨红跌绿）+ EMA5/20/60 + 关键位价格线（支撑/压力/触发/失效/目标，取自卡片研判的 `levels`，与页面文字同源）。数据走本地 K 线库 `history_store`（与研判同一份），最后一根用最新报价合成 live bar；本地库不足时只补当前周期。美股（`gb_`）只有日线
 - **持仓成本与盈亏比**：个股卡片可直接填成本价（`POST /api/watchlist/cost`，留空清除），卡片即时显示按当前立场方向计算的浮动盈亏和「盈亏比 = 到目标空间 ÷ 到失效空间」；已到目标/已破失效会直接标注。成本不参与研判与预警
+- **AI 操作建议（DeepSeek）**：卡片「操作提示」改由 DeepSeek 生成，输入包含持仓成本与方向、个股多周期技术面、所属板块资金趋势、大盘指数研判、流动性评分与消息分级；**每 5 分钟刷新，且只调用开启了预警的标的**，结果缓存避免重复计费。未生成时回退到原规则文案
 - **资金流表头排序**：板块资金流看板表头可点击排序；点板块名展开成分股相对资金流 Top10
 - **板块资金流看板**：17个热门板块的主力净流入，近3日/5日累计对比前3日/5日，直观看出资金**增强/减弱趋势**，含近5日迷你走势图；**点板块名可展开成分股相对资金流 Top10**
 
@@ -85,6 +86,8 @@ http://localhost:8899
 | `vendor/lightweight-charts.standalone.production.js` | TradingView lightweight-charts v5.3.0（Apache-2.0）本地化产物，K 线弹窗用，不依赖 CDN |
 | `watchlist.json` | 自选股清单（手动/页面增删，持久化） |
 | `cost_store.py` | 持仓成本：卡片内填写、落 `watchlist_costs.json`（已 gitignore），只用于显示浮动盈亏与盈亏比 |
+| `ai_advice.py` | **AI 操作建议（DeepSeek）**：综合成本/持仓方向、个股技术面、所属板块资金、大盘、市场情绪，生成一句操作建议；每 5 分钟只刷新开启了预警的标的，结果缓存 `ai_advice_cache.json` |
+| `ai_config.local.json` | DeepSeek Key 与刷新配置（0600、已 gitignore），不进仓库 |
 | `watchlist_costs.json` | 用户填写的成本价（运行生成、已 gitignore） |
 | `alert_subscriptions.json` | 预警邮件订阅开关（页面按钮写入；未记录的标的默认开启） |
 | `watchlist_view.json` | 个股技术面研判结果（运行生成） |

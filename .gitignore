@@ -14,3 +14,6 @@ notify_config.local.json
 watchlist_costs.json
 watchlist_alert_state.json
 watchlist_alert_history.json
+
+ai_config.local.json
+ai_advice_cache.json
