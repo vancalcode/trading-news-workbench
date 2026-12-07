@@ -88,70 +88,85 @@ def _event_line(ev, price):
     return f"[{label}] {brief}"
 
 
+def _font(text, tone):
+    """企微 markdown 仅支持 info(绿) / warning(橙红) / comment(灰) 三种字色。"""
+    return f'<font color="{tone}">{text}</font>'
+
+
+def _tone_bull(bullish):
+    return "warning" if bullish else "info"     # A股习惯：涨/多=红，跌/空=绿
+
+
+def _row(label, value, tone=None):
+    """卡片式字段行：左侧字段名，右侧内容；用引用块做出卡片内缩进效果。"""
+    if not value:
+        return
+    return f"> **{label}** {_font(value, tone) if tone else value}"
+
+
 def _alert_block(blk, lines):
-    """个股预警：标的 / 看多看空 / 大背景 / 小趋势 / 事件 / 目标失效。"""
+    """个股预警：按卡片的行结构渲染（字段名 + 内容 + 方向配色）。"""
     name = blk.get("stock_name") or _plain(blk.get("name")).split(" · ")[0]
     code = _code_label(blk.get("code"))
-    # 名称里已含代码（如 SOXL 永续）就不再重复一遍
     if code and code.split()[0].upper() in name.upper():
         code = ""
-    head = f"### {name}{(' ' + code) if code else ''}"
-    tag = blk.get("stance_tag")
+    stance = blk.get("stance_tag") or ""
+    bullish = "看多" in stance
+    tone = _tone_bull(bullish) if stance else "comment"
+
+    lines.append(f"### {name}{(' ' + code) if code else ''}")
+    tag = stance
     if tag:
         score = blk.get("score")
         try:
             tag += f" {float(score):g}" if score not in (None, "") else ""
         except (TypeError, ValueError):
             pass
-        head += f" · {tag}"
-    lines.append(head)
+    rows = []
+    rows.append(_row("立场", _font(tag, tone) if tag else "—"))
 
-    # 与个股盯盘卡片同序：价格/成本 → 标题 → 背景趋势 → 依据 → 点位 → 机会 → 目标 → 失效 → 操作
     price = _fmt_num(blk.get("price"))
+    px = price or "—"
     pct = blk.get("pct")
-    meta = f"现价 {price}" if price else "现价 —"
-    if pct not in (None, ""):
-        try:
-            meta += f"（{float(pct):+.2f}%）"
-        except (TypeError, ValueError):
-            pass
+    try:
+        px += f"（{float(pct):+.2f}%）" if pct not in (None, "") else ""
+    except (TypeError, ValueError):
+        pass
     cost = blk.get("cost")
     if cost:
-        meta += f" · 成本 {_fmt_num(cost)}"
+        px += f" · 成本 {_fmt_num(cost)}"
         pnl = blk.get("pnl")
         if pnl is not None:
-            meta += f" {float(pnl):+.2f}%"
+            px += " " + _font(f"{float(pnl):+.2f}%", _tone_bull(float(pnl) >= 0))
         label = blk.get("rr_label")
         if not label and blk.get("rr") is not None:
             label = f"{float(blk['rr']):.2f}"
-        meta += f" · 盈亏比 {label or '—'}"
-    lines.append(meta)
+        px += f" · 盈亏比 {label or '—'}"
+    rows.append(_row("现价", px))
+
     if blk.get("headline"):
-        lines.append(str(blk["headline"])[:60])
+        rows.append(_row("研判", str(blk["headline"])[:60]))
     if blk.get("bg"):
-        lines.append(f"大背景：{blk['bg']}")
+        rows.append(_row("大背景", blk["bg"]))
     if blk.get("trend"):
-        lines.append(f"小趋势：{blk['trend']}")
+        rows.append(_row("小趋势", blk["trend"]))
     if blk.get("reasoning"):
-        lines.append(f"依据：{str(blk['reasoning'])[:80]}")
+        rows.append(_row("依据", str(blk["reasoning"])[:80]))
     if blk.get("chips"):
-        lines.append(str(blk["chips"])[:90])
-    stance = blk.get("stance_tag") or ""
-    opp_label = "机会" if "看多" in stance else "风险提示"
+        rows.append(_row("点位", str(blk["chips"])[:90]))
     if blk.get("trigger"):
-        lines.append(f"{opp_label}：{str(blk['trigger'])[:70]}")
+        rows.append(_row("机会" if bullish else "风险提示", str(blk["trigger"])[:70]))
+
     tgt, inv = _fmt_num(blk.get("lv_target")), _fmt_num(blk.get("lv_inv"))
-    if tgt or inv:
-        parts = []
-        if tgt:
-            parts.append(f"目标 {tgt}")
-        if inv:
-            parts.append(f"失效 {inv}")
-        lines.append(" ｜ ".join(parts))
+    levels = " ｜ ".join(x for x in (f"目标 {tgt}" if tgt else "", f"失效 {inv}" if inv else "") if x)
+    if levels:
+        rows.append(_row("目标/失效", levels))
     if blk.get("trade"):
-        lines.append(f"操作：{str(blk['trade'])[:70]}")
+        rows.append(_row("操作提示", str(blk["trade"])[:70]))
     for ev in (blk.get("events") or [])[:3]:
-        lines.append(_event_line(ev, blk.get("price")))
+        rows.append(_row("预警", _event_line(ev, blk.get("price"))))
+
+    lines.extend(r for r in rows if r)
     lines.append("")
 
 
