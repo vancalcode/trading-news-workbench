@@ -89,8 +89,10 @@ http://localhost:8899
 | `mailer.py` | 邮件推送：SMTP/AgentMail 双方式；优先读本机 `mail_config.local.json`，未配置时只出预览 |
 | `mail_config.local.json` | 本机邮箱凭据（0600、已 gitignore），不进仓库 |
 | `wecom.py` | **企业微信「消息推送」Webhook 通知**：把 report 压成手机可读的 markdown（≤3800 字节），推送到群 |
-| `notify.py` | **统一通知出口**：企业微信为主 + 邮件备份（可关），个股预警与盯盘中心巡检共用 |
-| `wecom_config.local.json` | 本机 Webhook 配置（0600、已 gitignore）：`enabled` / `webhook` / `keep_email` |
+| `notify.py` | **统一通知出口**：按渠道开关分发到企业微信 / 邮件，个股预警与盯盘中心巡检共用 |
+| `notify_config.py` | 通知渠道开关与 Webhook 的读写；首次运行从旧 `wecom_config.local.json` 迁移 |
+| `notify_config.local.json` | 本机通知配置（0600、已 gitignore）：`mail.enabled` / `wecom.enabled` / `webhook`，不进仓库 |
+| 页面右上角「设置」 | 弹出「通知」面板，两个开关分别控制**邮件**与**企业微信**，点选即写本机配置并即时生效 |
 | `monitor_rules.json` | 盯盘配置：敏感阈值、盯盘时点、标的、刷新节奏、邮件、关键词 |
 | `monitor_log.json` | 巡检审计日志（最近200次），运行生成；前端不再展示 |
 | `fund_flow.py` | 板块资金流模块：17板块主力净流入 + 近3/5日趋势 + 成分股相对资金流 Top10 |

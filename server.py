@@ -389,10 +389,36 @@ def api_mail_test():
 
 @app.route("/api/notify/test", methods=["POST"])
 def api_notify_test():
-    """测试企业微信推送（含邮件备份）"""
+    """测试当前开启的通知渠道"""
     try:
         import notify
         return jsonify(notify.send_test())
+    except Exception as e:
+        return jsonify({"ok": False, "error": f"{type(e).__name__}: {e}"}), 500
+
+
+@app.route("/api/notify/config")
+def api_notify_config_get():
+    """通知渠道开关状态（不返回 Webhook）"""
+    try:
+        import notify_config
+        return jsonify(notify_config.public_state())
+    except Exception as e:
+        return jsonify({"ok": False, "error": f"{type(e).__name__}: {e}"}), 500
+
+
+@app.route("/api/notify/config", methods=["POST"])
+def api_notify_config_set():
+    """开关通知渠道。body: {channel: mail|wecom, enabled: bool}"""
+    try:
+        import notify_config
+        d = request.get_json(silent=True) or {}
+        channel = d.get("channel", "")
+        ok, msg = notify_config.set_enabled(channel, bool(d.get("enabled")))
+        if not ok:
+            return jsonify({"ok": False, "error": msg}), 400
+        state = notify_config.public_state()
+        return jsonify({**state, "message": msg})
     except Exception as e:
         return jsonify({"ok": False, "error": f"{type(e).__name__}: {e}"}), 500
 

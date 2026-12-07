@@ -2,9 +2,8 @@
 """
 企业微信群机器人（「消息推送」Webhook）通知
 
-配置：wecom_config.local.json（0600，已 gitignore）
-  {"enabled": true, "webhook": "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=...",
-   "keep_email": true}
+配置：notify_config.local.json（0600，已 gitignore），由 notify_config.py 统一读写。
+  {"wecom": {"enabled": true}, "mail": {"enabled": false}, "webhook": "..."}
 
 把工作台的 report 压成适合手机看的 markdown：标题 + 每个块的名称 + 关键行。
 限制：Webhook markdown 上限 4096 字节，按 UTF-8 字节截断；频率 20 条/分钟（本应用按轮汇总）。
@@ -15,33 +14,30 @@ import html
 import json
 import urllib.request
 
-BASE = os.path.dirname(os.path.abspath(__file__))
-CONFIG_PATH = os.path.join(BASE, "wecom_config.local.json")
+import notify_config
+
 MAX_BYTES = 3800
 
 
 def load_config():
-    try:
-        with open(CONFIG_PATH, encoding="utf-8") as f:
-            d = json.load(f)
-        return d if isinstance(d, dict) else {}
-    except Exception:
-        return {}
+    """兼容旧调用：返回统一配置里的 wecom 段 + webhook。"""
+    d = notify_config.load()
+    return {**d.get("wecom", {}), "webhook": d.get("webhook", ""),
+            "keep_email": notify_config.enabled("mail")}
 
 
 def is_configured():
-    cfg = load_config()
-    url = str(cfg.get("webhook") or "").strip()
-    return bool(cfg.get("enabled", True) and url.startswith("https://qyapi.weixin.qq.com/cgi-bin/webhook/send"))
+    url = notify_config.webhook()
+    return bool(url.startswith("https://qyapi.weixin.qq.com/cgi-bin/webhook/send"))
 
 
 def enabled():
-    return bool(load_config().get("enabled", True))
+    return notify_config.enabled("wecom")
 
 
 def keep_email():
-    """是否同时保留邮件备份。默认保留。"""
-    return bool(load_config().get("keep_email", True))
+    """兼容旧调用：邮件是否开启。"""
+    return notify_config.enabled("mail")
 
 
 def _plain(text):
@@ -86,11 +82,10 @@ def build_markdown(report):
 
 def send_markdown(content):
     """直接推 markdown 文本。返回 dict（含 ok / errcode / errmsg）。"""
-    cfg = load_config()
-    url = str(cfg.get("webhook") or "").strip()
+    url = notify_config.webhook()
     if not url:
         return {"ok": False, "mode": "unconfigured", "reason": "未配置企业微信 Webhook"}
-    if not cfg.get("enabled", True):
+    if not enabled():
         return {"ok": False, "mode": "disabled", "reason": "企业微信推送已关闭"}
     payload = json.dumps({"msgtype": "markdown", "markdown": {"content": content}},
                          ensure_ascii=False).encode("utf-8")

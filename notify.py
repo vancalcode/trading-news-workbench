@@ -6,6 +6,7 @@
 避免以后改渠道要改两处。任一渠道失败不影响另一个。
 """
 import mailer
+import notify_config
 import wecom
 
 
@@ -13,23 +14,33 @@ def send(report):
     """发送一份 report，返回 {'wecom': {...}, 'mail': {...}}。"""
     result = {}
     try:
-        result["wecom"] = wecom.send(report) if wecom.enabled() else {
+        result["wecom"] = wecom.send(report) if notify_config.enabled("wecom") else {
             "ok": False, "mode": "disabled", "reason": "已关闭"}
     except Exception as e:
         result["wecom"] = {"ok": False, "mode": "error", "reason": f"{type(e).__name__}: {e}"}
 
     try:
-        if wecom.keep_email():
+        if notify_config.enabled("mail"):
             result["mail"] = mailer.send(report)
         else:
-            result["mail"] = {"ok": False, "mode": "skipped", "reason": "已关闭邮件备份"}
+            result["mail"] = {"ok": False, "mode": "skipped", "reason": "已关闭邮件"}
     except Exception as e:
         result["mail"] = {"ok": False, "mode": "error", "reason": f"{type(e).__name__}: {e}"}
     return result
 
 
 def send_test():
-    return {"wecom": wecom.send_test(), "mail": mailer.send_test()}
+    """只测试当前开启的渠道。"""
+    out = {}
+    if notify_config.enabled("wecom"):
+        out["wecom"] = wecom.send_test()
+    else:
+        out["wecom"] = {"ok": False, "mode": "disabled", "reason": "已关闭"}
+    if notify_config.enabled("mail"):
+        out["mail"] = mailer.send_test()
+    else:
+        out["mail"] = {"ok": False, "mode": "disabled", "reason": "已关闭"}
+    return out
 
 
 if __name__ == "__main__":
