@@ -241,7 +241,9 @@ def _target_hit(v, st, levels=None):
     if not _can_fire(st, "target_hit", c["cooldown_seconds"]):
         return None
     _mark(st, "target_hit")
-    return f"现价 {_fmt(price)} 到达目标 {_fmt(target)}；考虑减仓/上移保护"
+    side = "上涨目标" if cat == "bull" else "下跌目标"
+    hint = "触及上涨目标，考虑分批止盈/上移保护" if cat == "bull" else "触及下跌目标，考虑减仓/规避"
+    return f"现价 {_fmt(price)} 到达{side} {_fmt(target)}；{hint}"
 
 
 def _invalidation(v, st, levels=None):
@@ -447,6 +449,11 @@ def _make_alert(v, rule, level, text):
             if risk > 0 and reward > 0:
                 rr = reward / risk
 
+    # 目标到达要写明方向，避免「目标是下跌目标吗」的歧义
+    rule_label = RULE_LABEL.get(rule, rule)
+    if rule == "target_hit":
+        rule_label = "上涨目标" if bull else ("下跌目标" if bear else "目标到达")
+
     zones = v.get("zones") or {}
     sup = (zones.get("supports") or [None])[0]
     res = (zones.get("resistances") or [None])[0]
@@ -471,7 +478,7 @@ def _make_alert(v, rule, level, text):
     return {
         "key": v.get("key", ""), "name": v.get("name", v.get("key", "")),
         "market": v.get("market", ""), "rule": rule,
-        "label": RULE_LABEL.get(rule, rule), "level": level,
+        "label": rule_label, "level": level,
         "text": text, "price": v.get("price"), "pct": v.get("pct"),
         "stance": vw.get("stance", ""), "score": vw.get("score", 0),
         "stance_tag": _stance_tag(vw.get("stance")),

@@ -263,12 +263,14 @@ def _cut(s, n):
 
 
 def build_card(blk):
-    """把一张个股卡片转成企业微信原生 template_card（text_notice）。"""
+    """原生模板卡片：去掉大号价格/引用块，全部用统一的「字段名 + 值」行。"""
     name = blk.get("stock_name") or _plain(blk.get("name")).split(" · ")[0]
     code = _code_label(blk.get("code"))
     if code and code.split()[0].upper() not in name.upper():
         name = f"{name} {code}"
     stance = blk.get("stance_tag") or ""
+    bullish = "看多" in stance
+    bearish = "看空" in stance
     score = blk.get("score")
     try:
         stance_label = f"{stance} {float(score):g}" if stance and score not in (None, "") else stance
@@ -277,58 +279,55 @@ def build_card(blk):
     events = blk.get("events") or []
     rule = f"{events[0].get('level')}-{events[0].get('label')}" if events else "预警"
 
-    # 二级字段行：企微限制 keyname≤5字、value≤26字、最多6行
+    # 关键方向上色：企微来源栏支持 2=红 / 3=绿 / 0=灰
+    desc_color = 2 if bullish else (3 if bearish else 0)
+
+    # 统一字段行：企微限制 keyname≤5字、value≤26字、最多6行
     z = {}
     for part in str(blk.get("chips") or "").split(" ｜ "):
         if " " in part:
             k, v = part.split(" ", 1)
             z[k] = _cut(v, 26)
-    opp_label = "机会" if "看多" in stance else "风险提示"
-    rows = []
-    if blk.get("cost"):
-        cost_txt = f"成本 {_fmt_num(blk['cost'])}"
-        pnl = blk.get("pnl")
-        if pnl is not None:
-            cost_txt += f" {float(pnl):+.2f}%"
-        rr = blk.get("rr_label") or (f"{float(blk['rr']):.2f}" if blk.get("rr") is not None else "—")
-        rows.append({"keyname": "成本", "value": _cut(f"{cost_txt} 盈亏比{rr}", 26)})
-    for key in ("支撑", "压力", "当日"):
-        if z.get(key) and len(rows) < 6:
-            rows.append({"keyname": key, "value": z[key]})
-    if blk.get("trigger") and len(rows) < 6:
-        rows.append({"keyname": opp_label, "value": _cut(blk["trigger"], 26)})
-    for key in ("目标", "失效"):
-        val = _fmt_num(blk.get("lv_target") if key == "目标" else blk.get("lv_inv"))
-        if val and len(rows) < 6:
-            rows.append({"keyname": key, "value": val})
-
-    sub = []
-    if blk.get("bg"):
-        sub.append(f"大背景 {blk['bg']}")
-    if blk.get("trend"):
-        sub.append(f"小趋势 {blk['trend']}")
-    if blk.get("trade"):
-        sub.append(f"操作 {blk['trade']}")
 
     pct = blk.get("pct")
     try:
         pct_txt = f"{float(pct):+.2f}%" if pct not in (None, "") else ""
     except (TypeError, ValueError):
         pct_txt = ""
+    px = f"{_fmt_num(blk.get('price')) or '—'} {pct_txt}".strip()
+    if blk.get("cost"):
+        px += f" · 成本{_fmt_num(blk['cost'])}"
+        pnl = blk.get("pnl")
+        if pnl is not None:
+            px += f" {float(pnl):+.2f}%"
+
+    rows = [{"keyname": "现价", "value": _cut(px, 26)}]
+    if blk.get("bg"):
+        rows.append({"keyname": "大背景", "value": _cut(blk["bg"], 26)})
+    if blk.get("trend"):
+        rows.append({"keyname": "小趋势", "value": _cut(blk["trend"], 26)})
+    for key in ("支撑", "压力"):
+        if z.get(key) and len(rows) < 6:
+            rows.append({"keyname": key, "value": z[key]})
+
+    tgt = _fmt_num(blk.get("lv_target"))
+    inv = _fmt_num(blk.get("lv_inv"))
+    side = "涨" if bullish else ("跌" if bearish else "")
+    if tgt and inv:
+        rows.append({"keyname": "目标/失效", "value": _cut(f"{side} {tgt} / 失效{inv}", 26)})
+    elif tgt or inv:
+        rows.append({"keyname": "目标/失效", "value": _cut(f"{tgt or '—'} / {inv or '—'}", 26)})
+
+    # 依据放标题副信息，不再占一个灰色引用大块
+    desc = _cut(f"{stance_label} · {rule} · {blk.get('reasoning') or ''}", 30)
 
     card = {
         "card_type": "text_notice",
-        "source": {"desc": "个股盯盘预警", "desc_color": 3},
-        "main_title": {"title": _cut(name, 26), "desc": _cut(f"{stance_label} · {rule}", 30)},
-        "emphasis_content": {"title": _fmt_num(blk.get("price")) or "—", "desc": _cut(pct_txt, 15)},
-        "sub_title_text": _cut(" ｜ ".join(sub), 112),
-        "horizontal_content_list": rows,
+        "source": {"desc": f"盯盘 · {stance_label}", "desc_color": desc_color},
+        "main_title": {"title": _cut(name, 26), "desc": desc},
+        "horizontal_content_list": rows[:6],
         "card_action": {"type": 1, "url": CARD_URL},
     }
-    headline = blk.get("headline")
-    if headline:
-        card["quote_area"] = {"type": 0, "title": _cut(headline, 40),
-                              "quote_text": _cut(blk.get("reasoning") or "", 100)}
     return {"msgtype": "template_card", "template_card": card}
 
 
