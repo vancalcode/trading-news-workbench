@@ -17,6 +17,7 @@ import urllib.request
 import notify_config
 
 MAX_BYTES = 3800
+CARD_URL = "https://wbapp-uktuecukmjpfpdlhkbzokc.apps.workbuddy.host/?sharecode=G3AD6LQS45#stock"
 
 
 def load_config():
@@ -228,16 +229,15 @@ def build_markdown(report):
     return "\n".join(out).strip()
 
 
-def send_markdown(content):
-    """直接推 markdown 文本。返回 dict（含 ok / errcode / errmsg）。"""
+def _post(payload):
     url = notify_config.webhook()
     if not url:
         return {"ok": False, "mode": "unconfigured", "reason": "未配置企业微信 Webhook"}
     if not enabled():
         return {"ok": False, "mode": "disabled", "reason": "企业微信推送已关闭"}
-    payload = json.dumps({"msgtype": "markdown", "markdown": {"content": content}},
-                         ensure_ascii=False).encode("utf-8")
-    req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"})
+    req = urllib.request.Request(url,
+                                 data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+                                 headers={"Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=12) as resp:
             d = json.loads(resp.read().decode("utf-8", errors="ignore"))
@@ -248,15 +248,114 @@ def send_markdown(content):
         return {"ok": False, "mode": "wecom", "reason": f"{type(e).__name__}: {e}"}
 
 
+def send_markdown(content):
+    """markdown 文本（盯盘中心巡检用）。"""
+    return _post({"msgtype": "markdown", "markdown": {"content": content}})
+
+
+def _cut(s, n):
+    return str(s or "")[:n]
+
+
+def build_card(blk):
+    """把一张个股卡片转成企业微信原生 template_card（text_notice）。"""
+    name = blk.get("stock_name") or _plain(blk.get("name")).split(" · ")[0]
+    code = _code_label(blk.get("code"))
+    if code and code.split()[0].upper() not in name.upper():
+        name = f"{name} {code}"
+    stance = blk.get("stance_tag") or ""
+    score = blk.get("score")
+    try:
+        stance_label = f"{stance} {float(score):g}" if stance and score not in (None, "") else stance
+    except (TypeError, ValueError):
+        stance_label = stance
+    events = blk.get("events") or []
+    rule = f"{events[0].get('level')}-{events[0].get('label')}" if events else "预警"
+
+    # 二级字段行：企微限制 keyname≤5字、value≤26字、最多6行
+    z = {}
+    for part in str(blk.get("chips") or "").split(" ｜ "):
+        if " " in part:
+            k, v = part.split(" ", 1)
+            z[k] = _cut(v, 26)
+    opp_label = "机会" if "看多" in stance else "风险提示"
+    rows = []
+    if blk.get("cost"):
+        cost_txt = f"成本 {_fmt_num(blk['cost'])}"
+        pnl = blk.get("pnl")
+        if pnl is not None:
+            cost_txt += f" {float(pnl):+.2f}%"
+        rr = blk.get("rr_label") or (f"{float(blk['rr']):.2f}" if blk.get("rr") is not None else "—")
+        rows.append({"keyname": "成本", "value": _cut(f"{cost_txt} 盈亏比{rr}", 26)})
+    for key in ("支撑", "压力", "当日"):
+        if z.get(key) and len(rows) < 6:
+            rows.append({"keyname": key, "value": z[key]})
+    if blk.get("trigger") and len(rows) < 6:
+        rows.append({"keyname": opp_label, "value": _cut(blk["trigger"], 26)})
+    for key in ("目标", "失效"):
+        val = _fmt_num(blk.get("lv_target") if key == "目标" else blk.get("lv_inv"))
+        if val and len(rows) < 6:
+            rows.append({"keyname": key, "value": val})
+
+    sub = []
+    if blk.get("bg"):
+        sub.append(f"大背景 {blk['bg']}")
+    if blk.get("trend"):
+        sub.append(f"小趋势 {blk['trend']}")
+    if blk.get("trade"):
+        sub.append(f"操作 {blk['trade']}")
+
+    pct = blk.get("pct")
+    try:
+        pct_txt = f"{float(pct):+.2f}%" if pct not in (None, "") else ""
+    except (TypeError, ValueError):
+        pct_txt = ""
+
+    card = {
+        "card_type": "text_notice",
+        "source": {"desc": "个股盯盘预警", "desc_color": 3},
+        "main_title": {"title": _cut(name, 26), "desc": _cut(f"{stance_label} · {rule}", 30)},
+        "emphasis_content": {"title": _fmt_num(blk.get("price")) or "—", "desc": _cut(pct_txt, 15)},
+        "sub_title_text": _cut(" ｜ ".join(sub), 112),
+        "horizontal_content_list": rows,
+        "card_action": {"type": 1, "url": CARD_URL},
+    }
+    headline = blk.get("headline")
+    if headline:
+        card["quote_area"] = {"type": 0, "title": _cut(headline, 40),
+                              "quote_text": _cut(blk.get("reasoning") or "", 100)}
+    return {"msgtype": "template_card", "template_card": card}
+
+
+def send_card(blk):
+    return _post(build_card(blk))
+
+
 def send(report):
-    """推送一份 report；未配置时静默跳过。"""
+    """个股预警发原生模板卡片（每标的一张）；巡检报告仍走 markdown。"""
     if not is_configured():
         return {"ok": False, "mode": "skipped", "reason": "企业微信未配置"}
+    blocks = report.get("blocks") or []
+    is_alert = str(report.get("mode") or "").endswith("预警") and any(b.get("events") for b in blocks)
+    if is_alert:
+        results = []
+        for blk in blocks:
+            if blk.get("events"):
+                results.append(send_card(blk))
+        return {"ok": bool(results) and all(r.get("ok") for r in results),
+                "mode": "template_card", "count": len(results),
+                "reason": "; ".join(str(r.get("reason") or "") for r in results)}
     return send_markdown(build_markdown(report))
 
 
 def send_test():
-    return send_markdown("## 企业微信推送测试\n> 盯盘工作台已连通，预警会发到这里。\n> 每条按标的合并，开关沿用卡片上的「预警 开/关」。")
+    return send_card({
+        "stock_name": "推送测试", "code": "test", "stance_tag": "中性", "score": 0,
+        "price": "—", "pct": 0, "headline": "企业微信模板卡片已连通",
+        "reasoning": "之后每只标的的预警会单独发一张这样的原生卡片，点击卡片可跳转个股盯盘。",
+        "bg": "—", "trend": "—", "chips": "", "trigger": "",
+        "lv_target": None, "lv_inv": None, "events": [{"level": "P1", "label": "测试"}],
+    })
 
 
 if __name__ == "__main__":
