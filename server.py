@@ -289,7 +289,7 @@ def api_watchlist_cost():
     try:
         import cost_store
         d = request.get_json(silent=True) or {}
-        ok, msg = cost_store.set_cost(d.get("key"), d.get("cost"))
+        ok, msg = cost_store.set_cost(d.get("key"), d.get("cost"), d.get("side"))
         return jsonify({"ok": ok, "message": msg, "key": d.get("key"),
                         "cost": cost_store.load().get(str(d.get("key") or ""))})
     except Exception as e:

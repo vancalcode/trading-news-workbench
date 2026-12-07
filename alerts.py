@@ -431,19 +431,27 @@ def _make_alert(v, rule, level, text):
     # 卡片同款字段：微信通知按卡片内容渲染
     stance_txt = vw.get("stance", "")
     bull, bear = "偏多" in stance_txt, "偏空" in stance_txt
-    direction = -1 if bear else 1
     price = v.get("price")
     cost = 0.0
-    try:
-        cost = float(cost_store.load().get(v.get("key", ""), 0) or 0)
-    except (TypeError, ValueError):
-        pass
+    rec = cost_store.load().get(v.get("key", "")) or {}
+    if isinstance(rec, dict):
+        try:
+            cost = float(rec.get("cost") or 0)
+        except (TypeError, ValueError):
+            cost = 0
+        direction = -1 if rec.get("side") == "short" else 1
+    else:
+        try:
+            cost = float(rec or 0)
+        except (TypeError, ValueError):
+            cost = 0
+        direction = 1                      # 旧记录默认做多
     pnl = rr = None
     rr_label = None
     if cost > 0 and price:
         pnl = (float(price) - cost) / cost * 100 * direction
         tgt, inv = (lv.get("targets") or [None])[0], lv.get("invalidation")
-        if (bull or bear) and tgt and inv:
+        if tgt and inv:
             reward, risk = direction * (float(tgt) - cost), direction * (cost - float(inv))
             rr_label = "到目标" if reward <= 0 else ("破失效" if risk <= 0 else f"{reward / risk:.2f}")
             if risk > 0 and reward > 0:
