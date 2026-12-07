@@ -654,15 +654,18 @@ const API="/api";
       本地开发访问 localhost 时不拼 sharecode。
    2) 可选鉴权：URL 带 ?token=xxx 时存入会话，自动带上 X-WBN-Token。 */
 (function(){
-  const BUILTIN_SHARECODE="ZVBMDS2UZI";  // 本应用分享码，跨重新部署稳定
+  const BUILTIN_SHARECODE="G3AD6LQS45";  // 当前应用分享码；发布新应用时必须同步更新
   const isLocal=/localhost|127\.0\.0\.1/.test(location.hostname);
   const qs=new URLSearchParams(location.search+(location.hash&&location.hash.indexOf("?")>=0?location.hash.slice(location.hash.indexOf("?")):""));
   const tk=qs.get("token");
   if(tk){ try{ sessionStorage.setItem("wbn_token",tk); }catch(e){} }
   const tok=(()=>{ try{ return sessionStorage.getItem("wbn_token")||""; }catch(e){ return ""; } })();
   const urlCode=qs.get("sharecode")||"";
-  // 线上以内置码为准（与应用绑定、跨部署稳定），避免应用卡片/旧 session 带入失效的码。
-  let sc=isLocal?(urlCode||(()=>{ try{ return sessionStorage.getItem("wbn_sharecode")||""; }catch(e){ return ""; } })()):BUILTIN_SHARECODE;
+  // 线上优先用当前链接里的码（应用卡片/预览面板可能换码），链接没带再用内置码；
+  // 不读 sessionStorage，避免旧应用残留的失效码把请求带偏（曾导致线上全部 /api 403）。
+  let sc=isLocal
+    ? (urlCode||(()=>{ try{ return sessionStorage.getItem("wbn_sharecode")||""; }catch(e){ return ""; } })())
+    : (urlCode||BUILTIN_SHARECODE);
   if(sc){ try{ sessionStorage.setItem("wbn_sharecode",sc); }catch(e){} }
   if(!tok && !sc) return;
   const orig=window.fetch;
