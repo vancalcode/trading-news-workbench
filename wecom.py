@@ -13,9 +13,14 @@ import re
 import html
 import json
 import urllib.request
+import base64
+import hashlib
+import subprocess
+import tempfile
 
 import notify_config
 
+BASE = os.path.dirname(os.path.abspath(__file__))
 MAX_BYTES = 3800
 CARD_URL = "https://wbapp-uktuecukmjpfpdlhkbzokc.apps.workbuddy.host/?sharecode=G3AD6LQS45#stock"
 
@@ -331,6 +336,32 @@ def send_card(blk):
     return _post(build_card(blk))
 
 
+def send_card_image(blk):
+    """把网页里的卡片原样截图，发企微 image 消息。失败返回 None 走模板卡片兜底。"""
+    key = blk.get("code") or blk.get("key")
+    if not key:
+        return None
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            png = os.path.join(d, "card.png")
+            r = subprocess.run(
+                ["node", os.path.join(BASE, "card_shot.js"), str(key), png],
+                capture_output=True, text=True, timeout=45)
+            if r.returncode != 0:
+                print(f"[企微] 卡片截图失败: {(r.stdout or r.stderr or '')[:120]}")
+                return None
+            with open(png, "rb") as f:
+                raw = f.read()
+        if not raw or len(raw) > 2 * 1024 * 1024:
+            return None        # 企微图片上限 2MB
+        return _post({"msgtype": "image", "image": {
+            "base64": base64.b64encode(raw).decode("ascii"),
+            "md5": hashlib.md5(raw).hexdigest()}})
+    except Exception as e:
+        print(f"[企微] 卡片截图异常: {type(e).__name__} {e}")
+        return None
+
+
 def send(report):
     """个股预警发原生模板卡片（每标的一张）；巡检报告仍走 markdown。"""
     if not is_configured():
@@ -338,12 +369,21 @@ def send(report):
     blocks = report.get("blocks") or []
     is_alert = str(report.get("mode") or "").endswith("预警") and any(b.get("events") for b in blocks)
     if is_alert:
+        use_image = bool(notify_config.load().get("image_cards", True))
         results = []
+        modes = []
         for blk in blocks:
-            if blk.get("events"):
-                results.append(send_card(blk))
+            if not blk.get("events"):
+                continue
+            r = send_card_image(blk) if use_image else None
+            if r and r.get("ok"):
+                modes.append("image")
+            else:
+                r = send_card(blk)
+                modes.append("template_card")
+            results.append(r)
         return {"ok": bool(results) and all(r.get("ok") for r in results),
-                "mode": "template_card", "count": len(results),
+                "mode": "/".join(sorted(set(modes))) or "none", "count": len(results),
                 "reason": "; ".join(str(r.get("reason") or "") for r in results)}
     return send_markdown(build_markdown(report))
 
