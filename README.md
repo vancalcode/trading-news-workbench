@@ -174,13 +174,22 @@ ngrok 免费版会先显示一页英文的 `You are about to visit...`，这是�
 
 macOS 的正规做法是注册 LaunchAgent，登录后自动启动、进程崩了自动重启。
 
-项目里已经准备好两个配置文件和一键脚本：
+项目里已经准备好脚本：
 
 | 文件 | 作用 |
 |---|---|
-| `install-autostart.command` | **一键安装**（双击即可） |
+| `start.command` | **一键启动**（临时运行，不装自启，关窗口即停） |
+| `install-autostart.command` | **一键安装自启**（双击即可，推荐） |
 | `status.command` | 查状态：服务在不在跑、手机链接是什么 |
 | `uninstall-autostart.command` | 卸载自启（不删数据） |
+
+#### 最省事的用法：双击 `start.command`
+
+不用记任何命令。双击后它会自动：清掉旧进程 → 启动服务 → 启动隧道 → 打印手机链接。
+
+**窗口不要关**，关掉服务就停了。适合临时用、或不想改系统设置的情况。
+
+#### 想让它关窗口也不停：双击 `install-autostart.command`
 
 #### 安装步骤
 
@@ -223,8 +232,14 @@ launchctl load -w ~/Library/LaunchAgents/com.yans67.trading-workbench.plist
 launchctl load -w ~/Library/LaunchAgents/com.yans67.trading-workbench-tunnel.plist
 ```
 
-还是不行的话，就用「一、第一次启动」里的手动命令，或者把脚本加入
-「系统设置 → 通用 → 登录项」让它登录时执行。
+还是不行的话，有两个兜底：
+
+1. 用 `start.command`（双击启动，窗口别关）；
+2. 或把 `start.command` 加入「系统设置 → 通用 → 登录项」，登录时自动执行。
+
+> 已知情况：如果是在 WorkBuddy 这类宿主应用的自动化会话里执行，
+> `launchctl` 和 `crontab` 可能被 TCC 直接拒绝（`operation not permitted` / `-10004 权限违例`）。
+> 这种情况下**必须由你自己在「终端」里执行**，权限上下文不同。
 
 ---
 
