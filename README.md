@@ -39,22 +39,255 @@
 
 ---
 
-## 快速开始
+## 快速开始（给不熟悉命令行的使用者）
 
-```bash
-# 1. 安装依赖
-pip install flask
+### 这套东西是怎么跑起来的
 
-# 2. 启动服务
-python3 server.py
-
-# 3. 浏览器打开
-http://localhost:8899
+```
+你的 Mac
+ ├── 网页服务（Python + Flask）        监听 30111 端口
+ │     └── 后台线程：抓消息 / 拉报价 / 研判 / 巡检 / AI 建议
+ │
+ └── 内网穿透（ngrok）                 把 30111 暴露成公网网址
+       └── 手机浏览器通过这个网址访问
 ```
 
-服务启动会自动抓取一次消息并算一次评分，无需手动触发。Ctrl+C 停止。
+只要 Mac 开着、服务在跑，手机在任何网络下都能打开。
 
-> 依赖：Python 3.8+，Flask。行情与快讯源均为公开 HTTP 接口，无需 API Key。
+---
+
+### 一、第一次启动
+
+**前提**：Mac 上已装 Python 3.8+ 和 Flask。检查一下：
+
+```bash
+python3 -c "import flask; print('flask ok')"
+```
+
+看到 `flask ok` 就没问题。若报 `ModuleNotFoundError`，先装：
+
+```bash
+python3 -m pip install flask
+```
+
+**启动服务**（在「终端」里粘贴执行）：
+
+```bash
+cd "/Users/yans67/WorkBuddy AI/2026-12-06-00-44-25/trading-news-workbench"
+PORT=30111 WBN_TOKEN="$(cat .wbn_token.tmp)" python3 server.py
+```
+
+启动成功会打印一段初始化日志，最后出现类似：
+
+```
+交易消息工作台 · 本地服务
+访问: http://localhost:30111
+[盯盘] 盘中盯盘助手已启动（30 秒，报价后同步研判）
+[报价] 报价线程已启动（30 秒）
+[个股] 个股盯盘线程已启动（5 分钟，报价/研判/预警/AI 同步）
+[启动] 首次报价完成
+```
+
+看到 `首次报价完成` 就说明数据已经拉起来了。
+
+**电脑上打开**：浏览器访问 <http://localhost:30111>
+
+> 注意：这个窗口不能关。关掉终端 = 服务停止。想让它长期后台运行，看下面「三、开机自启」。
+
+---
+
+### 二、让手机也能打开（内网穿透）
+
+穿透用的是 **ngrok**，已装好并配置了账号凭证。
+
+#### 1. 启动隧道
+
+**另开一个终端窗口**（不要关掉跑服务的那个），执行：
+
+```bash
+cd "/Users/yans67/WorkBuddy AI/2026-12-06-00-44-25/trading-news-workbench"
+ngrok http 30111
+```
+
+> ⚠️ 如果报 `ERR_NGROK_9009 ... http/s proxy is a Pay-as-you-go feature`，
+> 说明终端里带了代理环境变量，改用这条命令（清掉代理再启动）：
+>
+> ```bash
+> env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY -u all_proxy ngrok http 30111
+> ```
+
+#### 2. 拿到公网地址
+
+ngrok 窗口里会出现一行 `Forwarding`，形如：
+
+```
+Forwarding    https://jasmine-unwriting-lurline.ngrok-free.dev -> http://localhost:30111
+```
+
+那个 `https://xxx.ngrok-free.dev` 就是你的公网地址。
+
+#### 3. 拼出手机访问链接
+
+**链接必须带访问令牌**，否则页面能打开但数据全是空的（接口返回 401）。
+
+令牌存在项目里的 `.wbn_token.tmp` 文件，查看方法：
+
+```bash
+cd "/Users/yans67/WorkBuddy AI/2026-12-06-00-44-25/trading-news-workbench"
+cat .wbn_token.tmp
+```
+
+把地址和令牌拼起来，格式是：
+
+```
+https://你的地址.ngrok-free.dev/?token=你的令牌
+```
+
+例如：
+
+```
+https://jasmine-unwriting-lurline.ngrok-free.dev/?token=0pifvyukum
+```
+
+把这条链接发到手机（微信/备忘录都行），点开即可。
+
+#### 4. 手机上第一次打开会看到一个提示页
+
+ngrok 免费版会先显示一页英文的 `You are about to visit...`，这是正常的防滥用提示。
+
+**点一下页面上的 `Visit Site` 按钮**就进去了，之后同一浏览器不会再拦。
+
+#### 5. 关于这个地址的两个注意点
+
+| 情况 | 说明 |
+|---|---|
+| **重启 ngrok 后地址会变** | 免费版域名是临时的，每次重启都换新的。地址变了要重新拼链接。 |
+| **有月请求额度** | 这是 30 秒轮询的高频应用，长期挂机会消耗额度。够日常用，但别当 7×24 生产服务。 |
+
+想彻底解决，有两个办法（都需要额外账号）：
+
+- **ngrok 静态域名**：登录 ngrok 后台可免费领 1 个固定域名，之后地址不再变；
+- **Cloudflare 命名隧道**：固定域名 + 不限流量 + 无提示页，但需要一个 Cloudflare 账号和一个域名。
+
+---
+
+### 三、开机自启（推荐，配一次就不用管了）
+
+macOS 的正规做法是注册 LaunchAgent，登录后自动启动、进程崩了自动重启。
+
+项目里已经准备好两个配置文件和一键脚本：
+
+| 文件 | 作用 |
+|---|---|
+| `install-autostart.command` | **一键安装**（双击即可） |
+| `status.command` | 查状态：服务在不在跑、手机链接是什么 |
+| `uninstall-autostart.command` | 卸载自启（不删数据） |
+
+#### 安装步骤
+
+1. 打开「访达」，进入项目目录
+   `WorkBuddy AI/2026-12-06-00-44-25/trading-news-workbench`
+2. **双击 `install-autostart.command`**
+3. 会弹出一个终端窗口自动执行，等它跑完（约 15 秒）
+4. 最后会打印验证结果和外网链接
+
+如果双击提示「无法打开，因为来自身份不明的开发者」：
+
+- 右键点该文件 → 选「打开」→ 弹窗里再点「打开」；
+- 或者直接在终端里执行：
+  ```bash
+  bash "/Users/yans67/WorkBuddy AI/2026-12-06-00-44-25/trading-news-workbench/install-autostart.command"
+  ```
+
+#### 装好之后
+
+- **不用再手动开终端**，登录电脑就自动跑起来；
+- 服务崩了会自动重启（15 秒后重试）；
+- 想看链接：双击 `status.command`；
+- 想关掉自启：双击 `uninstall-autostart.command`。
+
+#### 两个 LaunchAgent 分别是什么
+
+| 配置文件 | 位置 | 作用 |
+|---|---|---|
+| `com.yans67.trading-workbench.plist` | `~/Library/LaunchAgents/` | 常驻网页服务，端口 30111，自动带 `PORT` 和 `WBN_TOKEN` |
+| `com.yans67.trading-workbench-tunnel.plist` | `~/Library/LaunchAgents/` | 常驻 ngrok 隧道 |
+
+> 这两个 plist 里刻意**没有设置** `http_proxy`，因为 ngrok 免费版检测到代理会拒绝启动。
+
+#### 如果一键安装报错
+
+少数机器上 `launchctl bootstrap` 会返回 `Input/output error`（系统权限限制）。这时改用手动方式：
+
+```bash
+launchctl load -w ~/Library/LaunchAgents/com.yans67.trading-workbench.plist
+launchctl load -w ~/Library/LaunchAgents/com.yans67.trading-workbench-tunnel.plist
+```
+
+还是不行的话，就用「一、第一次启动」里的手动命令，或者把脚本加入
+「系统设置 → 通用 → 登录项」让它登录时执行。
+
+---
+
+### 四、日常操作速查
+
+| 想做的事 | 怎么做 |
+|---|---|
+| 看服务在不在跑 | 双击 `status.command` |
+| 重启服务 | 先 `launchctl bootout gui/$(id -u)/com.yans67.trading-workbench`，再 `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.yans67.trading-workbench.plist` |
+| 停止服务 | `launchctl bootout gui/$(id -u)/com.yans67.trading-workbench` |
+| 看服务日志 | `tail -f logs/server.log` |
+| 看错误日志 | `tail -f logs/server.err.log` |
+| 看隧道日志 | `tail -f logs/tunnel.log` |
+| 换端口 | 改 plist 里的 `PORT`，并同步改 `install-autostart.command` 里的 `PORT` 变量 |
+| 换访问令牌 | 改 plist 里的 `WBN_TOKEN`，重启服务，重新拼手机链接 |
+
+> `$(id -u)` 会自动取当前用户 ID，直接复制粘贴即可。
+
+---
+
+### 五、安全说明（重要）
+
+这个服务会在公网暴露，**里面包含你的持仓成本和自选股**。已做两层保护：
+
+1. **访问令牌**：所有 `/api/*` 接口都校验 `X-WBN-Token`。没有令牌只能看到页面外壳，拿不到任何数据（返回 401）。
+2. **令牌存储**：存在 `.wbn_token.tmp`，前端首次带 `?token=` 访问后存进浏览器会话。
+
+**不要做的事**：
+
+- 不要把带 `?token=` 的链接发到公开群组或社交平台；
+- 不要把 `.local.json` 文件（`ai_config` / `mail_config` / `notify_config`）提交到 git 或发给别人——里面有 DeepSeek Key、163 邮箱授权码、企微 Webhook。
+
+这些文件已在 `.gitignore` 里，正常提交不会带上。
+
+---
+
+### 六、常见问题
+
+**Q：手机打开是空白页 / 一直在转圈**
+A：八成是链接没带 `?token=`。检查地址里有没有 `token=xxx`。
+
+**Q：手机打开提示 502**
+A：隧道通了但本地服务没跑。先在电脑上确认 <http://localhost:30111> 能打开。
+
+**Q：提示 `ERR_NGROK_9009`**
+A：终端里有代理变量，用 `env -u http_proxy ... ngrok http 30111` 启动。
+
+**Q：数据一直不更新**
+A：看 `logs/server.err.log`。常见原因是行情接口被限流，通常几分钟后自动恢复。
+
+**Q：端口 30111 被占用**
+A：先查谁占了：`lsof -nP -iTCP:30111 -sTCP:LISTEN`，然后 `kill 那个PID`。
+
+**Q：换了 WiFi / 换了网络，手机打不开了**
+A：ngrok 地址不会因网络变化而变，但如果你重启过 ngrok，地址就变了。双击 `status.command` 拿新链接。
+
+**Q：想让地址固定不变**
+A：去 ngrok 后台领免费静态域名，或改用 Cloudflare 命名隧道。
+
+---
+
+> 依赖：Python 3.8+，Flask。行情与快讯源均为公开 HTTP 接口，无需 API Key（DeepSeek 建议功能除外，可选）。
 
 ---
 
