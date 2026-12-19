@@ -256,9 +256,11 @@ def _backfill(conn, sector_members, force=False):
 
 
 def _append_daily(conn, flow_map, sector_members):
-    """用当日全市场快照追加/更新今天数据。返回库内最新交易日。"""
+    """用全市场快照更新最新交易日数据。日期取库内历史最新交易日（权威来源），
+    不用系统日期——否则周末/节假日会把上一交易日数据写成今天，造成假日期。"""
     all_symbols = {sym for m in sector_members.values() for sym in m}
-    today = datetime.now().strftime("%Y-%m-%d")
+    row = conn.execute("SELECT MAX(date) FROM industry_flow").fetchone()
+    today = row[0] if row and row[0] else datetime.now().strftime("%Y-%m-%d")
     rows = 0
     conn.execute("BEGIN")
     for sym in all_symbols:
@@ -278,11 +280,9 @@ def _append_daily(conn, flow_map, sector_members):
         )
         rows += 1
     conn.commit()
-    row = conn.execute("SELECT MAX(date) FROM industry_flow").fetchone()
-    latest = row[0] if row and row[0] else today
-    _meta_set(conn, "last_date", latest)
-    print(f"  [历史] 当日快照写入 {rows} 只，库内最新交易日 {latest}")
-    return latest
+    _meta_set(conn, "last_date", today)
+    print(f"  [历史] 快照写入 {rows} 只（交易日 {today}）")
+    return today
 
 
 def _sector_daily_series(conn, sector, latest_date, days):
