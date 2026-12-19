@@ -29,9 +29,43 @@ def load():
     """读取最近一次报价。返回 dict 或 None。"""
     try:
         with open(QUOTES_PATH, encoding="utf-8") as f:
-            return json.load(f)
+            payload = json.load(f)
     except Exception:
         return None
+    now = datetime.now()
+    trading_day, reason = technical.is_trading_day()
+    active_session = bool(trading_day and _market_open(now))
+    quotes = payload.get("a") or {}
+    fresh = delayed = missing = 0
+    fresh_times = []
+    for sym in [s["key"] for s in technical.SYMBOLS]:
+        q = quotes.get(sym)
+        if not q:
+            missing += 1
+            continue
+        fallback = payload.get("data_time") or payload.get("updated_at") or ""
+        asof = str(q.get("asof") or _source_time(q, fallback))
+        try:
+            age = max(0, int((now - datetime.strptime(asof, "%Y-%m-%d %H:%M:%S")).total_seconds()))
+        except ValueError:
+            age = None
+        stale = bool(q.get("quote_stale")) or not active_session or age is None or age > 180
+        q.update({"asof": asof, "age_seconds": age,
+                  "quote_stale": stale, "quote_status": "延迟" if stale else "实时",
+                  "stale_reason": (reason or "非连续竞价时段") if stale else ""})
+        if stale:
+            delayed += 1
+        else:
+            fresh += 1
+            fresh_times.append(asof)
+    payload["stale"] = fresh == 0
+    payload["a_stale"] = delayed > 0 or missing > 0
+    payload["quote_quality"] = {"total": len(technical.SYMBOLS), "fresh": fresh,
+                                "delayed": delayed, "missing": missing}
+    payload["data_time"] = max(fresh_times) if fresh_times else max(
+        (str(q.get("asof") or "") for q in quotes.values()), default="")
+    payload["a"] = quotes
+    return payload
 
 
 def age_seconds(payload=None):
@@ -46,6 +80,23 @@ def age_seconds(payload=None):
         return None
 
 
+def _market_open(now):
+    if now.weekday() >= 5:
+        return False
+    hm = now.hour * 60 + now.minute
+    return 9 * 60 + 30 <= hm <= 11 * 60 + 30 or 13 * 60 <= hm <= 15 * 60
+
+
+def _source_time(q, fallback):
+    qdate, qtime = str(q.get("quote_date") or "").strip(), str(q.get("quote_time") or "").strip()
+    if qdate and qtime:
+        try:
+            return datetime.strptime(qdate + " " + qtime[:8], "%Y-%m-%d %H:%M:%S").strftime("%Y-%m-%d %H:%M:%S")
+        except ValueError:
+            pass
+    return fallback
+
+
 def _atomic_write(payload):
     tmp = QUOTES_PATH + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
@@ -56,28 +107,58 @@ def _atomic_write(payload):
 def refresh(force=False):
     """拉一次报价并落盘。返回 payload。"""
     with _lock:
+        now = datetime.now()
+        now_text = now.strftime("%Y-%m-%d %H:%M:%S")
         ok, reason = technical.is_trading_day()
         prev = load() or {}
 
         # A股：非交易日沿用上次结果，避免周末反复打接口
         if ok or force or not prev.get("a"):
             try:
-                a = technical.fetch_quotes()
+                fetched = technical.fetch_quotes()
             except Exception as e:
                 print(f"[报价] A股拉取失败: {type(e).__name__} {e}")
-                a = prev.get("a") or {}
+                fetched = {}
         else:
-            a = prev.get("a") or {}
+            fetched = {}
 
-        # 非交易日沿用上次收盘价时，updated_at 标为真实数据时间
-        prev_ts = prev.get("updated_at")
-        a_stale = (not ok) and bool(prev.get("a"))
-        stale = a_stale
-        fresh_ts = prev_ts if stale else datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        # 逐标的合并最后有效快照，避免单个代码缺行情时整组消失。
+        old_quotes = prev.get("a") or {}
+        a, source_times = {}, []
+        fresh_count = delayed_count = missing_count = 0
+        in_session = bool(ok and _market_open(now))
+        for sym in [s["key"] for s in technical.SYMBOLS]:
+            candidate = fetched.get(sym)
+            old = old_quotes.get(sym) or {}
+            q = dict(candidate or old)
+            if not q or float(q.get("price") or 0) <= 0:
+                missing_count += 1
+                continue
+            fallback = now_text if candidate else str(old.get("asof") or prev.get("data_time") or prev.get("updated_at") or now_text)
+            asof = _source_time(q, fallback)
+            try:
+                age = max(0, int((now - datetime.strptime(asof, "%Y-%m-%d %H:%M:%S")).total_seconds()))
+            except ValueError:
+                age = None
+            stale_q = not candidate or not in_session or age is None or age > 180
+            q.update({"asof": asof, "age_seconds": age,
+                      "quote_stale": bool(stale_q),
+                      "quote_status": "延迟" if stale_q else "实时",
+                      "stale_reason": (reason or "非连续竞价时段") if stale_q else ""})
+            a[sym] = q
+            if stale_q:
+                delayed_count += 1
+            else:
+                fresh_count += 1
+                source_times.append(asof)
+
+        a_stale = delayed_count > 0 or missing_count > 0
+        stale = fresh_count == 0
+        data_time = max(source_times) if source_times else max((q.get("asof", "") for q in a.values()), default="")
 
         th = RULES.get("thresholds", {})
         live_alerts = []
-        live_quotes = [] if stale else list(a.values())
+        live_quotes = [q for q in a.values() if not q.get("quote_stale")]
         for q in live_quotes:
             pct = float(q.get("pct") or 0)
             amp = float(q.get("amplitude") or 0)
@@ -92,14 +173,16 @@ def refresh(force=False):
                                     "market": "A股"})
 
         payload = {
-            "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-            "data_time": fresh_ts,
+            "updated_at": now_text,
+            "data_time": data_time,
             "stale": stale,
             "a_stale": a_stale,
             "a": a,
             "a_trading_day": ok, "a_reason": reason,
             "live_alerts": live_alerts,
             "count": len(a),
+            "quote_quality": {"total": len(technical.SYMBOLS), "fresh": fresh_count,
+                              "delayed": delayed_count, "missing": missing_count},
         }
         _atomic_write(payload)
         return payload

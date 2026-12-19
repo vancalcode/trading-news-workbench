@@ -211,77 +211,156 @@ def calc_signal(volume_temp, delta_yi, breadth_ratio, idx_pct, cfg):
 def build(verbose=False):
     """主入口：拉数据 → 算指标 → 合成信号 → 落盘。返回 payload。"""
     now = datetime.now()
+    now_text = now.strftime("%Y-%m-%d %H:%M:%S")
+    import technical
+    trading_day, day_reason = technical.is_trading_day()
+    minute = now.hour * 60 + now.minute
+    in_session = trading_day and ((9 * 60 + 30 <= minute <= 11 * 60 + 30)
+                                  or (13 * 60 <= minute <= 15 * 60))
+    try:
+        with open(OUT_PATH, encoding="utf-8") as f:
+            previous = json.load(f)
+    except Exception:
+        previous = {}
     result = {
-        "updated_at": now.strftime("%Y-%m-%d %H:%M:%S"),
+        "updated_at": now_text,
         "source": "东方财富公开接口 + 新浪日K（量能基准）",
         "stale": False,
+        "components": {},
     }
 
-    # 1. 宽度 + 成交额
-    breadth = fetch_breadth_amount()
-    result.update({"up": breadth["up"], "down": breadth["down"], "flat": breadth["flat"],
-                   "amount": breadth["amount"], "indices": breadth["indices"]})
+    def mark(name, status, error="", asof=""):
+        result["components"][name] = {"status": status, "updated_at": now_text,
+                                      "asof": asof, "error": error}
+
+    # 1. 宽度 + 成交额。接口失败时保留上一份可见快照，但明确标为延迟。
+    try:
+        breadth = fetch_breadth_amount()
+        if not breadth.get("indices"):
+            raise RuntimeError("接口未返回指数数据")
+        mark("breadth", "fresh", asof=now_text)
+    except Exception as e:
+        old_indices = previous.get("indices") or {}
+        breadth = {"up": previous.get("up"), "down": previous.get("down"),
+                   "flat": previous.get("flat"), "amount": previous.get("amount"),
+                   "indices": old_indices}
+        mark("breadth", "stale" if old_indices else "missing", str(e)[:100],
+             previous.get("updated_at", ""))
+        if verbose:
+            print(f"  [盘面脉搏] 宽度/成交额失败: {type(e).__name__} {e}")
+    result.update({"up": breadth.get("up"), "down": breadth.get("down"),
+                   "flat": breadth.get("flat"), "amount": breadth.get("amount"),
+                   "indices": breadth.get("indices") or {}})
 
     # 2. 主力净流入：当前累计 + 近N分钟差分
-    flow = fetch_money_flow()
-    if flow:
+    try:
+        flow = fetch_money_flow()
+        if not flow:
+            raise RuntimeError("接口未返回资金流序列")
         latest = flow[-1]
         result["main_cum_yi"] = round(latest["main"] / 1e8, 2)
         result["main_big_yi"] = round(latest["big"] / 1e8, 2)
         result["main_huge_yi"] = round(latest["huge"] / 1e8, 2)
         idx = max(0, len(flow) - 1 - DELTA_WINDOW)
         prev = flow[idx]
-        result["main_delta_yi"] = round((latest["main"] - prev["main"]) / 1e8, 2)
+        enough_window = len(flow) > DELTA_WINDOW
+        result["main_delta_yi"] = (round((latest["main"] - prev["main"]) / 1e8, 2)
+                                   if enough_window else None)
         result["flow_time"] = latest["time"]
         result["flow_points"] = len(flow)
-    else:
-        result["main_cum_yi"] = result["main_delta_yi"] = 0.0
-        result["flow_time"] = ""
+        flow_is_today = str(latest.get("time") or "")[:10] == now.strftime("%Y-%m-%d")
+        try:
+            flow_dt = datetime.strptime(str(latest.get("time") or "")[:16], "%Y-%m-%d %H:%M")
+            flow_age = max(0, int((now - flow_dt).total_seconds()))
+        except ValueError:
+            flow_age = None
+        flow_recent = flow_age is not None and flow_age <= max(DELTA_WINDOW * 60 + INTERVAL * 2, 600)
+        result["flow_age_seconds"] = flow_age
+        flow_status = "fresh" if enough_window and flow_is_today and flow_recent else (
+            "stale" if not flow_is_today or not flow_recent else "partial")
+        flow_error = "" if flow_status == "fresh" else (
+            "资金流序列日期不是今天" if not flow_is_today else (
+                "资金流更新时间落后" if not flow_recent else "分钟序列不足以计算完整差分窗口"))
+        mark("money_flow", flow_status, flow_error, latest["time"])
+    except Exception as e:
+        for field in ("main_cum_yi", "main_big_yi", "main_huge_yi", "main_delta_yi",
+                      "flow_time", "flow_points"):
+            result[field] = previous.get(field)
+        mark("money_flow", "stale" if previous.get("flow_time") else "missing",
+             str(e)[:100], previous.get("flow_time", ""))
+        if verbose:
+            print(f"  [盘面脉搏] 主力资金失败: {type(e).__name__} {e}")
 
     # 3. 板块资金流向
     try:
-        top, bottom = fetch_sector_flow(cfg_n := int(CFG.get("sector_top_n", 5)))
+        top, bottom = fetch_sector_flow(int(CFG.get("sector_top_n", 5)))
         result["sector_top"] = top
         result["sector_bottom"] = bottom
+        mark("sector_flow", "fresh", asof=now_text)
     except Exception as e:
-        result["sector_top"] = result["sector_bottom"] = []
+        result["sector_top"] = previous.get("sector_top") or []
+        result["sector_bottom"] = previous.get("sector_bottom") or []
+        mark("sector_flow", "stale" if result["sector_top"] or result["sector_bottom"] else "missing",
+             str(e)[:100], previous.get("updated_at", ""))
         if verbose:
             print(f"  [盘面脉搏] 板块资金流失败: {type(e).__name__} {e}")
 
     # 4. 量能温度：当日成交量 vs 近5日全天均值（新浪日K，同口径）
     #    盘中当日K线只是"截至当前"的量，需按交易时段进度折算全天再比，避免早盘天然偏小。
-    baseline, err = fetch_volume_baseline()
-    import technical
+    try:
+        baseline, err = fetch_volume_baseline()
+    except Exception as e:
+        baseline, err = None, f"{type(e).__name__}: {str(e)[:60]}"
     elapsed = technical._session_elapsed_minutes(now)
-    if baseline and baseline.get("avg5_volume"):
+    baseline_is_today = bool(baseline and baseline.get("today_date") == now.strftime("%Y-%m-%d"))
+    if baseline and baseline.get("avg5_volume") and baseline_is_today:
         today_vol = baseline["today_volume"]
         if elapsed >= 15 and elapsed < 240:
             today_vol = today_vol * 240.0 / elapsed  # 盘中折算全天
         result["volume_temp"] = round(today_vol / baseline["avg5_volume"], 2) if baseline["avg5_volume"] else None
         result["volume_basis"] = f"当日{('折算' if 15 <= elapsed < 240 else '')}成交量 / 近5日均值"
+        mark("volume", "fresh", asof=baseline.get("today_date", ""))
     else:
-        result["volume_temp"] = None
-        result["volume_basis"] = ""
+        result["volume_temp"] = previous.get("volume_temp")
+        result["volume_basis"] = previous.get("volume_basis", "")
+        old_status = "stale" if previous.get("volume_temp") is not None else "missing"
+        volume_error = err or ("量能日K日期不是今天" if baseline else "量能基准不可用")
+        mark("volume", old_status, volume_error, previous.get("updated_at", ""))
         if verbose:
             print(f"  [盘面脉搏] 量能基准失败: {err}")
-    result["est_full_amount_yi"] = round(breadth["amount"] / 1e8, 0)
+    result["est_full_amount_yi"] = (round(result["amount"] / 1e8, 0)
+                                    if result.get("amount") is not None else None)
 
     # 5. 宽度比
-    result["breadth_ratio"] = round(breadth["up"] / max(breadth["down"], 1), 2)
-    sh_pct = breadth["indices"].get("000001", {}).get("pct", 0.0)
+    up, down = result.get("up"), result.get("down")
+    result["breadth_ratio"] = round(up / max(down, 1), 2) if up is not None and down is not None else None
+    sh_pct = (result["indices"].get("000001") or {}).get("pct")
     result["sh_pct"] = sh_pct
 
-    # 6. 综合信号
-    result["signal"] = calc_signal(result.get("volume_temp"), result.get("main_delta_yi", 0),
-                                   result["breadth_ratio"], sh_pct, CFG)
-
-    # 非交易时段/周末标注 stale（沿用最近数据，不当实时）
-    ok, reason = technical.is_trading_day()
-    t = now.hour * 60 + now.minute
-    in_session = (9 * 60 + 30 <= t <= 11 * 60 + 30) or (13 * 60 <= t <= 15 * 60)
-    if not (ok and in_session):
-        result["stale"] = True
-        result["stale_reason"] = reason or "非交易时段"
+    # 6. 只有三个核心指标均来自本轮有效数据，且处于连续竞价时段才给盘中信号。
+    critical = ("breadth", "money_flow", "volume")
+    ready = all(result["components"].get(k, {}).get("status") == "fresh" for k in critical)
+    if in_session and ready and result.get("volume_temp") is not None \
+            and result.get("main_delta_yi") is not None and result.get("breadth_ratio") is not None \
+            and sh_pct is not None:
+        result["signal"] = calc_signal(result["volume_temp"], result["main_delta_yi"],
+                                       result["breadth_ratio"], sh_pct, CFG)
+        result["signal"]["actionable"] = True
+    else:
+        reasons = [f"{k}数据{result['components'].get(k, {}).get('status', 'missing')}"
+                   for k in critical if result["components"].get(k, {}).get("status") != "fresh"]
+        if not in_session:
+            label = "收盘快照"
+            action = "仅展示最近交易时段数据，非盘中加减仓信号"
+            reasons.insert(0, day_reason or "当前不在A股连续竞价时段")
+        else:
+            label = "数据不完整"
+            action = "关键数据未齐，暂停仓位方向判断"
+        result["signal"] = {"signal": label, "tone": "blue", "action": action,
+                            "score": None, "reasons": reasons, "actionable": False}
+    result["stale"] = not in_session or not ready
+    if result["stale"]:
+        result["stale_reason"] = day_reason or ("关键数据源延迟或缺失" if not ready else "非连续竞价时段")
 
     tmp = OUT_PATH + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
@@ -297,9 +376,9 @@ def build(verbose=False):
 
     if verbose:
         s = result["signal"]
-        print(f"  [盘面脉搏] {s['signal']}({s['score']}) 量能{result.get('volume_temp')} "
-              f"增量{result.get('main_delta_yi')}亿 涨跌比{result['breadth_ratio']} "
-              f"上涨{result['up']}/下跌{result['down']}")
+        print(f"  [盘面脉搏] {s['signal']}({s.get('score')}) 量能{result.get('volume_temp')} "
+              f"增量{result.get('main_delta_yi')}亿 涨跌比{result.get('breadth_ratio')} "
+              f"上涨{result.get('up')}/下跌{result.get('down')}")
     return result
 
 

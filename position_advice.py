@@ -12,9 +12,11 @@
   add    可加仓       偏多 + 回踩支撑附近没破
   t      可做T        震荡区间里冲到上沿(高抛)或回落到下沿(低吸)，振幅要够
   hold   继续持有     无以上情况
+  observe 暂停判断     报价/样本质量不足，或个股加仓与大盘风险信号冲突
 """
 import os
 import json
+from datetime import datetime
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 
@@ -25,6 +27,7 @@ ACTION_LABEL = {
     "add": "可加仓",
     "t": "可做T",
     "hold": "继续持有",
+    "observe": "暂停判断",
 }
 ACTION_TONE = {
     "stop": "info",       # A股习惯：风险/下跌用绿
@@ -33,8 +36,9 @@ ACTION_TONE = {
     "add": "warning",     # 机会/上涨用红
     "t": "warning",
     "hold": "comment",
+    "observe": "comment",
 }
-ACTION_RANK = {"stop": 0, "panic": 1, "trim": 2, "add": 3, "t": 4, "hold": 5}
+ACTION_RANK = {"stop": 0, "panic": 1, "trim": 2, "add": 3, "t": 4, "hold": 5, "observe": 6}
 
 
 def _num(x):
@@ -61,6 +65,24 @@ def _cfg():
             return (json.load(f).get("position_advice") or {})
     except Exception:
         return {}
+
+
+def _market_filter():
+    """只读取盘中有效的A股大盘信号；收盘或数据不完整时不参与持仓动作。"""
+    try:
+        with open(os.path.join(BASE, "market_pulse.json"), encoding="utf-8") as f:
+            data = json.load(f)
+        with open(os.path.join(BASE, "monitor_rules.json"), encoding="utf-8") as f:
+            rules = json.load(f)
+        signal = data.get("signal") or {}
+        updated_at = datetime.strptime(data.get("updated_at", ""), "%Y-%m-%d %H:%M:%S")
+        max_age = int((rules.get("market_pulse") or {}).get("interval_seconds", 180)) * 2 + 30
+        if (data.get("stale") or not signal.get("actionable")
+                or (datetime.now() - updated_at).total_seconds() > max_age):
+            return None
+        return signal
+    except Exception:
+        return None
 
 
 def advise(v, holding=None, capital=0, events=None):
@@ -199,6 +221,22 @@ def advise(v, holding=None, capital=0, events=None):
         headline = (f"走势正常，继续持有；跌破 {_p(stop_at)} 再处理" if stop_at
                     else "暂无风险信号，继续持有，等关键位给出方向")
 
+    # 数据质量门槛优先于方向判断。旧行情或多周期样本不足时，不给出加减仓结论。
+    gate = v.get("decision_gate") or {}
+    if not gate.get("actionable", False):
+        action = "observe"
+        why_text = "、".join(gate.get("reasons") or []) or "策略样本不足"
+        headline = f"{why_text}，暂缓动作判断；等待数据恢复后再评估"
+        risk = "此状态不代表继续持有或立即卖出，请先核对最新行情与持仓风险"
+
+    # 个股技术面出现加仓点，但全市场宽度/资金处于减仓档时，暂不扩大A股风险敞口。
+    market_filter = _market_filter() if c.get("market_filter_enabled", True) and v.get("market") != "OKX" else None
+    if action == "add" and market_filter and market_filter.get("signal") in ("减仓", "大幅减仓"):
+        action = "observe"
+        reasons = "、".join((market_filter.get("reasons") or [])[:2]) or market_filter.get("signal")
+        headline = f"个股满足回踩条件，但全市场偏防守（{reasons}），暂缓加仓"
+        risk = "等大盘宽度和资金信号改善后再评估，避免逆势扩大仓位"
+
     # ---------- 为什么（短标签，最多 4 个） ----------
     why = []
     vp = m.get("vol_price")
@@ -226,7 +264,7 @@ def advise(v, holding=None, capital=0, events=None):
     shares = _num(holding.get("shares")) or 0
     capital = _num(capital) or 0
     d = -1 if short else 1
-    pnl_pct = pnl_amt = today_amt = position_pct = None
+    pnl_pct = pnl_amt = today_amt = position_pct = risk_to_invalidation = risk_pct_capital = None
     if cost > 0 and price > 0:
         pnl_pct = (price - cost) / cost * 100 * d
         if shares > 0:
@@ -236,6 +274,16 @@ def advise(v, holding=None, capital=0, events=None):
                 today_amt = (price - prev_close) * shares * d
             if capital > 0:
                 position_pct = shares * price / capital * 100
+    if shares > 0 and price > 0 and inv is not None:
+        risk_per_share = max(0.0, (price - inv) * d)
+        risk_to_invalidation = risk_per_share * shares
+        if capital > 0:
+            risk_pct_capital = risk_to_invalidation / capital * 100
+            risk_limit = float(c.get("risk_budget_pct", 1.0))
+            if risk_pct_capital > risk_limit:
+                risk = (risk + "；" if risk else "") + (
+                    f"按当前价到失效位估算风险约占账户 {risk_pct_capital:.2f}%，"
+                    f"高于 {risk_limit:.2f}% 参考线")
 
     return {
         "key": v.get("key", ""), "name": v.get("name", ""),
@@ -252,6 +300,10 @@ def advise(v, holding=None, capital=0, events=None):
         "pnl_amt": round(pnl_amt, 2) if pnl_amt is not None else None,
         "today_pct": round(pct, 2), "today_amt": round(today_amt, 2) if today_amt is not None else None,
         "position_pct": round(position_pct, 1) if position_pct is not None else None,
+        "risk_to_invalidation": round(risk_to_invalidation, 2) if risk_to_invalidation is not None else None,
+        "risk_pct_capital": round(risk_pct_capital, 2) if risk_pct_capital is not None else None,
+        "decision_gate": gate,
+        "market_filter": market_filter.get("signal") if market_filter else None,
         "stance": stance, "score": score,
         "asof": v.get("asof", ""),
     }

@@ -276,10 +276,21 @@ def api_premarket_config():
 def api_monitor_tech():
     """ICT+PA 技术研判（带观点的盯盘分析）+ 邮件订阅状态"""
     try:
-        import subs
+        import subs, quotes
         with open(os.path.join(BASE, "technical_view.json"), "r", encoding="utf-8") as f:
             d = json.load(f)
         d["subs"] = subs.load()
+        q = quotes.load() or {}
+        counts = q.get("quote_quality") or {"total": len(q.get("a") or {}), "fresh": 0,
+                                              "delayed": 0, "missing": 0}
+        d["quote_quality"] = {"stale": bool(q.get("stale", not bool(q.get("a")))),
+                               "updated_at": q.get("data_time") or q.get("updated_at", ""),
+                               "age_seconds": quotes.age_seconds(q),
+                               **counts,
+                               "reason": q.get("a_reason", "") if q.get("a_stale") else ""}
+        d["quote_states"] = {key: {field: item.get(field) for field in
+                                   ("quote_stale", "quote_status", "asof", "age_seconds", "stale_reason")}
+                              for key, item in (q.get("a") or {}).items()}
         return jsonify(d)
     except Exception as e:
         return jsonify({"ok": False, "error": str(e)}), 500
@@ -312,18 +323,54 @@ def api_monitor_inspect():
 def api_watchlist_get():
     """自选股清单 + 技术面研判 + 报价（一次返回，前端单请求）+ 邮件订阅状态"""
     try:
-        import watchlist, watchlist_view, subs, cost_store, ai_advice
+        import watchlist, watchlist_view, subs, cost_store, ai_advice, position_advice
         wl = watchlist.load()
         view = watchlist_view.load_view()
         quotes = watchlist.load_quotes() or {}
+        views = view.get("views", {})
+        live_quotes = quotes.get("quotes", {}) or {}
+        try:
+            analysis_age = max(0, int((datetime.now() - datetime.strptime(
+                view.get("updated_at", ""), "%Y-%m-%d %H:%M:%S")).total_seconds()))
+        except (TypeError, ValueError):
+            analysis_age = None
+        analysis_stale = analysis_age is None or analysis_age > 600
+        for key, item in views.items():
+            live = live_quotes.get(key) or {}
+            quote_stale = not live or bool(live.get("quote_stale"))
+            stale = quote_stale or analysis_stale
+            item["quote_stale"] = quote_stale
+            item["analysis_stale"] = analysis_stale
+            item["analysis_age_seconds"] = analysis_age
+            item["quote_status"] = live.get("quote_status") or ("行情缺失" if not live else "延迟")
+            item["quote_age_seconds"] = live.get("age_seconds")
+            item["quote_source"] = live.get("quote_source", item.get("quote_source", ""))
+            item["asof"] = live.get("asof", item.get("asof", ""))
+            if stale:
+                gate = dict(item.get("decision_gate") or {})
+                gate["actionable"] = False
+                gate["status"] = "数据延迟"
+                gate["quality"] = "低"
+                reason = item["quote_status"] if quote_stale else "研判结果超过10分钟"
+                gate["reasons"] = list(dict.fromkeys((gate.get("reasons") or []) + [reason]))
+                item["decision_gate"] = gate
+                advice = dict(item.get("advice") or {})
+                advice.update({"action": "observe", "label": position_advice.ACTION_LABEL["observe"],
+                               "headline": "行情已延迟或缺失，暂缓动作判断；等待新报价后再评估",
+                               "risk": "此状态不代表继续持有或立即卖出，请先核对最新行情与持仓风险",
+                               "decision_gate": gate})
+                item["advice"] = advice
         return jsonify({
             "ok": True,
             "stocks": wl.get("stocks", []),
-            "views": view.get("views", {}),
+            "views": views,
             "updated_at": view.get("updated_at", ""),
+            "analysis_stale": analysis_stale,
+            "analysis_age_seconds": analysis_age,
             "market_pct": view.get("market_pct", 0),
             "quote_time": quotes.get("updated_at", ""),
             "quote_stale": quotes.get("stale", False),
+            "quote_quality": quotes.get("quote_quality", {}),
             "subs": subs.load(),
             "costs": cost_store.load(),
             "capital": cost_store.load_capital(),

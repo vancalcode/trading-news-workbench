@@ -50,6 +50,7 @@ MIN_TREND_AMOUNT = FF_CFG.get("min_trend_amount", 1e7)  # 趋势分母下限：1
 
 QUOTE_CACHE = {"data": None, "ts": 0}
 FLOW_CACHE = {"data": None, "ts": 0}
+FETCH_STATUS = {"flow": {"status": "unknown"}, "quotes": {"status": "unknown"}}
 SW_CACHE = {"mtime": 0, "rows": {}}
 DB_PATH = None
 DATA_DIR = None
@@ -149,6 +150,8 @@ def fetch_all_stock_flow(force=False):
     新浪单页上限 6000（含 ETF/基金），全市场约 6500 只，需翻页合并（page=2 补余量）。"""
     now = time.time()
     if FLOW_CACHE["data"] and not force and now - FLOW_CACHE["ts"] < 3600:
+        FETCH_STATUS["flow"] = {"status": "fresh", "cached": True,
+                                 "age_seconds": int(now - FLOW_CACHE["ts"])}
         return FLOW_CACHE["data"]
     url_tpl = ("https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/"
                "MoneyFlow.ssl_bkzj_ssggzj?page={}&num=6000&sort=r0_net&asc=0&bankuai=&shichang=")
@@ -167,10 +170,14 @@ def fetch_all_stock_flow(force=False):
         if len(data) < 5000:
             raise RuntimeError(f"only {len(data)} rows")
         FLOW_CACHE.update(data=data, ts=now)
+        FETCH_STATUS["flow"] = {"status": "fresh", "cached": False, "age_seconds": 0}
         print(f"  [个股资金流] 拉取 {len(data)} 只")
         return data
     except Exception as e:
         print(f"  [个股资金流] 拉取失败: {type(e).__name__} {str(e)[:60]}")
+        FETCH_STATUS["flow"] = {"status": "stale" if FLOW_CACHE["data"] else "missing",
+                                 "cached": True, "age_seconds": int(now - FLOW_CACHE["ts"]) if FLOW_CACHE["ts"] else None,
+                                 "error": f"{type(e).__name__}: {str(e)[:80]}"}
         return FLOW_CACHE["data"] or {}
 
 
@@ -201,6 +208,8 @@ def fetch_all_quotes(force=False, ttl=3600):
     分页 node=hs_a（约 56 页 × 100 只，26 秒左右），缓存 1 小时。"""
     now = time.time()
     if QUOTE_CACHE["data"] and not force and now - QUOTE_CACHE["ts"] < ttl:
+        FETCH_STATUS["quotes"] = {"status": "fresh", "cached": True,
+                                   "age_seconds": int(now - QUOTE_CACHE["ts"])}
         return QUOTE_CACHE["data"]
     data = {}
     url_tpl = ("https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/"
@@ -222,9 +231,13 @@ def fetch_all_quotes(force=False, ttl=3600):
             break
     if len(data) >= 3000:
         QUOTE_CACHE.update(data=data, ts=now)
+        FETCH_STATUS["quotes"] = {"status": "fresh", "cached": False, "age_seconds": 0}
         print(f"  [行情] 拉取 {len(data)} 只（含流通市值 nmc）")
         return data
     stale = QUOTE_CACHE["data"] or {}
+    FETCH_STATUS["quotes"] = {"status": "stale" if stale else "missing", "cached": True,
+                               "age_seconds": int(now - QUOTE_CACHE["ts"]) if QUOTE_CACHE["ts"] else None,
+                               "error": f"仅拉到 {len(data)} 行"}
     print(f"  [行情] 拉取不足（{len(data)} 只），使用缓存 {len(stale)} 只")
     return stale
 
@@ -614,6 +627,8 @@ def build(force=False):
     try:
         flow_map = fetch_all_stock_flow(force=force)
         quotes = fetch_all_quotes(force=force)
+        result["data_quality"] = {"flow": dict(FETCH_STATUS.get("flow") or {}),
+                                  "quotes": dict(FETCH_STATUS.get("quotes") or {})}
 
         sector_members = {}
         for s in SECTORS:
@@ -625,14 +640,25 @@ def build(force=False):
         latest_date = _append_daily(conn, flow_map, sector_members)
         result["data_date"] = latest_date
         result["is_final"] = _is_final_day(latest_date)
-        result["stale"] = False
+        result["data_quality"]["industry_map"] = {
+            "status": "fresh" if any(sector_members.values()) else "missing",
+            "asof": _sw_as_of(),
+        }
+        result["stale"] = any((result["data_quality"].get(k) or {}).get("status") != "fresh"
+                              for k in ("flow", "quotes", "industry_map"))
 
         changes, chg_date, chg_prev = fetch_sector_changes(sector_members)
+        result["data_quality"]["local_price"] = {
+            "status": "fresh" if chg_date == latest_date and bool(changes) else ("stale" if chg_date else "missing"),
+            "asof": chg_date,
+        }
         if chg_date:
             result["change_date"] = chg_date
             if chg_date != latest_date:
                 print(f"  [涨跌幅] 行情日期 {chg_date} 与资金流日期 {latest_date} 不一致")
                 result["stale"] = True
+        if result["data_quality"]["local_price"]["status"] != "fresh":
+            result["stale"] = True
 
         need = max(HISTORY_DAYS, 10)
         for s in SECTORS:

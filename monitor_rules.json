@@ -675,6 +675,10 @@
       "cooldown_seconds": 1800
     }
   },
+  "position_advice": {
+    "risk_budget_pct": 1.0,
+    "market_filter_enabled": true
+  },
   "market_pulse": {
     "enabled": true,
     "interval_seconds": 180,

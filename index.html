@@ -482,15 +482,18 @@
   .pos-advice.stop,.pos-advice.panic,.pos-advice.trim{border-left-color:var(--green)}
   .pos-advice.add,.pos-advice.t{border-left-color:var(--red)}
   .pos-advice.hold{border-left-color:var(--line)}
+  .pos-advice.observe{border-left-color:var(--orange)}
   .pos-advice .pa-top{display:flex;align-items:center;gap:8px;margin-bottom:4px}
   .pos-advice .pa-tag{font-size:11px;font-weight:500;padding:1px 8px;border-radius:4px;background:var(--surface-2);color:var(--text)}
   .pos-advice.stop .pa-tag,.pos-advice.panic .pa-tag,.pos-advice.trim .pa-tag{background:var(--green-bg);color:var(--green)}
   .pos-advice.add .pa-tag,.pos-advice.t .pa-tag{background:var(--red-bg);color:var(--red)}
+  .pos-advice.observe .pa-tag{background:var(--orange-bg);color:var(--orange)}
   .pos-advice .pa-time{font-size:10px;color:var(--muted);margin-left:auto}
   .pos-advice .pa-head{font-size:13px;line-height:1.6;color:var(--text);font-weight:500}
   .pos-advice .pa-why{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
   .pos-advice .pa-why span{font-size:10px;padding:1px 6px;border-radius:4px;background:var(--surface-2);color:var(--muted)}
   .pos-advice .pa-risk{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5}
+  .pos-advice .pa-risk-budget{font-size:10px;color:var(--orange);margin-top:5px;font-variant-numeric:tabular-nums}
   .cost-side{border:1px solid var(--line);background:var(--red-bg);color:var(--red);font-size:9px;font-family:inherit;padding:1px 6px;border-radius:4px;cursor:pointer;line-height:1.6}
   .cost-side.short{background:var(--green-bg);color:var(--green);border-color:var(--green)}
   .wl-del{border:0;background:transparent;color:var(--muted);font-size:11px;cursor:pointer;padding:2px 5px;border-radius:4px}
@@ -572,6 +575,12 @@
   .pulse-chip.out{color:var(--green);border-color:var(--green-bg)}
   .pulse-reasons{font-size:9.5px;color:var(--muted);padding:6px 13px 10px;line-height:1.6}
   .pulse-reasons b{color:var(--text);font-weight:600}
+  .quality-chip{display:inline-flex;align-items:center;gap:4px;font-size:9px;line-height:1.5;padding:1px 6px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--muted);white-space:nowrap}
+  .quality-chip.ok{border-color:#b8e4d1;background:#eaf8f1;color:#16794f}
+  .quality-chip.warn{border-color:#f0d29f;background:#fff6e5;color:#9a6413}
+  .quality-chip.bad{border-color:#edc1bf;background:#fff0ef;color:#a43d37}
+  .quality-chip.strong{border-color:#bfd4ef;background:#eff6ff;color:#315e95}
+  .ff-data-date.quality-warn{color:#9a6413;background:#fff6e5;border-color:#f0d29f}
 
   /* ===== 日频复盘（折叠） ===== */
   .hist-fold{border-top:1px solid var(--line);margin-top:14px}
@@ -872,6 +881,7 @@
               <span class="t">标的研判</span>
               <span class="sect-sub">3 指数 · 3 ETF</span>
               <button class="help-btn sm" data-help="tech" title="标的研判说明">?</button>
+              <span class="quality-chip" id="taQuality">行情状态加载中</span>
               <span class="upd" id="taUpd">—</span>
             </div>
             <div class="alert-row">
@@ -912,6 +922,7 @@
           <p class="pane-title"><span class="live-dot"></span>我的持仓 · 每 5 分钟同步（行情/研判/动作建议/AI 同一时点）</p>
           <div class="refresh-box">
             <div class="rt"><span class="rt-label">更新</span><b id="wlUpd">加载中…</b></div>
+            <span class="quality-chip" id="wlQuality">行情质量加载中</span>
             <button class="btn" id="wlRefreshBtn">↻ 刷新</button>
           </div>
         </div>
@@ -1543,25 +1554,31 @@ function renderPulse(d){
   pulseCache=d;
   const sig=d.signal||{};
   const badge=document.getElementById("pulseBadge");
-  if(badge){ badge.textContent=sig.signal||"—"; badge.className="pulse-badge "+(sig.tone||"blue"); }
+  if(badge){ badge.textContent=sig.signal||"—"; badge.className="pulse-badge "+(sig.actionable===false?"blue":(sig.tone||"blue")); }
   const act=document.getElementById("pulseAct");
   if(act) act.textContent=sig.action||"";
   const meta=document.getElementById("pulseMeta");
-  if(meta) meta.textContent=(d.stale?"收盘 · ":"")+((d.updated_at||"").slice(5)||"—");
+  if(meta){
+    const delayed=Object.entries(d.components||{}).filter(([,v])=>v.status!=="fresh").map(([k])=>k);
+    const state=d.stale?(sig.signal==="收盘快照"?"收盘快照":("数据延迟"+(delayed.length?" · "+delayed.join("、"):""))):"盘中数据";
+    meta.textContent=state+" · "+((d.updated_at||"").slice(5)||"—");
+    meta.title=d.stale_reason||"数据源状态详见各指标时间";
+  }
   const grid=document.getElementById("pulseGrid");
   if(grid){
     const vt=d.volume_temp;
     const vtCls=vt==null?"":(vt>=1.15?"red":vt<=0.85?"green":"");
-    const md=d.main_delta_yi||0;
+    const md=d.main_delta_yi;
     const mdCls=md>0?"red":md<0?"green":"";
-    const br=d.breadth_ratio||0;
+    const br=d.breadth_ratio;
     const brCls=br>=1?"red":br<=0.6?"green":"";
     const cell=(k,v,cls,s,help)=>`<div class="pulse-cell"><button class="help-btn sm" data-help="${help}" title="指标说明">?</button><div class="k">${k}</div><div class="v ${cls||""}">${v}</div><div class="s">${s||""}</div></div>`;
     grid.innerHTML=
       cell("两市成交", (d.est_full_amount_yi!=null?Math.round(d.est_full_amount_yi).toLocaleString():"—")+"亿", "", "当日累计", "amount")+
       cell("量能温度", vt==null?"—":vt.toFixed(2)+"×", vtCls, "折算全天 ÷ 5日均量", "vol")+
-      cell("市场宽度", br.toFixed(2), brCls, `涨${d.up||0}/跌${d.down||0}`, "breadth")+
-      cell("增量资金", (md>=0?"+":"")+md.toFixed(1)+"亿", mdCls, "5 分钟主力净额", "delta");
+      cell("市场宽度", br==null?"—":br.toFixed(2), brCls, `涨${d.up==null?"—":d.up}/跌${d.down==null?"—":d.down}`, "breadth")+
+      cell("增量资金", md==null?"—":((md>=0?"+":"")+md.toFixed(1)+"亿"), mdCls,
+           d.flow_time?"5 分钟主力净额 · "+d.flow_time.slice(11,16):"资金流时间未知", "delta");
   }
   const foot=document.getElementById("pulseSectors");
   if(foot){
@@ -1692,6 +1709,15 @@ function renderTech(d){
     box.innerHTML='<div class="mon-empty" style="grid-column:1/-1">暂无研判，点击「立即巡检」生成</div>'; return;
   }
   document.getElementById("taUpd").textContent="研判 "+(d.updated_at||"").slice(5);
+  const qQuality=d.quote_quality||{};
+  const qStatus=document.getElementById("taQuality");
+  if(qStatus){
+    const partial=Number(qQuality.delayed||0)>0||Number(qQuality.missing||0)>0;
+    const missingAll=Number(qQuality.total||0)>0&&Number(qQuality.missing||0)>=Number(qQuality.total||0);
+    qStatus.textContent=missingAll?"行情缺失":(qQuality.stale?"收盘行情 · 非实时":(partial?"部分行情延迟":"报价正常"));
+    qStatus.className="quality-chip "+(missingAll?"bad":(qQuality.stale||partial?"warn":"ok"));
+    qStatus.title=qQuality.reason||((qQuality.age_seconds!=null)?`行情轮询 ${qQuality.age_seconds} 秒前`:"报价源状态");
+  }
   setSubCount("monSub","monitor",Object.keys(d.views));
   renderAlertStrip();
 
@@ -1707,6 +1733,8 @@ function renderTech(d){
     const sCls=stance.includes("偏多")?"bull":(stance.includes("偏空")?"bear":"neutral");
     const z=v.zones||{}, st=v.structure||{};
     const q=qa[v.key]||{};
+    const quoteState=(d.quote_states||{})[v.key]||{};
+    const quoteStale=quoteState.quote_stale===undefined?!!qQuality.stale:!!quoteState.quote_stale;
     const zoneChip=(x,side)=>{
       const strong=(x.touches||0)>=3;
       return `<span class="ta-chip ${side}${strong?" strong":""}" title="${side==="sup"?"最近支撑":"最近压力"} · 测试${x.touches||1}次">${side==="sup"?"支撑":"压力"} ${fmtLvl(x.low)}–${fmtLvl(x.high)} ×${x.touches||1}${strong?" 强":""}</span>`;
@@ -1725,6 +1753,7 @@ function renderTech(d){
     const dayChip=(vw.day_high!=null&&vw.day_low!=null)
       ? `<span class="ta-chip day" title="当日已验证的高低点，作为更近的目标/失效锚点">当日 ${fmtLvl(vw.day_low)}–${fmtLvl(vw.day_high)}</span>` : "";
     const limited=v.data_level!=="daily"&&v.data_level!=="intraday"?'<span class="ta-tag">数据受限</span>':'';
+    const confChip=`<span class="quality-chip strong">置信 ${escHtml(vw.confidence||"—")}</span>`;
     const tf=v.tf_label||vw.tf||"";
     const tfChip=tf?`<span class="tv-tf">${escHtml(tf)}</span>`:"";
 
@@ -1736,11 +1765,15 @@ function renderTech(d){
       actTxt=`回踩 ${(z.supports||[])[0]?fmtLvl((z.supports||[])[0].low):"关键支撑"} 附近企稳可关注做多机会；${vw.target||"上看前方压力"}。跌破失效位则放弃。`;
     }else if(stance.includes("偏空")){
       actCls="bear";
-      actTxt=`反弹至 ${(z.resistances||[])[0]?fmtLvl((z.resistances||[])[0].high):"关键压力"} 附近受阻可关注做空/减仓机会；${vw.target||"下看前方支撑"}。站上失效位则放弃。`;
+      actTxt=`反弹至 ${(z.resistances||[])[0]?fmtLvl((z.resistances||[])[0].high):"关键压力"} 附近受阻时注意减仓或规避；${vw.target||"下看前方支撑"}。站上失效位则重新评估。`;
     }else{
       actTxt=`方向未明，区间内高抛低吸为主，等 ${st.event||"结构突破"} 给出方向再跟进；不追单。`;
     }
-    const actBlock=`<div class="ta-action ${actCls}"><div class="lbl">操作提示</div><div class="txt">${escHtml(actTxt)}</div></div>`;
+    if(quoteStale){
+      actCls="";
+      actTxt=`当前是最近一次收盘研判，行情不在连续竞价或报价已延迟；请在下一交易时段重新确认，不作为盘中操作依据。`;
+    }
+    const actBlock=`<div class="ta-action ${actCls}"><div class="lbl">${quoteStale?"收盘参考 · 暂不作盘中动作":"操作提示"}</div><div class="txt">${escHtml(actTxt)}</div></div>`;
 
     return `<div class="ta-card" data-key="${escHtml(v.key)}">
       <div class="ta-card-h">
@@ -1751,7 +1784,7 @@ function renderTech(d){
         ${subBtn("monitor",v.key)}
       </div>
       <div class="ta-card-b">
-        <div class="ta-headline">${escHtml(vw.headline||"")}${tfChip}${limited}</div>
+        <div class="ta-headline">${escHtml(vw.headline||"")}${confChip}${tfChip}${limited}${quoteStale?'<span class="quality-chip warn">收盘价</span>':''}</div>
         <div class="ta-row"><span class="k">依据</span><span class="v">${escHtml(vw.reasoning||"—")}</span></div>
         <div class="ta-lvl">${sup}${res}${dayChip}${stChip}${maChips}${entryChip}</div>
         <div class="ta-row k-opp"><span class="k">${oppLabel}</span><span class="v">${escHtml(vw.trigger||"—")}</span></div>
@@ -1839,7 +1872,7 @@ async function loadQuotes(){
     if(!r.ok) throw new Error("http "+r.status);
     quoteCache=await r.json();
     applyQuotes(quoteCache);
-    setQDot("ok");
+    setQDot(Number(quoteCache.count||0)>0?"ok":"err");
   }catch(e){ setQDot("err"); }
 }
 
@@ -1872,6 +1905,14 @@ function renderWatchlist(d){
   document.getElementById("wlCount").textContent=stocks.length+" / 30";
   setSubCount("wlSub","watchlist",stocks.map(s=>s.key));
   const upd=document.getElementById("wlUpd");
+  const quoteQuality=d.quote_quality||{};
+  const qualityEl=document.getElementById("wlQuality");
+  if(qualityEl){
+    const fresh=Number(quoteQuality.fresh||0), delayed=Number(quoteQuality.delayed||0), missing=Number(quoteQuality.missing||0);
+    qualityEl.textContent=`实时 ${fresh} · 延迟 ${delayed}${missing?` · 缺失 ${missing}`:""}`;
+    qualityEl.className="quality-chip "+(delayed||missing?"warn":"ok");
+    qualityEl.title="按单只标的统计行情源时间；延迟行情不会触发动作建议或 AI 建议";
+  }
   if(upd){
     upd.textContent=(d.quote_stale?"收盘 ":"")+(d.updated_at||"").slice(5)
       +(d.market_pct!=null?` · 大盘 ${Number(d.market_pct)>=0?"+":""}${Number(d.market_pct).toFixed(2)}%`:"");
@@ -1891,6 +1932,8 @@ function renderWatchlist(d){
   const cards=keys.map(k=>{
     const v=views[k]; if(!v) return "";
     const vw=v.view||{}, m=v.metrics||{};
+    const gate=v.decision_gate||{};
+    const gateReasons=(gate.reasons||[]).join("；");
     const stance=vw.stance||"中性";
     const sCls=stance.includes("偏多")?"bull":(stance.includes("偏空")?"bear":"neutral");
     const oppLabel=stance.includes("偏多")?"机会":"风险提示";
@@ -1931,8 +1974,12 @@ function renderWatchlist(d){
     }else{
       actTxt=`方向未明，区间内高抛低吸为主，等 ${(v.structure||{}).event||"结构突破"} 给出方向再跟进；不追单。`;
     }
-    const aiTxt=(d.ai_enabled!==false)?(((d.ai||{})[k]||{}).text||""):"";
-    const actBlock=`<div class="ta-action ${actCls}"><div class="lbl">${aiTxt?"AI 操作建议（每5分钟更新·非投资建议）":"操作提示（概率推演·非投资建议）"}</div><div class="txt">${escHtml(aiTxt||actTxt)}</div></div>`;
+    if(!gate.actionable){
+      actCls="";
+      actTxt=`${gateReasons||"行情新鲜度或策略样本不足"}，暂缓动作判断；等待数据恢复后再评估。`;
+    }
+    const aiTxt=(gate.actionable&&d.ai_enabled!==false)?(((d.ai||{})[k]||{}).text||""):"";
+    const actBlock=`<div class="ta-action ${actCls}"><div class="lbl">${!gate.actionable?"数据门槛未通过 · 暂停动作":(aiTxt?"AI 操作建议（非投资建议）":"操作提示（概率推演·非投资建议）")}</div><div class="txt">${escHtml(aiTxt||actTxt)}</div></div>`;
     const costRec=costs[k]||{}, cost=Number(costRec.cost||0), side=costRec.side==="short"?"short":"long";
     const shares=Number(costRec.shares||0), dir=side==="short"?-1:1;
     const cap=Number(d.capital||0);
@@ -1955,22 +2002,25 @@ function renderWatchlist(d){
         <span class="cv ${pnlCls}">${pnl>=0?"+":""}${pnl.toFixed(2)}%</span>${amt}${wgt}<span class="cv">盈亏比 ${rr}</span></div>`;
     }
     const adv=v.advice||{};
+    const riskBudget=((!adv.decision_gate||adv.decision_gate.actionable)&&adv.risk_to_invalidation!=null&&adv.risk_pct_capital!=null)
+      ? `失效风险估算 ¥${Number(adv.risk_to_invalidation).toFixed(0)} · 占账户 ${Number(adv.risk_pct_capital).toFixed(2)}%` : "";
     const advBlock=adv.headline?`<div class="pos-advice ${escHtml(adv.action||"")}">
       <div class="pa-top"><span class="pa-tag">${escHtml(adv.label||"")}</span><span class="pa-time">${escHtml(String(adv.asof||"").slice(5,16))}</span></div>
       <div class="pa-head">${escHtml(adv.headline)}</div>
       ${(adv.why&&adv.why.length)?`<div class="pa-why">${adv.why.map(w=>`<span>${escHtml(w)}</span>`).join("")}</div>`:""}
+      ${riskBudget?`<div class="pa-risk-budget">${riskBudget}（按当前价到失效位）</div>`:""}
       ${adv.risk?`<div class="pa-risk">${escHtml(adv.risk)}</div>`:""}
     </div>`:"";
     return `<div class="ta-card" data-key="${escHtml(k)}">
       <div class="ta-card-h">
-        <span class="tn">${escHtml(v.name)}<span class="ta-tag">${v.market==="OKX"?"OKX":"A股"}</span> <button class="wl-del" data-del="${escHtml(k)}" title="删除自选股">✕</button></span>
+        <span class="tn">${escHtml(v.name)}<span class="ta-tag">${v.market==="OKX"?"OKX":"A股"}</span> <span class="quality-chip ${v.quote_stale?"warn":"ok"}" title="${escHtml(v.quote_source||"")} · ${escHtml(v.asof||"")}">${v.quote_stale?"行情延迟":"实时行情"}</span> <button class="wl-del" data-del="${escHtml(k)}" title="删除自选股">✕</button></span>
         <span class="tpx"><span class="tv-px">${fmtMa(v.price)}</span> <b class="tv-pct" style="color:${pctCls}">${fmtPct(v.pct)}</b></span>
         <span class="ta-stance ${sCls}">${escHtml(stance)}</span>
         ${subBtn("watchlist",k)}
       </div>
       <div class="ta-card-b">
         ${advBlock}
-        <div class="ta-headline">${escHtml(vw.headline||"")}<span class="tv-tf">${escHtml(v.tf_label||"")}</span></div>
+        <div class="ta-headline">${escHtml(vw.headline||"")}<span class="quality-chip strong">置信 ${escHtml(gate.quality||vw.confidence||"—")}</span><span class="tv-tf">${escHtml(v.tf_label||"")}</span></div>
         ${costRow}
         <div class="wl-metrics">${maChips}${turn}${pe}</div>
         <div class="wl-metrics">${extra}</div>
@@ -2482,7 +2532,14 @@ function renderFundFlow(d){
   }
   fundFlowCache=d;  // 缓存供点击展开用
   document.getElementById("ffUpd").textContent="更新 "+(d.updated_at||"").slice(5);
-  document.getElementById("ffDataDate").textContent="数据 "+(d.data_date||"—")+(d.is_final?" · 定稿":" · 盘中");
+  const quality=d.data_quality||{};
+  const delayed=Object.entries(quality).filter(([,v])=>v.status!=="fresh").map(([k])=>k);
+  const qualityUnknown=Object.keys(quality).length===0;
+  const dateLabel="数据 "+(d.data_date||"—")+(d.is_final?" · 收盘定稿":" · 盘中快照");
+  const dateEl=document.getElementById("ffDataDate");
+  dateEl.textContent=dateLabel+(delayed.length?" · 数据源延迟":(qualityUnknown?" · 来源状态未知":""));
+  dateEl.title=delayed.length?"状态异常："+delayed.join("、"):(qualityUnknown?"本次接口未返回来源质量状态":"数据源状态正常");
+  dateEl.classList.toggle("quality-warn",!!delayed.length||qualityUnknown);
 
   const sorted=sortedSectors(d);  // 排序后的数组（展开点击需按此索引取）
 

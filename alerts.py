@@ -552,9 +552,20 @@ def evaluate(payload):
 
         for key, v in views.items():
             price = float(v.get("price") or 0)
-            if price <= 0 or not _in_session(key, a_stale):
-                continue
+            gate = v.get("decision_gate") or {}
+            usable = (price > 0 and not v.get("quote_stale")
+                      and gate.get("actionable", False)
+                      and _in_session(key, a_stale))
             st = symbols.get(key)
+            if not usable:
+                # 质量中断期间不比较价格。恢复后的首轮只重建基线，避免把整段断档误判成短时异动。
+                if st is not None:
+                    st["quality_paused"] = True
+                    st["last_ts"] = now
+                    st["history"] = []
+                    st["fired"] = {}
+                    st["pending_action"] = None
+                continue
             if st is None:
                 symbols[key] = {
                     "last_price": price, "last_ts": now, "history": [[now, price]],
@@ -564,6 +575,16 @@ def evaluate(payload):
                     "last_vol_ratio": _vol_ratio_of(v),
                     "last_action": None, "last_action_push": 0, "pending_action": None,
                 }
+                continue
+
+            if st.pop("quality_paused", False):
+                st.update({
+                    "last_price": price, "last_ts": now, "history": [[now, price]],
+                    "stance": (v.get("view") or {}).get("stance", ""),
+                    "score": (v.get("view") or {}).get("score", 0),
+                    "last_levels": v.get("levels") or {}, "fired": {},
+                    "last_vol_ratio": _vol_ratio_of(v), "pending_action": None,
+                })
                 continue
 
             last_ts = float(st.get("last_ts") or 0)
@@ -662,7 +683,7 @@ def evaluate(payload):
                                 "key": key, "name": adv["name"], "market": adv["market"],
                                 "rule": "action_" + adv["action"], "label": adv["label"],
                                 "level": {"stop": "P0", "panic": "P1", "trim": "P1",
-                                          "add": "P1", "t": "P2", "hold": "P2"}[adv["action"]],
+                                          "add": "P1", "t": "P2", "hold": "P2", "observe": "P2"}[adv["action"]],
                                 "text": adv["headline"], "price": adv["price"], "pct": adv["pct"],
                                 "stance": adv["stance"], "score": adv["score"],
                             })

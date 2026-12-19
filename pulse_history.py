@@ -85,7 +85,7 @@ def record_signal(result):
         return
     date = (result.get("flow_time") or "")[:10] or (result.get("updated_at") or "")[:10]
     sig = result.get("signal") or {}
-    if not date or not sig.get("signal"):
+    if not date or not sig.get("signal") or result.get("stale") or not sig.get("actionable"):
         return
     d = _load_signals()
     d[date] = {

@@ -124,6 +124,32 @@ def stock_metrics(key, quote, daily_bars, market_pct, rel_name="大盘"):
     return out
 
 
+def _decision_gate(quote, daily, m60, intra, m5, view):
+    """把行情新鲜度与多周期样本覆盖度变成显式的可研判门槛。"""
+    samples = {"daily": len(daily), "60m": len(m60), "15m": len(intra), "5m": len(m5)}
+    reasons = []
+    if quote.get("quote_stale") is not False:
+        status = quote.get("quote_status") or "行情新鲜度未知"
+        reasons.append(status if status != "延迟" else "行情报价已延迟")
+    for period, minimum, label in (("daily", 60, "日线样本不足60根"),
+                                   ("60m", 20, "60分钟样本不足20根"),
+                                   ("15m", 40, "15分钟样本不足40根"),
+                                   ("5m", 20, "5分钟样本不足20根")):
+        if samples[period] < minimum:
+            reasons.append(label)
+    if not view:
+        reasons.append("缺少盘中结构研判")
+    conf = ((view or {}).get("view") or {}).get("confidence", "低")
+    if conf == "低":
+        reasons.append("策略置信度低")
+    actionable = not reasons
+    quality = "高" if actionable and conf == "中高" else ("中" if actionable else "低")
+    return {"actionable": actionable, "status": "数据完整" if actionable else "观察中",
+            "quality": quality, "reasons": reasons, "samples": samples,
+            "quote_asof": quote.get("asof", ""),
+            "quote_age_seconds": quote.get("age_seconds")}
+
+
 def analyze_one(stock, quote, market_pct, btc_pct=0):
     """分析单只自选股：PA + 多周期均线研判 + 个股指标。A股与 OKX 标的分流取 K 线。"""
     key = stock["key"]
@@ -176,8 +202,12 @@ def analyze_one(stock, quote, market_pct, btc_pct=0):
         "name": sym["name"],
         "price": q.get("price"), "pct": round(q.get("pct", 0), 2),
         "amplitude": q.get("amplitude"), "open": q.get("open"), "prev_close": q.get("prev_close"),
-        "asof": (q.get("quote_date", "") + " " if q.get("quote_date") else "") + q.get("quote_time", ""),
+        "asof": q.get("asof") or ((q.get("quote_date", "") + " " if q.get("quote_date") else "") + q.get("quote_time", "")),
         "quote_time": q.get("quote_time", ""),
+        "quote_source": q.get("quote_source", ""),
+        "quote_status": q.get("quote_status", "行情新鲜度未知"),
+        "quote_stale": q.get("quote_stale") is not False,
+        "quote_age_seconds": q.get("age_seconds"),
         "metrics": metrics,
         "atr15": round(atr15, 4) if atr15 else None,
         "atr_pct": round(atr15 / q["price"] * 100, 2) if atr15 and q.get("price") else None,
@@ -202,6 +232,9 @@ def analyze_one(stock, quote, market_pct, btc_pct=0):
                           "headline": f"{sym['name']} K线数据不足，暂不研判",
                           "reasoning": "行情接口未返回足够K线", "trigger": "—",
                           "target": "—", "invalidation": "—"}
+    result["decision_gate"] = _decision_gate(q, daily, m60, intra, m5, view)
+    if not result["decision_gate"]["actionable"] and result.get("view"):
+        result["view"]["confidence"] = "低"
     return result
 
 

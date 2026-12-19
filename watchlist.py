@@ -241,14 +241,81 @@ def fetch_all(keys=None):
 def load_quotes():
     try:
         with open(QUOTES_PATH, encoding="utf-8") as f:
-            return json.load(f)
+            payload = json.load(f)
     except Exception:
+        return None
+    now = datetime.now()
+    trading_day, reason = technical.is_trading_day()
+    active_session = bool(trading_day and _market_open(now))
+    quotes = payload.get("quotes") or {}
+    keys = [s.get("key") for s in load().get("stocks", []) if s.get("key")]
+    fresh = delayed = missing = 0
+    fresh_times = []
+    for key in keys:
+        q = quotes.get(key)
+        if not q:
+            missing += 1
+            continue
+        asof = str(q.get("asof") or _quote_time(q, payload.get("data_time") or payload.get("updated_at") or ""))
+        age = _quote_age(asof, now)
+        stale = bool(q.get("quote_stale")) or age is None or age > (120 if _is_okx_key(key) else 180)
+        if not _is_okx_key(key):
+            stale = stale or not active_session
+        q.update({"asof": asof, "age_seconds": age, "quote_stale": stale,
+                  "quote_status": "延迟" if stale else "实时",
+                  "stale_reason": (reason or "非连续竞价时段") if stale and not _is_okx_key(key)
+                                  else ("行情源时间过旧或本轮未更新" if stale else "")})
+        if stale:
+            delayed += 1
+        else:
+            fresh += 1
+            fresh_times.append(asof)
+    a_keys = [k for k in keys if not _is_okx_key(k)]
+    payload["stale"] = fresh == 0
+    payload["a_stale"] = any(not quotes.get(k) or quotes[k].get("quote_stale") for k in a_keys)
+    payload["quote_quality"] = {"total": len(keys), "fresh": fresh,
+                                "delayed": delayed, "missing": missing}
+    payload["data_time"] = max(fresh_times) if fresh_times else max(
+        (str(q.get("asof") or "") for q in quotes.values()), default="")
+    payload["age_seconds"] = max((q.get("age_seconds") or 0 for q in quotes.values()), default=0)
+    payload["quotes"] = quotes
+    return payload
+
+
+def _quote_time(q, received_at):
+    """返回行情源时间。接口缺少日期时退回本轮接收时间。"""
+    qdate = str(q.get("quote_date") or "").strip()
+    qtime = str(q.get("quote_time") or "").strip()
+    if qdate and qtime:
+        for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M"):
+            try:
+                return datetime.strptime(qdate + " " + qtime[:8], fmt).strftime("%Y-%m-%d %H:%M:%S")
+            except ValueError:
+                continue
+    return received_at
+
+
+def _market_open(now):
+    """A股连续竞价时段；午休和收盘后的快照不能当作可交易报价。"""
+    if now.weekday() >= 5:
+        return False
+    hm = now.hour * 60 + now.minute
+    return 9 * 60 + 30 <= hm <= 11 * 60 + 30 or 13 * 60 <= hm <= 15 * 60
+
+
+def _quote_age(asof, now):
+    try:
+        parsed = datetime.strptime(asof, "%Y-%m-%d %H:%M:%S")
+        return max(0, int((now - parsed).total_seconds()))
+    except (TypeError, ValueError):
         return None
 
 
 def refresh(force=False):
     """拉一次自选股报价并落盘。A股按交易日判断，OKX（含加密与股票永续）始终实时拉。"""
     with _lock:
+        now = datetime.now()
+        now_text = now.strftime("%Y-%m-%d %H:%M:%S")
         ok, reason = technical.is_trading_day()
         prev = load_quotes() or {}
         prev_q = prev.get("quotes", {})
@@ -256,26 +323,60 @@ def refresh(force=False):
         a_keys = [k for k in keys if not _is_okx_key(k)]
         okx_keys = [k for k in keys if _is_okx_key(k)]
 
-        quotes = {}
-        a_stale = False
+        fetched = {}
         if a_keys:
-            if not ok and not force and prev_q:
-                quotes.update({k: prev_q[k] for k in a_keys if k in prev_q})
-                a_stale = bool(quotes)
-            else:
-                quotes.update(fetch_all(a_keys))
-                a_stale = not ok
+            if force or (ok and _market_open(now)):
+                fetched.update(fetch_all(a_keys))
         if okx_keys:
-            quotes.update(fetch_all(okx_keys))
+            fetched.update(fetch_all(okx_keys))
 
-        # 只要还有 OKX 标的在实时更新，整体就不标记 stale
-        stale = a_stale and not okx_keys
+        # 逐标的保留最后一份有效报价。接口局部失败时不清空卡片，也不把旧价标成新价。
+        quotes = {}
+        fresh_count = delayed_count = missing_count = 0
+        source_times = []
+        for key in keys:
+            candidate = fetched.get(key)
+            old = prev_q.get(key) or {}
+            q = dict(candidate or old)
+            if not q or float(q.get("price") or 0) <= 0:
+                missing_count += 1
+                continue
+            received_at = now_text if candidate else str(old.get("received_at") or old.get("asof") or now_text)
+            asof = _quote_time(q, received_at) if candidate else str(old.get("asof") or _quote_time(q, received_at))
+            age = _quote_age(asof, now)
+            source_stale = age is None or age > (180 if not _is_okx_key(key) else 120)
+            if not _is_okx_key(key):
+                source_stale = source_stale or not (ok and _market_open(now))
+            stale = bool(source_stale or not candidate)
+            q.update({
+                "quote_source": "OKX V5" if _is_okx_key(key) else "新浪行情",
+                "asof": asof,
+                "received_at": received_at,
+                "age_seconds": age,
+                "quote_stale": stale,
+                "quote_status": "延迟" if stale else "实时",
+                "stale_reason": (reason or "非连续竞价时段") if stale and not _is_okx_key(key)
+                                else ("行情接口未返回新报价" if stale else ""),
+            })
+            quotes[key] = q
+            if stale:
+                delayed_count += 1
+            else:
+                fresh_count += 1
+                source_times.append(asof)
+
+        a_stale = any(bool(quotes.get(k, {}).get("quote_stale")) for k in a_keys) or any(k not in quotes for k in a_keys)
+        stale = fresh_count == 0
+        data_time = max(source_times) if source_times else max(
+            (q.get("asof", "") for q in quotes.values()), default="")
         payload = {
-            "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-            "data_time": prev.get("data_time") if stale else datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "updated_at": now_text,
+            "data_time": data_time,
             "stale": stale, "a_stale": a_stale, "okx_count": len(okx_keys),
             "trading_day": ok, "reason": reason,
             "quotes": quotes, "count": len(quotes),
+            "quote_quality": {"total": len(keys), "fresh": fresh_count,
+                              "delayed": delayed_count, "missing": missing_count},
         }
         tmp = QUOTES_PATH + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:

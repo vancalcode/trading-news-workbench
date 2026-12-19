@@ -75,6 +75,7 @@ def _sector_for(key):
 
 def _market_context():
     tv = _read("technical_view.json", {})
+    pulse = _read("market_pulse.json", {})
     out = []
     for k in ("sh000001", "sz399006", "sh000688"):
         v = (tv.get("views") or {}).get(k)
@@ -83,7 +84,16 @@ def _market_context():
         vw = v.get("view") or {}
         out.append({"name": v.get("name") or k, "pct": v.get("pct"),
                     "stance": vw.get("stance"), "trend": (v.get("structure") or {}).get("trend")})
-    return {"indexes": out, "anomalies": len(tv.get("anomalies") or [])}
+    signal = pulse.get("signal") or {}
+    pulse_fresh = False
+    try:
+        pulse_age = time.time() - time.mktime(time.strptime(pulse.get("updated_at", ""), "%Y-%m-%d %H:%M:%S"))
+        pulse_fresh = pulse_age <= 390
+    except (ValueError, TypeError):
+        pass
+    pulse_ctx = {"signal": signal.get("signal"), "actionable": bool(signal.get("actionable")) and not pulse.get("stale") and pulse_fresh,
+                 "reasons": signal.get("reasons") or [], "asof": pulse.get("flow_time") or pulse.get("updated_at")}
+    return {"indexes": out, "anomalies": len(tv.get("anomalies") or []), "market_pulse": pulse_ctx}
 
 
 def _sentiment():
@@ -98,6 +108,7 @@ def _sentiment():
 def collect_context(key):
     v = ((_read("watchlist_view.json", {}).get("views") or {}).get(key)) or {}
     vw = v.get("view") or {}
+    gate = v.get("decision_gate") or {}
     ma = v.get("ma") or {}
     lv = v.get("levels") or {}
     rec = cost_store_load().get(key) or {}
@@ -113,10 +124,14 @@ def collect_context(key):
             rr = round(reward / risk, 2) if risk > 0 and reward > 0 else None
     return {
         "数据时间": _read("watchlist_view.json", {}).get("updated_at", ""),
+        "行情时间": v.get("asof"), "行情来源": v.get("quote_source"),
+        "行情年龄秒": v.get("quote_age_seconds"),
         "标的": v.get("name") or key,
         "代码": key,
         "现价": v.get("price"), "涨跌%": v.get("pct"),
         "研判": vw.get("stance"), "研判依据": vw.get("reasoning"),
+        "数据门槛": {"可操作": bool(gate.get("actionable")), "状态": gate.get("status"),
+                     "质量": gate.get("quality"), "原因": gate.get("reasons") or []},
         "结构": (v.get("structure") or {}).get("trend"),
         "均线": {k: (ma.get(k) or {}).get("align") for k in ("daily", "m60", "m15")},
         "支撑": lv.get("support"), "压力": lv.get("resistance"),
@@ -204,6 +219,9 @@ def refresh(force=False, asof=None):
                 skipped += 1
                 continue
             ctx = collect_context(key)
+            if not (ctx.get("数据门槛") or {}).get("可操作"):
+                skipped += 1
+                continue
             s, u = build_prompt(ctx)
             text, err = call_deepseek(s, u)
             if text:

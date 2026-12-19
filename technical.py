@@ -72,6 +72,9 @@ def fetch_quotes():
                 "change": change, "pct": pct, "high": high, "low": low,
                 "volume": volume, "amount": amount,
                 "amplitude": (high - low) / prev_close * 100 if prev_close else 0,
+                "quote_date": vals[30] if len(vals) > 30 else "",
+                "quote_time": vals[31] if len(vals) > 31 else "",
+                "quote_source": "新浪行情",
             }
         except (ValueError, IndexError):
             continue
