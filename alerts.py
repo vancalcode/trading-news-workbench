@@ -15,9 +15,8 @@
   P1 目标到达      价格到达第一目标
   P1 快速波动      1/3/5 分钟涨跌超过 ATR 阈值
   P1 研判翻转      立场类别变化且净分变化足够大
-  P2 量价异常      15 分钟量比放大且当日同向波动
+  P2 量价异常      15 分钟量比相对上一轮轮询上穿阈值且当日波动达标
   P2 均线失守      价格穿过 15 分 EMA10 / 60 分 MA20
-  P2 相对强弱      相对大盘/BTC 的强弱超过阈值
 """
 import os
 import json
@@ -54,7 +53,6 @@ RULE_LABEL = {
     "amplitude_gap": "振幅/跳空",
     "ma_break_m15": "15分均线",
     "ma_break_m60": "60分均线",
-    "relative": "相对强弱",
     "stance_flip": "研判翻转",
 }
 LEVEL_RANK = {"P0": 0, "P1": 1, "P2": 2}
@@ -266,19 +264,42 @@ def _invalidation(v, st, levels=None):
     return f"现价 {_fmt(price)} {side}失效位 {_fmt(inv)}，原{'偏多' if cat == 'bull' else '偏空'}研判失效"
 
 
-def _volume_price(v, st):
-    c = _cfg("volume_price", {"vol_ratio": 2.0, "min_pct": 1.0, "cooldown_seconds": 1800})
+def _vol_ratio_of(v):
+    """取本轮 15 分钟量比（缺省回退到行情量比），返回 float 或 None。"""
     vr = v.get("vol_ratio_15m")
     if vr is None:
         vr = (v.get("metrics") or {}).get("vol_ratio")
+    try:
+        return float(vr) if vr is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _volume_price(v, st):
+    """15 分钟量比「上穿」阈值才报：对比上一轮轮询，上一轮 ≤ 阈值、这一轮 > 阈值。
+
+    不是「量比一直高于阈值就反复报」；同时要求当日波动 |pct| ≥ min_pct。
+    """
+    c = _cfg("volume_price", {"vol_ratio": 2.0, "min_pct": 1.0, "cooldown_seconds": 1800})
+    vr = _vol_ratio_of(v)
+    if vr is None:
+        return None
+    prev_vr = st.get("last_vol_ratio")
+    st["last_vol_ratio"] = vr            # 每轮都推进，供下一轮对比
+    if prev_vr is None:
+        return None                      # 首轮只记基线
+    line = float(c["vol_ratio"])
+    if not (float(prev_vr) <= line < vr):
+        return None
     pct = float(v.get("pct") or 0)
-    if vr is None or float(vr) < float(c["vol_ratio"]) or abs(pct) < float(c["min_pct"]):
+    if abs(pct) < float(c["min_pct"]):
         return None
     if not _can_fire(st, "volume_price", c["cooldown_seconds"]):
         return None
     _mark(st, "volume_price")
     kind = "放量下跌" if pct < 0 else "放量上涨"
-    return f"15 分钟量比 {float(vr):.2f}，当日{pct:+.2f}%，{kind}；现价 {_fmt(v.get('price'))}"
+    return (f"15 分钟量比 {float(prev_vr):.2f}→{vr:.2f} 上穿 {line:g}，"
+            f"当日{pct:+.2f}%，{kind}；现价 {_fmt(v.get('price'))}")
 
 
 def _amplitude_gap(v, st):
@@ -340,21 +361,6 @@ def _ma_break(v, st, which, label):
         _mark(st, rule)
         return f"现价 {_fmt(price)} 站上 {label} {_fmt(line)}（缓冲 {c['buffer_pct']}%）"
     return None
-
-
-def _relative(v, st):
-    c = _cfg("relative", {"threshold_pct": 2.0, "cooldown_seconds": 3600})
-    rel = (v.get("metrics") or {}).get("rel_pct")
-    if rel is None:
-        return None
-    rel = float(rel)
-    if abs(rel) < float(c["threshold_pct"]):
-        return None
-    if not _can_fire(st, "relative", c["cooldown_seconds"]):
-        return None
-    _mark(st, "relative")
-    txt = (v.get("metrics") or {}).get("relative") or f"{rel:+.2f}%"
-    return f"{txt}；现价 {_fmt(v.get('price'))}"
 
 
 def _stance_flip(v, st):
@@ -543,20 +549,23 @@ def evaluate(payload):
                     "stance": (v.get("view") or {}).get("stance", ""),
                     "score": (v.get("view") or {}).get("score", 0),
                     "last_levels": v.get("levels") or {}, "fired": {},
+                    "last_vol_ratio": _vol_ratio_of(v),
                 }
                 continue
 
             last_ts = float(st.get("last_ts") or 0)
-            if now - last_ts > 300:
+            # 断档重置：轮询间隔 300 秒，给足 2 倍容差，避免刷新稍慢就把整轮评估跳过
+            if now - last_ts > 600:
                 st.update({
                     "last_price": price, "last_ts": now, "history": [[now, price]],
                     "stance": (v.get("view") or {}).get("stance", ""),
                     "score": (v.get("view") or {}).get("score", 0),
                     "last_levels": v.get("levels") or {}, "fired": {},
+                    "last_vol_ratio": _vol_ratio_of(v),
                 })
                 continue
 
-            # 未订阅邮件：状态照常推进（价格/时间戳/点位），但不评估规则、不发邮件。
+            # 未订阅邮件：状态照常推进（价格/时间戳/点位/量比基线），但不评估规则、不发邮件。
             # 这样重新打开订阅时不会因为 prev 价格过期而误报。
             if not subs.is_on("watchlist", key, sub_data):
                 st.update({
@@ -565,6 +574,9 @@ def evaluate(payload):
                     "score": (v.get("view") or {}).get("score", 0),
                     "last_levels": v.get("levels") or {},
                 })
+                vr = _vol_ratio_of(v)
+                if vr is not None:
+                    st["last_vol_ratio"] = vr
                 _add_history(st, now, price)
                 continue
 
@@ -590,9 +602,6 @@ def evaluate(payload):
                 text = _ma_break(v, st, which, label)
                 if text:
                     alerts.append(_make_alert(v, rule, "P2", text))
-            text = _relative(v, st)
-            if text:
-                alerts.append(_make_alert(v, "relative", "P2", text))
 
             st.update({
                 "last_price": price, "last_ts": now,
