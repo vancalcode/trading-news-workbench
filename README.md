@@ -116,6 +116,55 @@ ngrok http 30111
 > env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY -u all_proxy ngrok http 30111
 > ```
 
+#### 1.1 只重启隧道（服务还在跑，只是手机打不开时用这个）
+
+典型症状：手机上提示 `ERR_NGROK_3200 ... is offline`，或电脑上 `curl https://jasmine-unwriting-lurline.ngrok-free.dev/` 返回 404。
+这说明 **网页服务（30111）本身没事，只是 ngrok 隧道进程退出了**，不用重启整个服务。
+
+先看隧道进程还在不在：
+
+```bash
+pgrep -fl "ngrok http 30111"
+```
+
+没有输出 = 隧道已挂，按下面任一种方式重新拉起（都会把日志追加到 `logs/tunnel.log`）：
+
+**方式 A（推荐，关掉终端窗口也不会停）** —— 复制整段到终端执行：
+
+```bash
+cd "/Users/yans67/WorkBuddy AI/2026-12-06-00-44-25/trading-news-workbench"
+python3 - <<'PY'
+import os, subprocess
+env = {k: v for k, v in os.environ.items()
+       if k.lower() not in ("http_proxy", "https_proxy", "all_proxy")}
+log = open("logs/tunnel.log", "ab")
+p = subprocess.Popen(
+    ["/opt/homebrew/bin/ngrok", "http", "30111", "--log=stdout", "--log-format=logfmt"],
+    stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+    start_new_session=True, env=env, cwd=os.getcwd())
+print("已启动 ngrok，PID =", p.pid)
+PY
+```
+
+> 为什么要绕这一圈：① 清掉 `http_proxy` 等变量，避免 `ERR_NGROK_9009`；
+> ② `start_new_session=True` 让 ngrok 脱离当前终端会话，关窗口/工具会话结束都不会被一起回收。
+
+**方式 B（最简单，但要留着那个窗口）**：
+
+```bash
+cd "/Users/yans67/WorkBuddy AI/2026-12-06-00-44-25/trading-news-workbench"
+env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY -u all_proxy ngrok http 30111
+```
+
+**验证是否恢复**（看到 200 即通）：
+
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" https://jasmine-unwriting-lurline.ngrok-free.dev/
+tail -5 logs/tunnel.log
+```
+
+日志里出现 `started tunnel ... url=https://jasmine-unwriting-lurline.ngrok-free.dev` 就说明隧道已重新建立，手机原链接直接可用（地址不变，令牌也不变）。
+
 #### 2. 拿到公网地址
 
 ngrok 窗口里会出现一行 `Forwarding`，形如：
@@ -253,6 +302,7 @@ launchctl load -w ~/Library/LaunchAgents/com.yans67.trading-workbench-tunnel.pli
 | 看服务日志 | `tail -f logs/server.log` |
 | 看错误日志 | `tail -f logs/server.err.log` |
 | 看隧道日志 | `tail -f logs/tunnel.log` |
+| 只重启隧道（手机打不开 / ERR_NGROK_3200） | 见「二、1.1 只重启隧道」，**不用**重启网页服务 |
 | 换端口 | 改 plist 里的 `PORT`，并同步改 `install-autostart.command` 里的 `PORT` 变量 |
 | 换访问令牌 | 改 plist 里的 `WBN_TOKEN`，重启服务，重新拼手机链接 |
 
@@ -286,6 +336,12 @@ A：隧道通了但本地服务没跑。先在电脑上确认 <http://localhost:
 
 **Q：提示 `ERR_NGROK_9009`**
 A：终端里有代理变量，用 `env -u http_proxy ... ngrok http 30111` 启动。
+
+**Q：手机提示 `ERR_NGROK_3200 ... is offline`（或隧道地址返回 404）**
+A：隧道进程掉了（常见于关掉终端窗口、电脑休眠/重启、工具会话被回收）。网页服务通常还活着：
+先在电脑上确认 `curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:30111/` 是 200，
+然后按「二、1.1 只重启隧道」执行方式 A 把 ngrok 拉起来即可，**不用重启服务**，链接和令牌都不变。
+如果 30111 也打不开，那才是服务挂了，双击 `start.command` 一起重启。
 
 **Q：数据一直不更新**
 A：看 `logs/server.err.log`。常见原因是行情接口被限流，通常几分钟后自动恢复。
