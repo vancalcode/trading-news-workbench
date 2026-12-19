@@ -199,6 +199,17 @@ def api_market_pulse_refresh():
         return jsonify({"ok": False, "error": f"{type(e).__name__}: {e}"}), 500
 
 
+@app.route("/api/market/pulse/history")
+def api_market_pulse_history():
+    """盘面脉搏日频回看（读 data-infra 的 sqlite，不重复拉网络）"""
+    try:
+        import pulse_history
+        d = pulse_history.load_or_build()
+        return jsonify({"ok": True, **d})
+    except Exception as e:
+        return jsonify({"ok": False, "error": f"{type(e).__name__}: {e}"}), 500
+
+
 @app.route("/api/fundflow")
 def api_fundflow():
     try:

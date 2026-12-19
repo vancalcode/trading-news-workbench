@@ -502,6 +502,19 @@
   .pulse-chip.out{color:var(--green);border-color:var(--green-bg)}
   .pulse-reasons{font-size:9.5px;color:var(--muted);padding:0 13px 10px;line-height:1.6}
   .pulse-reasons b{color:var(--text);font-weight:600}
+  .pulse-hist{border-top:1px solid var(--line);margin-top:4px;padding:8px 13px 10px}
+  .pulse-hist-h{font-size:9.5px;color:var(--muted);margin-bottom:5px;display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap}
+  .pulse-hist-wrap{overflow-x:auto;scrollbar-width:none}
+  .pulse-hist-wrap::-webkit-scrollbar{display:none}
+  .pulse-hist-t{width:100%;border-collapse:collapse;font-size:10.5px;font-variant-numeric:tabular-nums}
+  .pulse-hist-t th{font-size:9px;font-weight:400;color:var(--muted);text-align:right;padding:2px 5px;white-space:nowrap}
+  .pulse-hist-t td{text-align:right;padding:3px 5px;white-space:nowrap;color:var(--text);border-top:1px solid var(--line)}
+  .pulse-hist-t th:first-child,.pulse-hist-t td:first-child{text-align:left}
+  .pulse-hist-t .up{color:var(--red)} .pulse-hist-t .dn{color:var(--green)}
+  .pulse-hist-t .sig{display:inline-block;font-size:9px;padding:1px 5px;border-radius:3px;background:var(--surface-2);color:var(--muted)}
+  .pulse-hist-t .sig.red{color:var(--red);background:var(--red-bg)}
+  .pulse-hist-t .sig.green{color:var(--green);background:var(--green-bg)}
+  .pulse-hist-t .sig.blue{color:var(--primary)}
   @media(max-width:760px){.pulse-grid{grid-template-columns:repeat(2,1fr)}.pulse{margin:0 10px 10px}}
 
   /* ===== 移动端整体优化 ===== */
@@ -660,6 +673,13 @@
       </div>
       <div class="pulse-foot" id="pulseSectors"></div>
       <div class="pulse-reasons" id="pulseReasons"></div>
+      <div class="pulse-hist">
+        <div class="pulse-hist-h">
+          <span>近 10 日回看 <span id="pulseHistMeta"></span></span>
+          <span>量能=成交额÷前5日均额 · 次日=全市场等权涨跌</span>
+        </div>
+        <div class="pulse-hist-wrap"><table class="pulse-hist-t" id="pulseHist"></table></div>
+      </div>
     </div>
 
     <!-- 异动条：替代原「巡检记录」，只留当前有效异动，不做历史流水 -->
@@ -1207,6 +1227,41 @@ async function loadPulse(){
   }catch(e){ /* 静默，下次轮询重试 */ }
 }
 
+/* ============ 盘面脉搏 · 近10日回看（data-infra 日频） ============ */
+function renderPulseHist(d){
+  const tb=document.getElementById("pulseHist");
+  if(!tb) return;
+  const days=((d&&d.days)||[]).slice(0,10);
+  const meta=document.getElementById("pulseHistMeta");
+  if(meta) meta.textContent=(d&&d.data_through)?"· 截至 "+String(d.data_through).slice(5):"";
+  if(!days.length){ tb.innerHTML='<tr><td colspan="8" style="text-align:center;color:var(--muted)">暂无历史数据（data-infra 未就绪）</td></tr>'; return; }
+  const head='<tr><th>日期</th><th>量能</th><th>涨跌比</th><th>均涨</th><th>涨停</th><th>两融(亿)</th><th>信号</th><th>次日</th></tr>';
+  const rows=days.map(x=>{
+    const vt=x.volume_temp, br=x.breadth_ratio, eq=x.eq_pct, lu=x.limit_up, mg=x.margin_net_yi, sg=x.signal, nx=x.next_eq_pct;
+    const vtCls=vt==null?"":(vt>=1.15?"up":vt<=0.85?"dn":"");
+    const brCls=br==null?"":(br>=1?"up":br<=0.6?"dn":"");
+    const sgCls=(sg||"").includes("加仓")?"red":(sg||"").includes("减仓")?"green":(sg?"blue":"");
+    const sgTxt=sg?`<span class="sig ${sgCls}">${escHtml(sg)}</span>`:'<span style="color:var(--muted)">—</span>';
+    const pct=(v)=>{ if(v==null) return "—"; const n=Number(v); return (n>0?"+":"")+n.toFixed(2)+"%"; };
+    return `<tr><td>${escHtml(String(x.date||"").slice(5))}</td>`
+      +`<td class="${vtCls}">${vt==null?"—":Number(vt).toFixed(2)+"×"}</td>`
+      +`<td class="${brCls}">${br==null?"—":Number(br).toFixed(2)}</td>`
+      +`<td class="${eq>0?'up':eq<0?'dn':''}">${pct(eq)}</td>`
+      +`<td>${lu==null?"—":lu}</td>`
+      +`<td class="${mg>0?'up':mg<0?'dn':''}">${mg==null?"—":(mg>0?"+":"")+Number(mg).toFixed(1)}</td>`
+      +`<td>${sgTxt}</td>`
+      +`<td class="${nx>0?'up':nx<0?'dn':''}">${pct(nx)}</td></tr>`;
+  }).join("");
+  tb.innerHTML=head+rows;
+}
+async function loadPulseHist(){
+  try{
+    const r=await fetch("/api/market/pulse/history?t="+Date.now());
+    if(!r.ok) return;
+    renderPulseHist(await r.json());
+  }catch(e){ /* 静默，下次轮询重试 */ }
+}
+
 function renderAlertStrip(){
   const box=document.getElementById("alertStrip");
   if(!box) return;
@@ -1462,10 +1517,12 @@ document.getElementById("viewSeg").addEventListener("click",e=>{
 loadQuotes();
 loadTech();
 loadPulse();
+loadPulseHist();
 setInterval(loadQuotes, 30000);   // 报价 30 秒
 // 研判由后端在报价落盘后紧接着算，晚 4 秒拉取，避免读到上一轮结果
 setTimeout(()=>{ loadTech(); setInterval(loadTech, 30000); }, 4000);
 setInterval(loadPulse, 60000);    // 盘面脉搏 60 秒拉取（后端 3 分钟刷新）
+setInterval(loadPulseHist, 300000); // 日频回看 5 分钟拉取（data-infra 日频数据，变化慢）
 
 /* ============ 个股盯盘 ============ */
 let wlCache=null;

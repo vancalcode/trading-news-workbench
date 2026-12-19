@@ -17,3 +17,7 @@ watchlist_alert_history.json
 
 ai_config.local.json
 ai_advice_cache.json
+
+# 运行期产物
+pulse_history.json
+pulse_signals.json

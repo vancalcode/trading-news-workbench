@@ -288,6 +288,13 @@ def build(verbose=False):
         json.dump(result, f, ensure_ascii=False, indent=2)
     os.replace(tmp, OUT_PATH)
 
+    # 存档当日信号，供日频回看（pulse_history.load_or_build() 合并展示）
+    try:
+        import pulse_history
+        pulse_history.record_signal(result)
+    except Exception:
+        pass
+
     if verbose:
         s = result["signal"]
         print(f"  [盘面脉搏] {s['signal']}({s['score']}) 量能{result.get('volume_temp')} "
