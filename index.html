@@ -934,7 +934,7 @@
       <!-- ===== 资金流动 ===== -->
       <section class="tab-pane" id="pane-fund">
         <div class="pane-bar">
-          <p class="pane-title"><span class="live-dot"></span>热门板块 · 主力净流入（成分股加总）</p>
+          <p class="pane-title"><span class="live-dot"></span>热门板块 · 主力净流入（申万行业 · 成分股加总）</p>
           <div class="refresh-box">
             <div class="rt"><span class="rt-label">更新</span><b id="ffUpd">—</b></div>
             <span class="ff-data-date" id="ffDataDate">—</span>
@@ -944,7 +944,7 @@
 
         <div class="ff-panel">
           <div class="ff-head">
-            <h2><span class="ico"></span>板块资金流看板 <span class="ff-sub">成分股主力净额加总 · 近3日/5日趋势 · 点板块看成分股相对资金流</span></h2>
+            <h2><span class="ico"></span>板块资金流看板 <span class="ff-sub">申万行业成分股 · 主力净额加总 · 涨跌幅=成分股等权 · 近3日/5日趋势 · 点板块看成分股相对资金流</span></h2>
             <div class="ff-actions">
               <button class="btn-ghost" id="pmJumpBtn">← 查看盘前简报</button>
             </div>
@@ -2477,7 +2477,7 @@ function renderFundFlow(d){
   body.innerHTML=`<table class="ff-table">
     <thead><tr>${headHtml}</tr></thead>
     <tbody>${rows}</tbody></table>
-    <div class="ff-legend"><span><b style="color:var(--red)">红柱/红字</b> = 资金净流入</span><span><b style="color:var(--green)">绿柱/绿字</b> = 资金净流出</span><span><b>点表头</b> 排序 · <b>点板块名</b> 看成分股 Top10</span><span><b>口径</b> = 板块主力净额为成分股 r0_net 加总 · <b>趋势</b> = 近3/5日主力净额 vs 前3/5日（带量级门槛，过滤小基数噪音）</span></div>`;
+    <div class="ff-legend"><span><b style="color:var(--red)">红柱/红字</b> = 资金净流入</span><span><b style="color:var(--green)">绿柱/绿字</b> = 资金净流出</span><span><b>点表头</b> 排序 · <b>点板块名</b> 看成分股 Top10</span><span><b>口径</b> = 板块成分=本地申万行业分类，主力净额为成分股 r0_net 加总，涨跌幅=成分股等权（前复权含分红） · <b>趋势</b> = 近3/5日主力净额 vs 前3/5日（带量级门槛，过滤小基数噪音）</span></div>`;
 }
 // 事件委托：点表头排序 / 点板块名展开 / 点成分股口径切换
 document.addEventListener("click",function(e){

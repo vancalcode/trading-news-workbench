@@ -11,7 +11,12 @@
         "不良率",
         "险资"
       ],
-      "fund_flow": true
+      "fund_flow": true,
+      "sw": {
+        "l1": [
+          "银行"
+        ]
+      }
     },
     {
       "key": "sz159928",
@@ -24,7 +29,16 @@
         "社零",
         "促销费"
       ],
-      "fund_flow": true
+      "fund_flow": true,
+      "sw": {
+        "l1": [
+          "食品饮料",
+          "家用电器",
+          "商贸零售",
+          "社会服务",
+          "美容护理"
+        ]
+      }
     },
     {
       "key": "sh512480",
@@ -40,7 +54,12 @@
         "HBM",
         "光刻机"
       ],
-      "fund_flow": true
+      "fund_flow": true,
+      "sw": {
+        "l2": [
+          "半导体"
+        ]
+      }
     },
     {
       "key": "sh512880",
@@ -53,7 +72,12 @@
         "注册制",
         "成交额"
       ],
-      "fund_flow": true
+      "fund_flow": true,
+      "sw": {
+        "l2": [
+          "证券Ⅱ"
+        ]
+      }
     },
     {
       "key": "sz159819",
@@ -66,7 +90,13 @@
         "大模型",
         "机器人"
       ],
-      "fund_flow": true
+      "fund_flow": true,
+      "sw": {
+        "l1": [
+          "计算机",
+          "通信"
+        ]
+      }
     },
     {
       "key": "sz159806",
@@ -78,7 +108,15 @@
         "充电桩",
         "特斯拉"
       ],
-      "fund_flow": true
+      "fund_flow": true,
+      "sw": {
+        "l2": [
+          "电池",
+          "乘用车",
+          "电机Ⅱ",
+          "能源金属"
+        ]
+      }
     },
     {
       "key": "sh512010",
@@ -90,7 +128,12 @@
         "创新药",
         "医疗"
       ],
-      "fund_flow": true
+      "fund_flow": true,
+      "sw": {
+        "l1": [
+          "医药生物"
+        ]
+      }
     },
     {
       "key": "sh512660",
@@ -102,7 +145,12 @@
         "航天",
         "订单"
       ],
-      "fund_flow": true
+      "fund_flow": true,
+      "sw": {
+        "l1": [
+          "国防军工"
+        ]
+      }
     },
     {
       "key": "sh512690",
@@ -113,7 +161,12 @@
         "茅台",
         "食品饮料"
       ],
-      "fund_flow": true
+      "fund_flow": true,
+      "sw": {
+        "l2": [
+          "白酒Ⅱ"
+        ]
+      }
     },
     {
       "key": "sh512200",
@@ -125,7 +178,12 @@
         "房价",
         "房贷"
       ],
-      "fund_flow": true
+      "fund_flow": true,
+      "sw": {
+        "l1": [
+          "房地产"
+        ]
+      }
     },
     {
       "key": "sh518880",
@@ -136,7 +194,13 @@
         "金价",
         "避险"
       ],
-      "fund_flow": true
+      "fund_flow": true,
+      "sw": {
+        "l2": [
+          "贵金属",
+          "饰品"
+        ]
+      }
     },
     {
       "key": "sh515220",
@@ -147,7 +211,12 @@
         "能源",
         "涨价"
       ],
-      "fund_flow": true
+      "fund_flow": true,
+      "sw": {
+        "l1": [
+          "煤炭"
+        ]
+      }
     },
     {
       "key": "sh561560",
@@ -158,7 +227,12 @@
         "电网",
         "绿电"
       ],
-      "fund_flow": true
+      "fund_flow": true,
+      "sw": {
+        "l2": [
+          "电力"
+        ]
+      }
     },
     {
       "key": "sz159869",
@@ -169,7 +243,12 @@
         "版号",
         "传媒"
       ],
-      "fund_flow": true
+      "fund_flow": true,
+      "sw": {
+        "l2": [
+          "游戏Ⅱ"
+        ]
+      }
     },
     {
       "key": "sh512980",
@@ -180,7 +259,15 @@
         "影视",
         "广告"
       ],
-      "fund_flow": true
+      "fund_flow": true,
+      "sw": {
+        "l1": [
+          "传媒"
+        ],
+        "exclude_l2": [
+          "游戏Ⅱ"
+        ]
+      }
     },
     {
       "key": "sh515790",
@@ -191,7 +278,12 @@
         "硅料",
         "组件"
       ],
-      "fund_flow": true
+      "fund_flow": true,
+      "sw": {
+        "l2": [
+          "光伏设备"
+        ]
+      }
     }
   ],
   "symbols": [
@@ -435,70 +527,13 @@
         "time": "08:30"
       }
     },
-    "backfill_workers": 8
+    "backfill_workers": 12
   },
   "stock_rank": {
     "enabled": true,
     "top_n": 10,
     "min_amount": 10000000,
-    "intensity_scale": 1000,
-    "nodes": {
-      "sh512800": {
-        "nodes": [
-          "new_jrhy"
-        ],
-        "name_filter": "银行"
-      },
-      "sz159928": [
-        "new_sphy",
-        "new_sybh"
-      ],
-      "sh512480": [
-        "new_dzqj"
-      ],
-      "sh512880": {
-        "nodes": [
-          "new_jrhy"
-        ],
-        "name_filter": "证券"
-      },
-      "sz159819": [
-        "gn_gcrj"
-      ],
-      "sz159806": [
-        "gn_ldc"
-      ],
-      "sh512010": [
-        "gn_cxy"
-      ],
-      "sh512660": [
-        "gn_gfjg"
-      ],
-      "sh512690": [
-        "gn_bjgn"
-      ],
-      "sh512200": [
-        "new_fdc"
-      ],
-      "sh518880": [
-        "gn_hjgn"
-      ],
-      "sh515220": [
-        "new_mthy"
-      ],
-      "sh561560": [
-        "new_dlhy"
-      ],
-      "sz159869": [
-        "gn_wlyx"
-      ],
-      "sh512980": [
-        "new_cmyl"
-      ],
-      "sh515790": [
-        "gn_gfgn"
-      ]
-    }
+    "intensity_scale": 1000
   },
   "mail": {
     "enabled": true,
@@ -634,10 +669,6 @@
     "ma_break": {
       "buffer_pct": 0.25,
       "cooldown_seconds": 1800
-    },
-    "relative": {
-      "threshold_pct": 2.0,
-      "cooldown_seconds": 3600
     },
     "stance_flip": {
       "min_score_delta": 3,

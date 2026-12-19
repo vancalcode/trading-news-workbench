@@ -1,23 +1,28 @@
 #!/usr/bin/env python3
 """
-板块资金流看板数据模块（成分股加总口径）
+板块资金流看板数据模块（申万行业分类 + 成分股加总口径）
 
-数据源：新浪资金流接口
-  - 全市场当日快照 ssl_bkzj_ssggzj：一次拉全部个股当日 r0_net/netamount
-  - 个股历史 ssl_qsfx_zjlrqs：首次 backfill 成分股历史（只保留最近 N 天）
-  - 板块成分股 getHQNodeData：按节点拉成分股，带流通市值 nmc
+数据源：
+  - 成分股名单：本地申万行业分类 sw_industry.sqlite3（quantdata 维护，一级/二级/三级）
+    板块在 monitor_rules.json 的 sectors[].sw 里按申万条件定义（l1/l2/l3 + exclude_l2）
+  - 板块涨跌幅：本地 a_share_history.sqlite3 的 stock_daily，按成分股 qfq_close
+    日收益等权平均（含分红，除息按前复权口径，与行情软件板块显示一致）
+  - 资金流：新浪资金流接口
+      全市场当日快照 ssl_bkzj_ssggzj：一次拉全部个股当日 r0_net/netamount
+      个股历史 ssl_qsfx_zjlrqs：首次 backfill 成分股历史（只保留最近 N 天）
+  - 成分股行情：新浪全市场行情 getHQNodeData node=hs_a 分页（含流通市值 nmc / 换手率）
 
 口径（重要）：
   板块净流入 = 板块全部成分股 r0_net（超大单/主力净额）加总
-  与展开的成分股 Top10 同源，不再用 ETF 资金流代替板块
+  板块涨跌幅 = 成分股等权（qfq 含分红），不用流通市值加权，避免茅台类权重股绑架板块
   历史趋势基于落库的成分股历史加总，每日增量追加，稳态极轻
 
-本地库：{data_dir}/fund_flow.sqlite3（独立于 watchlist_bars 等现有库）
+本地库：{data_dir}/fund_flow.sqlite3（独立于其他库）
   industry_flow(date, symbol, name, net, main, amount)
   meta(key, value)  记录 backfill 状态与最后交易日
 
 输出 fund_flow.json：
-  - 每板块当日净流入、主力净额、数据日期、是否定稿
+  - 每板块当日净流入、主力净额、涨跌幅、数据日期、是否定稿
   - 近3日/近5日累计对比前3日/前5日，带量级门槛与不重叠窗口
   - 成分股相对资金流 Top10（资金强度 = 主力净额/流通市值×1000‰）
   - 盘前简报（可配置）：关注板块、异动个股、风险提示
@@ -43,17 +48,20 @@ HISTORY_DAYS = FF_CFG.get("history_days", 10)
 KEEP_DAYS = FF_CFG.get("keep_days", 60)
 MIN_TREND_AMOUNT = FF_CFG.get("min_trend_amount", 1e7)  # 趋势分母下限：1000万
 
-MEMBER_CACHE = {}
+QUOTE_CACHE = {"data": None, "ts": 0}
 FLOW_CACHE = {"data": None, "ts": 0}
+SW_CACHE = {"mtime": 0, "rows": {}}
 DB_PATH = None
+DATA_DIR = None
 
 
 # ---------- 本地库 ----------
 
-def _resolve_db_path():
-    global DB_PATH
-    if DB_PATH:
-        return DB_PATH
+def _resolve_data_dir():
+    """data-infra 数据目录（与 data-infra 的 QUANTDATA_DATA_DIR / config 一致）。"""
+    global DATA_DIR
+    if DATA_DIR:
+        return DATA_DIR
     override = os.environ.get("QUANTDATA_DATA_DIR", "").strip()
     if override:
         data_dir = Path(override).expanduser().resolve()
@@ -75,7 +83,15 @@ def _resolve_db_path():
         if not data_dir.exists():
             data_dir = Path("/Users/yans67/Documents/小盘量化/data")
     data_dir.mkdir(parents=True, exist_ok=True)
-    DB_PATH = str(data_dir / "fund_flow.sqlite3")
+    DATA_DIR = data_dir
+    return DATA_DIR
+
+
+def _resolve_db_path():
+    global DB_PATH
+    if DB_PATH:
+        return DB_PATH
+    DB_PATH = str(_resolve_data_dir() / "fund_flow.sqlite3")
     return DB_PATH
 
 
@@ -129,15 +145,27 @@ def _fetch(url, retries=3):
 
 
 def fetch_all_stock_flow(force=False):
-    """全市场当日快照：{symbol: raw}。缓存1小时，force 穿透。"""
+    """全市场当日快照：{symbol: raw}。缓存1小时，force 穿透。
+    新浪单页上限 6000（含 ETF/基金），全市场约 6500 只，需翻页合并（page=2 补余量）。"""
     now = time.time()
     if FLOW_CACHE["data"] and not force and now - FLOW_CACHE["ts"] < 3600:
         return FLOW_CACHE["data"]
-    url = ("https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/"
-           "MoneyFlow.ssl_bkzj_ssggzj?page=1&num=6000&sort=r0_net&asc=0&bankuai=&shichang=")
+    url_tpl = ("https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/"
+               "MoneyFlow.ssl_bkzj_ssggzj?page={}&num=6000&sort=r0_net&asc=0&bankuai=&shichang=")
     try:
-        raw = json.loads(_fetch(url))
-        data = {d["symbol"]: d for d in raw if d.get("symbol")}
+        data = {}
+        for page in (1, 2, 3):
+            raw = json.loads(_fetch(url_tpl.format(page)))
+            if not raw:
+                break
+            for d in raw:
+                sym = d.get("symbol")
+                if sym:
+                    data[sym] = d
+            if len(raw) < 6000:
+                break
+        if len(data) < 5000:
+            raise RuntimeError(f"only {len(data)} rows")
         FLOW_CACHE.update(data=data, ts=now)
         print(f"  [个股资金流] 拉取 {len(data)} 只")
         return data
@@ -168,50 +196,114 @@ def fetch_stock_history(symbol, keep_days=KEEP_DAYS):
         return []
 
 
-def fetch_members(nodes, name_filter=None, force=False):
-    """按新浪板块节点拉成分股（含流通市值 nmc，单位万元），可按名称关键词过滤。"""
-    members = {}
-    for node in nodes:
-        if not node:
-            continue
-        cache_key = f"{node}|{name_filter or ''}"
-        cached = MEMBER_CACHE.get(cache_key)
-        if cached and not force and time.time() - cached["ts"] < CACHE_TTL:
-            members.update(cached["data"])
-            continue
-        url = ("https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/"
-               f"Market_Center.getHQNodeData?page=1&num=500&sort=symbol&asc=1&node={node}&symbol=&_s_r_a=page")
+def fetch_all_quotes(force=False, ttl=3600):
+    """新浪全市场行情快照 {symbol: raw}（含 nmc 流通市值万元 / changepercent / turnoverratio）。
+    分页 node=hs_a（约 56 页 × 100 只，26 秒左右），缓存 1 小时。"""
+    now = time.time()
+    if QUOTE_CACHE["data"] and not force and now - QUOTE_CACHE["ts"] < ttl:
+        return QUOTE_CACHE["data"]
+    data = {}
+    url_tpl = ("https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/"
+               "Market_Center.getHQNodeData?page={}&num=100&sort=symbol&asc=1"
+               "&node=hs_a&symbol=&_s_r_a=page")
+    for page in range(1, 80):
         try:
-            arr = json.loads(_fetch(url))
-            m = {}
-            for d in arr:
-                sym = d.get("symbol")
-                if not sym:
-                    continue
-                if name_filter and name_filter not in d.get("name", ""):
-                    continue
-                m[sym] = d
-            MEMBER_CACHE[cache_key] = {"ts": time.time(), "data": m}
-            members.update(m)
+            arr = json.loads(_fetch(url_tpl.format(page), retries=2))
         except Exception as e:
-            stale = (MEMBER_CACHE.get(cache_key) or {}).get("data")
-            if stale:
-                members.update(stale)
-            print(f"    [成分股] {node} 拉取失败: {type(e).__name__} {str(e)[:50]}")
-    return members
+            print(f"  [行情] 第{page}页拉取失败: {type(e).__name__} {str(e)[:50]}")
+            break
+        if not arr:
+            break
+        for d in arr:
+            sym = d.get("symbol")
+            if sym:
+                data[sym] = d
+        if len(arr) < 100:
+            break
+    if len(data) >= 3000:
+        QUOTE_CACHE.update(data=data, ts=now)
+        print(f"  [行情] 拉取 {len(data)} 只（含流通市值 nmc）")
+        return data
+    stale = QUOTE_CACHE["data"] or {}
+    print(f"  [行情] 拉取不足（{len(data)} 只），使用缓存 {len(stale)} 只")
+    return stale
+
+
+def _to_symbol(code):
+    """6位代码 -> 新浪带前缀 symbol。92xxxx 为北交所，其余 9 开头按沪市 B 股处理。"""
+    c = str(code).strip()
+    if c.startswith("92") or c.startswith(("4", "8")):
+        return "bj" + c
+    if c.startswith("6") or c.startswith("9"):
+        return "sh" + c
+    if c.startswith(("0", "2", "3")):
+        return "sz" + c
+    return None
+
+
+def load_sw_map(force=False):
+    """读本地申万行业映射 sw_industry.sqlite3 -> {symbol: {code,name,sw_l1,sw_l2,sw_l3}}。
+    按文件 mtime 缓存。无该库时返回 {}。"""
+    global SW_CACHE
+    p = _resolve_data_dir() / "sw_industry.sqlite3"
+    if not p.exists():
+        print(f"  [成分股] 申万映射库不存在: {p}")
+        return {}
+    mtime = p.stat().st_mtime
+    if not force and SW_CACHE["rows"] and SW_CACHE["mtime"] == mtime:
+        return SW_CACHE["rows"]
+    conn = sqlite3.connect(f"file:{p}?mode=ro", uri=True)
+    out = {}
+    try:
+        for code, name, l1, l2, l3 in conn.execute(
+                "SELECT code, name, sw_l1, sw_l2, sw_l3 FROM sw_industry_map"):
+            sym = _to_symbol(code)
+            if sym:
+                out[sym] = {"code": code, "name": name or "",
+                            "sw_l1": l1 or "", "sw_l2": l2 or "", "sw_l3": l3 or ""}
+    finally:
+        conn.close()
+    SW_CACHE = {"mtime": mtime, "rows": out}
+    print(f"  [成分股] 载入申万映射 {len(out)} 只（as_of={_sw_as_of()}）")
+    return out
+
+
+def _sw_as_of():
+    p = _resolve_data_dir() / "sw_industry.sqlite3"
+    try:
+        conn = sqlite3.connect(f"file:{p}?mode=ro", uri=True)
+        v = conn.execute("SELECT MAX(as_of) FROM sw_industry_map").fetchone()[0]
+        conn.close()
+        return v or "-"
+    except Exception:
+        return "-"
 
 
 def get_sector_members(sector):
-    """返回某板块的成分股映射 {symbol: raw}。用 nodes + name_filter。"""
-    cfg = SR_CFG.get("nodes", {}).get(sector["key"], [])
-    if not cfg:
+    """按板块的申万规则（sectors[].sw: l1/l2/l3 + exclude_l2）返回成分股映射
+    {symbol: {code, name, sw_l1, sw_l2, sw_l3}}。"""
+    rule = sector.get("sw") or {}
+    if not rule:
         return {}
-    if isinstance(cfg, dict):
-        nodes = cfg.get("nodes", [])
-        name_filter = cfg.get("name_filter")
-    else:
-        nodes, name_filter = cfg, None
-    return fetch_members(nodes, name_filter=name_filter)
+    smap = load_sw_map()
+    out = {}
+    for sym, r in smap.items():
+        ok = True
+        for key in ("l1", "l2", "l3"):
+            want = rule.get(key)
+            if want and r["sw_" + key] not in want:
+                ok = False
+                break
+        if not ok:
+            continue
+        for key in ("l1", "l2", "l3"):
+            ex = rule.get("exclude_" + key)
+            if ex and r["sw_" + key] in ex:
+                ok = False
+                break
+        if ok:
+            out[sym] = r
+    return out
 
 
 # ---------- 历史落库 ----------
@@ -286,15 +378,19 @@ def _append_daily(conn, flow_map, sector_members):
 
 
 def _sector_daily_series(conn, sector, latest_date, days):
-    """按板块成分股加总，返回最近 days 个交易日序列（降序）。"""
+    """按板块成分股加总，返回最近 days 个交易日序列（降序）。
+    用临时表 JOIN 避免成分股数超过 SQLite 变量上限（大板块 500 只）。"""
     syms = list(sector.get("_members", {}).keys())
     if not syms:
         return []
-    placeholders = ",".join("?" for _ in syms)
+    conn.execute("CREATE TEMP TABLE IF NOT EXISTS _sector_syms(symbol TEXT PRIMARY KEY)")
+    conn.execute("DELETE FROM _sector_syms")
+    conn.executemany("INSERT OR IGNORE INTO _sector_syms(symbol) VALUES(?)", [(s,) for s in syms])
     rows = conn.execute(
-        f"SELECT date, SUM(net), SUM(main), SUM(amount) FROM industry_flow "
-        f"WHERE symbol IN ({placeholders}) AND date<=? GROUP BY date ORDER BY date DESC LIMIT ?",
-        syms + [latest_date, days]
+        "SELECT f.date, SUM(f.net), SUM(f.main), SUM(f.amount) FROM industry_flow f "
+        "JOIN _sector_syms t ON t.symbol=f.symbol "
+        "WHERE f.date<=? GROUP BY f.date ORDER BY f.date DESC LIMIT ?",
+        (latest_date, days)
     ).fetchall()
     return [{"date": r[0], "net": r[1] or 0, "main": r[2] or 0, "amount": r[3] or 0} for r in rows]
 
@@ -340,8 +436,9 @@ def _combined_trend(d3, d5):
 
 # ---------- 成分股排名 ----------
 
-def build_stock_rank(sector, flow_map, force=False):
-    """成分股相对资金流 TopN。核心=资金强度(主力净额/流通市值×1000‰)。"""
+def build_stock_rank(sector, flow_map, quotes, force=False):
+    """成分股相对资金流 TopN。核心=资金强度(主力净额/流通市值×1000‰)。
+    flow_map=新浪资金流快照（r0_net/netamount），quotes=新浪行情快照（nmc/trade/changepercent/turnoverratio）。"""
     members = sector.get("_members", {})
     if not members:
         return None
@@ -352,27 +449,32 @@ def build_stock_rank(sector, flow_map, force=False):
         f = flow_map.get(sym)
         if not f:
             continue
+        q = quotes.get(sym) or {}
         try:
             r0_net = float(f.get("r0_net", 0))
             net = float(f.get("netamount", 0))
             amount = float(f.get("amount", 0))
-            nmc = float(m.get("nmc", 0)) * 1e4
+            nmc = float(q.get("nmc", 0) or 0) * 1e4  # 万元 -> 元
+            if nmc <= 0:
+                # 行情缺 nmc 时用成交额/换手率回退估算（误差约 1%）
+                tr = float(q.get("turnoverratio", 0) or 0)
+                nmc = amount / (tr / 100.0) if tr > 0 and amount > 0 else 0
         except (ValueError, TypeError):
             continue
         if nmc <= 0 or amount < min_amount:
             continue
         rows.append({
             "code": sym,
-            "name": m.get("name", ""),
-            "price": round(float(m.get("trade", 0) or 0), 2),
-            "change": round(float(m.get("changepercent", 0) or 0), 2),
+            "name": q.get("name") or m.get("name", ""),
+            "price": round(float(q.get("trade", 0) or 0), 2),
+            "change": round(float(q.get("changepercent", 0) or 0), 2),
             "main_net": round(r0_net / 1e8, 3),
             "net": round(net / 1e8, 3),
             "amount": round(amount / 1e8, 3),
             "float_cap": round(nmc / 1e8, 1),
             "intensity": round(r0_net / nmc * scale, 3),
             "main_ratio": round(r0_net / amount * 100, 2),
-            "turnover": round(float(m.get("turnoverratio", 0) or 0), 2),
+            "turnover": round(float(q.get("turnoverratio", 0) or 0), 2),
         })
     if not rows:
         return None
@@ -383,6 +485,52 @@ def build_stock_rank(sector, flow_map, force=False):
         "method": "资金强度=主力净额/流通市值×1000‰（已剔除市值大小影响）",
         "top": rows[:SR_CFG.get("top_n", 10)],
     }
+
+
+def fetch_sector_changes(members_by_sector, trade_date=None, prev_date=None):
+    """用本地 a_share_history 的 stock_daily 算板块等权涨跌幅（切换前复权口径）。
+    返回 ({sector_key: change_pct}, trade_date, prev_date)。
+    qfq_close 相邻日比值含分红（除息调整）；成分股无当日行情（停牌/新股）时跳过。"""
+    p = _resolve_data_dir() / "a_share_history.sqlite3"
+    if not p.exists():
+        print(f"  [涨跌幅] 本地行情库不存在: {p}")
+        return {}, None, None
+    conn = sqlite3.connect(f"file:{p}?mode=ro", uri=True)
+    try:
+        if trade_date is None:
+            rows = conn.execute(
+                "SELECT DISTINCT trade_date FROM stock_daily ORDER BY trade_date DESC LIMIT 2"
+            ).fetchall()
+            if len(rows) < 2:
+                return {}, None, None
+            trade_date, prev_date = rows[0][0], rows[1][0]
+        elif prev_date is None:
+            r = conn.execute(
+                "SELECT trade_date FROM stock_daily WHERE trade_date<? ORDER BY trade_date DESC LIMIT 1",
+                (trade_date,)).fetchone()
+            if not r:
+                return {}, trade_date, None
+            prev_date = r[0]
+        quotes = {}
+        for code, d, qc in conn.execute(
+                "SELECT code, trade_date, qfq_close FROM stock_daily WHERE trade_date IN (?,?)",
+                (trade_date, prev_date)):
+            quotes.setdefault(code, {})[d] = qc
+    finally:
+        conn.close()
+    out = {}
+    for key, members in members_by_sector.items():
+        rets = []
+        for sym in members:
+            code = str(sym)[2:] if str(sym)[:2] in ("sh", "sz", "bj") else str(sym)
+            v = quotes.get(code)
+            if not v:
+                continue
+            c1, c0 = v.get(trade_date), v.get(prev_date)
+            if c1 and c0 and c0 > 0:
+                rets.append(c1 / c0 - 1.0)
+        out[key] = round(sum(rets) / len(rets) * 100.0, 2) if rets else 0.0
+    return out, trade_date, prev_date
 
 
 def _is_final_day(date_str):
@@ -458,13 +606,14 @@ def _brief_summary(focus, stocks, risks):
 def build(force=False):
     result = {
         "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-        "source": "新浪资金流（成分股加总口径）",
-        "method": "板块净流入=板块成分股主力净额(r0_net)加总，与成分股Top10同源",
+        "source": "新浪资金流（成分股加总）+ 申万行业分类（本地）+ stock_daily 等权涨跌",
+        "method": "板块成分=本地申万分类(sw_industry_map)；净流入=成分股主力净额(r0_net)加总；涨跌幅=成分股等权（前复权含分红）",
         "sectors": [],
     }
     conn = _init_db()
     try:
         flow_map = fetch_all_stock_flow(force=force)
+        quotes = fetch_all_quotes(force=force)
 
         sector_members = {}
         for s in SECTORS:
@@ -477,6 +626,13 @@ def build(force=False):
         result["data_date"] = latest_date
         result["is_final"] = _is_final_day(latest_date)
         result["stale"] = False
+
+        changes, chg_date, chg_prev = fetch_sector_changes(sector_members)
+        if chg_date:
+            result["change_date"] = chg_date
+            if chg_date != latest_date:
+                print(f"  [涨跌幅] 行情日期 {chg_date} 与资金流日期 {latest_date} 不一致")
+                result["stale"] = True
 
         need = max(HISTORY_DAYS, 10)
         for s in SECTORS:
@@ -491,7 +647,7 @@ def build(force=False):
                 "key": s["key"],
                 "name": s["name"],
                 "date": today["date"],
-                "change": 0,
+                "change": changes.get(s["key"], 0.0),
                 "today_net": round(today["net"] / 1e8, 3),
                 "today_main": round(today["main"] / 1e8, 3),
                 "d3": d3,
@@ -503,23 +659,11 @@ def build(force=False):
                     for h in series[:5]
                 ],
             }
-            changes, weights = [], []
-            for sym in s["_members"]:
-                m = s["_members"][sym]
-                try:
-                    changes.append(float(m.get("changepercent", 0) or 0))
-                    weights.append(float(m.get("nmc", 0) or 0))
-                except (ValueError, TypeError):
-                    pass
-            if changes:
-                if sum(weights) > 0:
-                    item["change"] = round(sum(c * w for c, w in zip(changes, weights)) / sum(weights), 2)
-                else:
-                    item["change"] = round(sum(changes) / len(changes), 2)
-            item["stocks"] = build_stock_rank(s, flow_map, force=force)
+            item["stocks"] = build_stock_rank(s, flow_map, quotes, force=force)
             result["sectors"].append(item)
-            print(f"  {s['name']:<8} 主力{item['today_main']:+.3f}亿 净{item['today_net']:+.3f}亿 "
-                  f"3日{item['d3']['trend'] if d3 else '-'} 5日{item['d5']['trend'] if d5 else '-'}")
+            print(f"  {s['name']:<8} 涨跌{item['change']:+.2f}% 主力{item['today_main']:+.3f}亿 "
+                  f"净{item['today_net']:+.3f}亿 3日{item['d3']['trend'] if d3 else '-'} "
+                  f"5日{item['d5']['trend'] if d5 else '-'}")
 
         result["sectors"].sort(key=lambda x: x["today_main"], reverse=True)
         result["premarket"] = build_premarket_brief(result["sectors"])

@@ -79,7 +79,7 @@ def do_fetch_and_score(mode="自动"):
         # 2. 算评分（按 mode 记录刷新方式）—— 强制算，忽略1小时间隔（那里是给纯脚本loop用的）
         import liquidity_score
         liquidity_score.main(refresh_mode=mode, news=fresh)
-        # 3. 更新板块资金流看板（17个板块 + 近3/5日趋势）
+        # 3. 更新板块资金流看板（16个板块·申万行业口径 + 近3/5日趋势）
         try:
             import fund_flow
             fund_flow.build()
