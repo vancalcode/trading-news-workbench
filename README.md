@@ -391,6 +391,7 @@ A：去 ngrok 后台领免费静态域名，或改用 Cloudflare 命名隧道。
 | `watchlist.py` | **个股盯盘行情层**：自选股增删、A股/OKX 代码规范化、新浪+腾讯 / OKX 分流、30 秒报价线程 |
 | `watchlist_view.py` | **个股研判层**：复用 PA + 多周期均线 + 量价配合/相对大盘强弱/换手率，读本地 K 线库即时计算，由报价线程同步触发（5 分钟） |
 | `alerts.py` | **个股预警引擎**：失效/关键位/触发/目标/快速波动/量价/均线/立场翻转，状态机 + 冷却 + 通知队列 |
+| `backtest_alerts.py` | **预警回测**：用当前规则按 5 分钟轮询重放历史某日（本地 K 线库），输出当天会推送的清单；`--send` 发企微汇总 |
 | `subs.py` | **预警邮件订阅开关**：按标的记录是否接收预警邮件（盯盘中心 + 个股盯盘），卡片右上角按钮直接改 |
 | `kline.py` | **K 线数据接口**：统一读本地 K 线库（与研判同源）+ live bar；本地库不足时只补当前周期 |
 | `vendor/lightweight-charts.standalone.production.js` | TradingView lightweight-charts v5.3.0（Apache-2.0）本地化产物，K 线弹窗用，不依赖 CDN |
