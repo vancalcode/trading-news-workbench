@@ -272,19 +272,6 @@ def api_premarket_config():
         return jsonify({"ok": False, "error": f"{type(e).__name__}: {e}"}), 500
 
 
-@app.route("/api/monitor/us")
-def api_monitor_us():
-    """兼容旧接口：美股行情已并入 technical_view.json。"""
-    try:
-        with open(os.path.join(BASE, "technical_view.json"), "r", encoding="utf-8") as f:
-            d = json.load(f)
-        return jsonify({"updated_at": d.get("updated_at"), "quotes": d.get("us_quotes", {}),
-                        "anomalies": d.get("us_anomalies", []),
-                        "session_label": d.get("us_session", "")})
-    except Exception as e:
-        return jsonify({"ok": False, "error": str(e)}), 500
-
-
 @app.route("/api/monitor/tech")
 def api_monitor_tech():
     """ICT+PA 技术研判（带观点的盯盘分析）+ 邮件订阅状态"""

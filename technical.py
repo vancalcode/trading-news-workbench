@@ -3,7 +3,7 @@
 技术面分析模块 - 盯盘助手的眼睛
 
 功能：
-  1. 拉6个标的的实时行情（新浪）+ 历史日K（算均线、量能基准）
+  1. 拉A股盯盘标的的实时行情（新浪）+ 历史日K（算均线、量能基准）
   2. 计算涨跌幅、振幅、量能、均线偏离、板块背离、关键位
   3. 按敏感阈值检测异常，返回异常列表
 
@@ -12,14 +12,13 @@
 import os
 import json
 import urllib.request
-from datetime import datetime, date, timedelta
+from datetime import datetime, date
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 with open(os.path.join(BASE, "monitor_rules.json"), encoding="utf-8") as f:
     RULES = json.load(f)
 
 SYMBOLS = RULES["symbols"]
-US_SYMBOLS = RULES.get("us_symbols", [])
 TH = RULES["thresholds"]
 
 
@@ -73,170 +72,6 @@ def fetch_quotes():
                 "change": change, "pct": pct, "high": high, "low": low,
                 "volume": volume, "amount": amount,
                 "amplitude": (high - low) / prev_close * 100 if prev_close else 0,
-            }
-        except (ValueError, IndexError):
-            continue
-    return out
-
-
-def _et_now(now=None):
-    """把北京时间（naive datetime）转成美东时间（tz-aware）。
-    zoneinfo 不可用时按固定 -5 兜底（冬令时偏移，仅降级用）。"""
-    local = now or datetime.now()
-    try:
-        from zoneinfo import ZoneInfo
-        return local.astimezone(ZoneInfo("America/New_York"))
-    except Exception:
-        return (local - timedelta(hours=13)).replace(tzinfo=None)
-
-
-def et_to_local(et_date, et_hhmm):
-    """把美东某日的 HH:MM 转成北京时间 naive datetime。
-    供调度器把美股时点（按 ET 定义）换算成北京时间。"""
-    hh, mm = [int(x) for x in et_hhmm.split(":")]
-    try:
-        from zoneinfo import ZoneInfo
-        et = datetime(et_date.year, et_date.month, et_date.day, hh, mm,
-                      tzinfo=ZoneInfo("America/New_York"))
-        return et.astimezone().replace(tzinfo=None)
-    except Exception:
-        return datetime(et_date.year, et_date.month, et_date.day, hh, mm) + timedelta(hours=13)
-
-
-def is_us_trading_day(at=None):
-    """判断美股当前（或指定 ET 日期）是否交易日，跳过周末 + 官方休市日。
-
-    at: 可选。
-      · None        → 取当前北京时间的 ET 日期（常规用法）
-      · date 对象   → 直接视为【美东日期】（调度器换算时点时用，避免二次转换）
-      · datetime    → 按北京时间转 ET 日期
-
-    返回 (bool, reason)。★必须用美东日期判断——北京时间 11-27 凌晨
-    02:00 实为美东 11-26 感恩节，用北京日期查表会漏判。
-    """
-    from datetime import date as _date
-    if isinstance(at, _date) and not isinstance(at, datetime):
-        et_date = at
-    elif at is not None:
-        et_date = _et_now(at).date()
-    else:
-        et_date = _et_now().date()
-    d = et_date.strftime("%Y-%m-%d")
-    cal = RULES.get("trade_calendar", {})
-    if et_date.weekday() >= 5:
-        return False, "美股周末休市"
-    if d in cal.get("us_holidays", []):
-        return False, "美股节假日休市"
-    return True, ""
-
-
-def _us_session(now=None):
-    """按美东时间判定当前所处交易时段。
-
-    常规时段 09:30-16:00 ET；盘前 04:00-09:30；盘后 16:00-20:00；其余为休市。
-    返回 (code, label)：code ∈ pre / regular / post / closed。
-    用 zoneinfo 自动处理夏令时（EDT/EST），不可用时按固定 -5 兜底。
-    ★ 休市日（含官方节假日）一律 closed，避免休市日仍拉行情被误判异动。
-    """
-    et = _et_now(now)
-    ok, _reason = is_us_trading_day(now)
-    if not ok:
-        return "closed", "休市"
-    t = et.hour * 60 + et.minute
-    if 4 * 60 <= t < 9 * 60 + 30:
-        return "pre", "盘前"
-    if 9 * 60 + 30 <= t < 16 * 60:
-        return "regular", "盘中"
-    if 16 * 60 <= t < 20 * 60:
-        return "post", "盘后"
-    return "closed", "休市"
-
-
-def _parse_ext_time(s):
-    """解析新浪扩展时段时间串，如 'Dec 04 07:59PM EST' → (hour24, minute)。
-
-    只取时分与 AM/PM，日期仅用于校验是否当日；解析失败返回 None。
-    """
-    import re
-    m = re.search(r"(\d{1,2}):(\d{2})\s*(AM|PM)", s or "", re.I)
-    if not m:
-        return None
-    h = int(m.group(1)) % 12
-    if m.group(3).upper() == "PM":
-        h += 12
-    return h, int(m.group(2))
-
-
-def fetch_us_quotes():
-    """
-    拉美股行情（新浪 gb_ 前缀），并按美东时段取对应价格：
-      盘中 → 常规价([1][2][4])；盘前/盘后 → 扩展时段价([22][23][24])仅在
-              扩展时间确属当日且落在对应时段时才采用，否则回退常规价；
-              休市 → 常规收盘价。
-    常规字段：[0]名称 [1]现价 [2]涨跌幅% [3]时间 [4]涨跌额 [5]开盘
-              [6]最高 [7]最低 [8]52周高 [9]52周低 [10]成交量
-    扩展字段：[21]盘前/盘后价 [22]盘前/盘后涨跌幅 [23]盘前/盘后涨跌额
-              [24]盘前/盘后时间(如 'Dec 04 07:59PM EST') [25]收盘时间
-    注意：新浪为延迟行情，非实时逐笔；指数通常无扩展时段数据。
-    """
-    if not US_SYMBOLS:
-        return {}
-    keys = [s["key"] for s in US_SYMBOLS]
-    url = "https://hq.sinajs.cn/list=" + ",".join(keys)
-    try:
-        raw = _fetch(url, encoding="gbk")
-    except Exception:
-        return {}
-    sess, sess_label = _us_session()
-    out = {}
-    for line in raw.split(";"):
-        line = line.strip()
-        if '="' not in line:
-            continue
-        key = line.split("=")[0].replace("var hq_str_", "").strip()
-        vals = line.split('"')[1].split(",")
-        if len(vals) < 10 or not vals[0]:
-            continue
-        try:
-            price = float(vals[1]) if vals[1] else 0
-            pct = float(vals[2]) if vals[2] else 0          # 美股直接给涨跌幅
-            change = float(vals[4]) if vals[4] else 0        # 涨跌额
-            quote_time = vals[3] if len(vals) > 3 else ""
-            price_source = "常规"
-
-            # 盘前/盘后：仅在扩展价有效且时间确属对应时段时切换
-            # 索引经真实接口核对：[21]扩展价 [22]扩展涨跌幅 [23]扩展涨跌额 [24]扩展时间
-            if sess in ("pre", "post") and len(vals) > 24:
-                ext_price = float(vals[21]) if vals[21] else 0
-                ext_time = vals[24] or ""
-                ext_hm = _parse_ext_time(ext_time)
-                if ext_price > 0 and ext_hm:
-                    h, _mi = ext_hm
-                    in_window = (h < 9) if sess == "pre" else (h >= 16 or h < 4)
-                    if in_window:
-                        price = ext_price
-                        pct = float(vals[22]) if vals[22] else 0
-                        change = float(vals[23]) if vals[23] else 0
-                        quote_time = ext_time
-                        price_source = sess_label
-
-            prev_close = price - change if change else price
-            high = float(vals[6]) if vals[6] else price
-            low = float(vals[7]) if vals[7] else price
-            week52_h = float(vals[8]) if vals[8] else 0
-            week52_l = float(vals[9]) if vals[9] else 0
-            # 相对52周区间位置（0=最低，100=最高）
-            pos52 = ((price - week52_l) / (week52_h - week52_l) * 100) if week52_h > week52_l else 50
-            out[key] = {
-                "key": key, "name": vals[0], "price": price, "prev_close": prev_close,
-                "change": change, "pct": pct, "high": high, "low": low,
-                "volume": float(vals[10]) if len(vals) > 10 and vals[10] else 0,
-                "amount": 0, "quote_time": quote_time,
-                "amplitude": (high - low) / prev_close * 100 if prev_close else 0,
-                "week52_pos": round(pos52, 1),
-                "week52_h": week52_h, "week52_l": week52_l,
-                "market": "美股", "session": sess, "session_label": sess_label,
-                "price_source": price_source,
             }
         except (ValueError, IndexError):
             continue
@@ -339,17 +174,15 @@ def is_trading_day():
     return True, ""
 
 
-def analyze(prev_state=None, quotes=None, us_quotes=None):
+def analyze(prev_state=None, quotes=None):
     """
     主分析入口。
     prev_state: 上次巡检的快照 {key: {price, time}}，用于算快捷变动
-    quotes / us_quotes: 外部传入的最新报价（由报价线程统一维护）。
-        传 None 时自行拉取，保持脚本单跑兼容。
+    quotes: 外部传入的最新报价（由报价线程统一维护）；传 None 时自行拉取。
     返回: {"quotes": {...}, "anomalies": [...], "views": {...}}
     """
     ok, reason = is_trading_day()
 
-    # A股行情：非交易日跳过（但美股照常拉，因时差原因周末凌晨仍可能是美股交易时段）
     if quotes is None:
         quotes = fetch_quotes() if ok else {}
     elif not ok:
@@ -483,81 +316,8 @@ def analyze(prev_state=None, quotes=None, us_quotes=None):
                     "value": gap,
                 })
 
-    # ===== 美股标的 =====
-    # 美股不受A股交易日历限制，独立拉取与检测
-    if us_quotes is None:
-        us_quotes = fetch_us_quotes()
-    us_anomalies = []
-    for s in US_SYMBOLS:
-        key = s["key"]
-        uq = us_quotes.get(key)
-        if not uq:
-            continue
-        sym_anoms = []
-
-        # 美股日内涨跌（阈值同A股，但指数与个股分开看）
-        drop_th = TH["intraday_drop_pct"]
-        rise_th = TH["intraday_rise_pct"]
-        if uq["pct"] <= -drop_th or uq["pct"] >= rise_th:
-            sym_anoms.append({
-                "type": "美股异动", "level": "high" if abs(uq["pct"]) >= 3 else "mid",
-                "desc": f"{s['name']} 日内{'涨' if uq['pct']>0 else '跌'} {abs(uq['pct']):.2f}%",
-                "value": uq["pct"],
-            })
-
-        # 相对上次巡检（美股快照独立）
-        if prev_state and key in prev_state:
-            p0 = prev_state[key].get("price", uq["price"])
-            if p0:
-                quick = (uq["price"] - p0) / p0 * 100
-                uq["quick_pct"] = round(quick, 3)
-                if abs(quick) >= TH["quick_move_pct"]:
-                    sym_anoms.append({
-                        "type": "美股急涨跌", "level": "high",
-                        "desc": f"{s['name']} 较上次巡检{'涨' if quick>0 else '跌'} {abs(quick):.2f}%",
-                        "value": quick,
-                    })
-                elif TH.get("record_micro") and abs(quick) >= TH.get("micro_min_pct", 0.01):
-                    sym_anoms.append({
-                        "type": "美股微幅", "level": "micro",
-                        "desc": f"{s['name']} 较上次微{'涨' if quick>0 else '跌'} {abs(quick):.3f}%",
-                        "value": quick,
-                    })
-
-        # 振幅：美股个股通常波动更大，用高阈值
-        if uq["amplitude"] >= TH["amplitude_pct_high"] * 1.5:
-            sym_anoms.append({
-                "type": "美股振幅", "level": "mid",
-                "desc": f"{s['name']} 日内振幅 {uq['amplitude']:.2f}%",
-                "value": uq["amplitude"],
-            })
-
-        # 52周位置极端（逼近新高/新低）
-        if uq.get("week52_pos", 50) >= 95:
-            sym_anoms.append({
-                "type": "52周高位", "level": "low",
-                "desc": f"{s['name']} 逼近52周新高（当前处于区间 {uq['week52_pos']}%）",
-                "value": uq["week52_pos"],
-            })
-        elif uq.get("week52_pos", 50) <= 5:
-            sym_anoms.append({
-                "type": "52周低位", "level": "low",
-                "desc": f"{s['name']} 逼近52周新低（当前处于区间 {uq['week52_pos']}%）",
-                "value": uq["week52_pos"],
-            })
-
-        for a in sym_anoms:
-            a["symbol"] = key
-            a["symbol_name"] = s["name"]
-            a["keywords"] = s["keywords"]
-            a["market"] = "美股"
-            us_anomalies.append(a)
-
-    # 生成快照（A股+美股合并，美股key带前缀避免冲突）
     snapshot = {k: {"price": v["price"], "time": datetime.now().strftime("%H:%M:%S")}
                 for k, v in quotes.items()}
-    snapshot.update({k: {"price": v["price"], "time": datetime.now().strftime("%H:%M:%S")}
-                     for k, v in us_quotes.items()})
 
     # PA + 多周期均线研判（日线/60分定趋势，15分定方向，5分定点位）
     views = {}
@@ -580,7 +340,7 @@ def analyze(prev_state=None, quotes=None, us_quotes=None):
                 }
 
             views = ictpa.build_view_all(
-                quotes, us_quotes,
+                quotes,
                 lambda k: stock_klines.get(k, []) or fetch_kline_cached(k),
                 fetch_quotes_fn=fetch_quotes,
                 fetch_intraday_fn=(lambda k: fetch_intraday_cached(k, intra_tf, intra_bars))
@@ -593,7 +353,6 @@ def analyze(prev_state=None, quotes=None, us_quotes=None):
 
     return {"trading_day": ok, "a_share_reason": reason,
             "quotes": quotes, "anomalies": anomalies,
-            "us_quotes": us_quotes, "us_anomalies": us_anomalies,
             "views": views,
             "snapshot": snapshot, "checked_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S")}
 

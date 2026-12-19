@@ -4,16 +4,7 @@
     "sz399006": true,
     "sh000001": true,
     "sh512480": true,
-    "sh512800": false,
-    "gb_ant": false,
-    "gb_nvda": false,
-    "gb_amd": false,
-    "gb_sox": false,
-    "gb_msft": false,
-    "gb_inx": false,
-    "gb_ixic": false,
-    "gb_tsm": false,
-    "gb_aapl": false
+    "sh512800": false
   },
   "watchlist": {
     "okx_NVDA-USDT-SWAP": false,
@@ -28,5 +19,5 @@
     "sh688018": false,
     "sz300613": false
   },
-  "updated_at": "2026-12-18 14:02:04"
+  "updated_at": "2026-12-19 16:59:42"
 }

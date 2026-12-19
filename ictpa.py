@@ -17,13 +17,12 @@ PA + 多周期均线研判引擎 —— 盯盘助手的"大脑"
   5. 区间位置：价格处于近 N 根 K 线区间的位置（纯 PA 概念，非斐波那契）
 
 输出：{key: analysis}，每个 analysis 含 zones / structure / ma / entry /
-     reaction / view(研判)。美股日K可用时走完整分析，否则降级 limited。
+     reaction / view(研判)。
 
 技术指标是概率语言，不是确定性预言。所有 view 均为规则推断，非投资建议。
 """
 import os
 import json
-import urllib.request
 from datetime import datetime
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -63,63 +62,6 @@ def _uniq_near(vals, tol=0.002):
         if not out or abs(v - out[-1]) / max(abs(out[-1]), 1e-9) > tol:
             out.append(v)
     return out
-
-
-# ---------- 美股日K（保留原有双源拉取） ----------
-def _us_symbol(key):
-    return "us" + key.replace("gb_", "").upper()
-
-
-def fetch_us_kline(key, datalen=40):
-    code = key.replace("gb_", "").upper()
-    url = (f"https://stock.finance.sina.com.cn/usstock/api/jsonp.php/var%20_k=/"
-           f"US_MinKService.getDailyK?symbol={code}")
-    try:
-        req = urllib.request.Request(url, headers={
-            "User-Agent": "Mozilla/5.0", "Referer": "https://finance.sina.com.cn/"})
-        raw = urllib.request.urlopen(req, timeout=15).read().decode("utf-8", errors="ignore")
-        js = raw[raw.find("=(") + 2: raw.rfind(")")]
-        arr = json.loads(js)
-        bars = [{"day": r.get("d", ""), "open": _num(r.get("o")), "close": _num(r.get("c")),
-                 "high": _num(r.get("h")), "low": _num(r.get("l")), "volume": _num(r.get("v"))}
-                for r in arr]
-        return bars[-datalen:] if bars else _fetch_us_kline_tencent(key, datalen)
-    except Exception:
-        return _fetch_us_kline_tencent(key, datalen)
-
-
-def _fetch_us_kline_tencent(key, datalen=40):
-    sym = _us_symbol(key)
-    url = f"https://web.ifzq.gtimg.cn/appstock/app/usfqkline/get?param={sym},day,,,{datalen},qfq"
-    try:
-        req = urllib.request.Request(url, headers={
-            "User-Agent": "Mozilla/5.0", "Referer": "https://gu.qq.com/"})
-        raw = urllib.request.urlopen(req, timeout=12).read().decode("utf-8", errors="ignore")
-        node = json.loads(raw).get("data", {}).get(sym, {})
-        arr = node.get("day") or node.get("qfqday") or []
-        bars = [{"day": r[0], "open": _num(r[1]), "close": _num(r[2]),
-                 "high": _num(r[3]), "low": _num(r[4]), "volume": _num(r[5])} for r in arr]
-        return bars[-datalen:] if len(bars) >= 10 else []
-    except Exception as e:
-        print(f"  [PA] 美股日K {key} 双源均失败: {type(e).__name__}")
-        return []
-
-
-_US_KL_CACHE = {}
-
-
-def fetch_us_kline_cached(key, datalen=40, ttl=None):
-    import time
-    ttl = ttl if ttl is not None else RULES.get("refresh", {}).get("daily_kline_ttl_seconds", 1800)
-    now = time.time()
-    hit = _US_KL_CACHE.get(key)
-    if hit and now - hit[0] < ttl:
-        return hit[1]
-    bars = fetch_us_kline(key, datalen)
-    if bars:
-        _US_KL_CACHE[key] = (now, bars)
-        return bars
-    return hit[1] if hit else bars
 
 
 # ---------- 1. 摆动点（纯 PA） ----------
@@ -684,60 +626,14 @@ def analyze_symbol(sym, quote, kline, tf=15, multi=None):
     return base
 
 
-def analyze_limited(sym, quote):
-    """美股无可用日K时的降级研判（已去除 ICT 措辞）。"""
-    key, name = sym["key"], sym.get("name", sym["key"])
-    price, pct = _num(quote.get("price")), _num(quote.get("pct"))
-    high, low = _num(quote.get("high")), _num(quote.get("low"))
-    w52h, w52l = _num(quote.get("week52_h")), _num(quote.get("week52_l"))
-    pos52 = _num(quote.get("week52_pos"), 50)
-
-    if pos52 >= 80:
-        stance, zone = "偏多(高位)", "52周高位区，追高性价比低，注意上方抛压"
-    elif pos52 <= 20:
-        stance, zone = "偏空(低位)", "52周低位区，等待下探后企稳信号"
-    else:
-        stance, zone = "中性", "52周区间中枢，方向未明"
-
-    rng = high - low
-    clv = ((price - low) / rng) if rng else 0.5
-    pa = "当日收盘偏强" if clv > 0.6 else ("当日收盘偏弱" if clv < 0.4 else "当日多空均衡")
-
-    return {
-        "key": key, "name": name, "price": price, "pct": round(pct, 2),
-        "data_level": "limited",
-        "zones": {
-            "supports": [{"low": low, "high": round(low + rng * 0.2, 4), "center": round(low + rng * 0.1, 4),
-                          "touches": 1, "dist_pct": round(_pct(price, low), 2)}] if low else [],
-            "resistances": [{"low": round(high - rng * 0.2, 4), "high": high, "center": round(high - rng * 0.1, 4),
-                             "touches": 1, "dist_pct": round(_pct(price, high), 2)}] if high else [],
-        },
-        "ma": {}, "entry": None, "range_pos": None,
-        "structure": {"trend": "数据受限", "event": "无多周期K线",
-                      "detail": "行情接口未提供可用K线，仅用52周区间+当日高低做粗略定位"},
-        "reaction": {"at": "52周区间定位(非精确支撑压力)", "zone": None,
-                     "signals": [f"52周位置{pos52}%", pa], "verdict": "数据受限"},
-        "view": {
-            "stance": stance, "confidence": "低",
-            "headline": f"{name} {stance}（数据受限）",
-            "reasoning": f"52周位置{pos52}%——{zone}；{pa}。因缺少可用K线，多周期均线与精确支撑压力暂无法计算，研判仅供参考",
-            "trigger": "需接入可用K线数据源后才能给出精确点位",
-            "invalidation": "—", "target": f"52周区间 {w52l:g} — {w52h:g}" if w52h and w52l else "—",
-            "score": 0,
-        },
-        "asof": datetime.now().strftime("%Y-%m-%d %H:%M"),
-    }
-
-
-def build_view_all(a_quotes, us_quotes, fetch_kline_fn, fetch_quotes_fn=None,
+def build_view_all(a_quotes, fetch_kline_fn, fetch_quotes_fn=None,
                    fetch_intraday_fn=None, fetch_multi_fn=None, intra_tf=None):
     """
-    构建全部标的技术研判。返回 {key: analysis}。
+    构建A股全部标的技术研判。返回 {key: analysis}。
 
-    A股：优先多周期（日线 + 60分 + 15分 + 5分），fetch_multi_fn(key) 返回
-         {"daily": [...], "m60": [...], "m15": [...], "m5": [...]}；
-         未传时退回旧的 fetch_kline_fn / fetch_intraday_fn 组合。
-    美股：日K可用走完整分析，否则降级 limited。
+    优先多周期（日线 + 60分 + 15分 + 5分），fetch_multi_fn(key) 返回
+    {"daily": [...], "m60": [...], "m15": [...], "m5": [...]}；
+    未传时退回旧的 fetch_kline_fn / fetch_intraday_fn 组合。
     """
     tf = intra_tf or INTRADAY_CFG.get("tf", 15)
     use_intra = bool(fetch_intraday_fn or fetch_multi_fn) and INTRADAY_CFG.get("enabled", True)
@@ -779,29 +675,13 @@ def build_view_all(a_quotes, us_quotes, fetch_kline_fn, fetch_quotes_fn=None,
         except Exception as e:
             print(f"  [PA] {sym['name']} 失败: {type(e).__name__} {str(e)[:60]}")
 
-    for sym in RULES.get("us_symbols", []):
-        key = sym["key"]
-        q = us_quotes.get(key)
-        if not q:
-            continue
-        try:
-            kline = fetch_us_kline_cached(key)
-            if kline:
-                multi = {"ma": {"daily": ma_state(kline, MA_FAST, MA_SLOW, "ma", 2, "日线MA")},
-                         "daily_bars": kline}
-                out[key] = analyze_symbol(sym, q, kline, tf=240, multi=multi)
-                continue
-        except Exception as e:
-            print(f"  [PA] 美股研判 {sym['name']} 失败: {type(e).__name__} {str(e)[:60]}")
-        out[key] = analyze_limited(sym, q)
     return out
 
 
 if __name__ == "__main__":
     import technical
     a = technical.fetch_quotes()
-    us = technical.fetch_us_quotes()
-    views = build_view_all(a, us, lambda k: technical.fetch_kline(k))
+    views = build_view_all(a, lambda k: technical.fetch_kline(k))
     for key, v in views.items():
         view = v["view"]
         print(f"\n{'=' * 60}")

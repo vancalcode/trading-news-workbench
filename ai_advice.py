@@ -83,8 +83,7 @@ def _market_context():
         vw = v.get("view") or {}
         out.append({"name": v.get("name") or k, "pct": v.get("pct"),
                     "stance": vw.get("stance"), "trend": (v.get("structure") or {}).get("trend")})
-    return {"indexes": out, "anomalies": len(tv.get("anomalies") or []),
-            "us_anomalies": len(tv.get("us_anomalies") or [])}
+    return {"indexes": out, "anomalies": len(tv.get("anomalies") or [])}
 
 
 def _sentiment():

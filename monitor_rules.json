@@ -1,124 +1,4 @@
 {
-  "us_symbols": [
-    {
-      "key": "gb_sox",
-      "name": "费城半导体",
-      "type": "us_index",
-      "keywords": [
-        "费城半导体",
-        "SOX",
-        "芯片",
-        "半导体",
-        "出口管制"
-      ],
-      "int_level": 2
-    },
-    {
-      "key": "gb_ixic",
-      "name": "纳斯达克",
-      "type": "us_index",
-      "keywords": [
-        "纳斯达克",
-        "美股",
-        "科技股",
-        "降息",
-        "美联储"
-      ],
-      "int_level": 1
-    },
-    {
-      "key": "gb_inx",
-      "name": "标普500",
-      "type": "us_index",
-      "keywords": [
-        "标普500",
-        "美股",
-        "美联储",
-        "非农",
-        "通胀"
-      ],
-      "int_level": 1
-    },
-    {
-      "key": "gb_nvda",
-      "name": "英伟达",
-      "type": "us_stock",
-      "keywords": [
-        "英伟达",
-        "NVDA",
-        "AI芯片",
-        "GPU",
-        "财报",
-        "出口管制"
-      ],
-      "int_level": 2
-    },
-    {
-      "key": "gb_msft",
-      "name": "微软",
-      "type": "us_stock",
-      "keywords": [
-        "微软",
-        "MSFT",
-        "Azure",
-        "AI",
-        "云计算",
-        "财报"
-      ],
-      "int_level": 1
-    },
-    {
-      "key": "gb_aapl",
-      "name": "苹果",
-      "type": "us_stock",
-      "keywords": [
-        "苹果",
-        "AAPL",
-        "iPhone",
-        "财报",
-        "供应链"
-      ],
-      "int_level": 1
-    },
-    {
-      "key": "gb_ant",
-      "name": "Anthropic",
-      "type": "us_stock",
-      "keywords": [
-        "Anthropic",
-        "Claude",
-        "AI大模型",
-        "融资"
-      ],
-      "int_level": 2
-    },
-    {
-      "key": "gb_amd",
-      "name": "AMD",
-      "type": "us_stock",
-      "keywords": [
-        "AMD",
-        "超威半导体",
-        "AI芯片",
-        "GPU",
-        "财报"
-      ],
-      "int_level": 2
-    },
-    {
-      "key": "gb_tsm",
-      "name": "台积电",
-      "type": "us_stock",
-      "keywords": [
-        "台积电",
-        "TSM",
-        "晶圆代工",
-        "先进封装",
-        "财报"
-      ],
-      "int_level": 2
-    }
-  ],
   "sectors": [
     {
       "key": "sh512800",
@@ -459,48 +339,6 @@
       "market": "A股"
     }
   ],
-  "us_checkpoints": [
-    {
-      "et_time": "08:00",
-      "label": "美股盘前",
-      "market": "美股"
-    },
-    {
-      "et_time": "09:30",
-      "label": "美股开盘",
-      "market": "美股"
-    },
-    {
-      "et_time": "09:35",
-      "label": "开盘+5分",
-      "market": "美股"
-    },
-    {
-      "et_time": "09:40",
-      "label": "开盘+10分",
-      "market": "美股"
-    },
-    {
-      "et_time": "10:00",
-      "label": "开盘+30分",
-      "market": "美股"
-    },
-    {
-      "et_time": "12:00",
-      "label": "盘中",
-      "market": "美股"
-    },
-    {
-      "et_time": "14:00",
-      "label": "盘中",
-      "market": "美股"
-    },
-    {
-      "et_time": "15:30",
-      "label": "尾盘",
-      "market": "美股"
-    }
-  ],
   "thresholds": {
     "intraday_drop_pct": 0.7,
     "intraday_rise_pct": 0.7,
@@ -679,22 +517,6 @@
   },
   "trade_calendar": {
     "skip_weekend": true,
-    "us_holidays": [
-      "2026-01-01",
-      "2026-01-19",
-      "2026-02-16",
-      "2026-04-03",
-      "2026-05-25",
-      "2026-06-19",
-      "2026-07-03",
-      "2026-09-07",
-      "2026-11-26",
-      "2026-12-25"
-    ],
-    "us_early_close": [
-      "2026-11-27",
-      "2026-12-24"
-    ],
     "holidays": [
       "2026-01-01",
       "2026-01-02",
@@ -742,7 +564,6 @@
   },
   "refresh": {
     "quote_seconds": 30,
-    "us_quote_ttl_seconds": 60,
     "analysis_seconds": 30,
     "quotes_ttl_seconds": 90,
     "daily_kline_ttl_seconds": 1800,
