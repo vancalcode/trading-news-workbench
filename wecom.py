@@ -176,18 +176,23 @@ def _alert_block(blk, lines):
     lines.append("")
 
 
-def _generic_block(blk, lines):
-    """盯盘中心巡检报告：只留块名前两行，避免消息过长。"""
+def _generic_block(blk, lines, max_lines=12):
+    """盯盘中心巡检报告：尽量完整展示；只有真超长才给明确条数提示。
+
+    旧版固定每块只留 2 行，消息明明远低于 4096 字节上限也被截成一片"…"，
+    既看不全也不知道丢了多少。现在按内容全量铺开，字节预算由 build_markdown
+    统一把关；单行超长才加省略号，块级省略则写明剩余条数。
+    """
     name = _plain(blk.get("name"))
     text_lines = [x.strip() for x in _plain(blk.get("text")).splitlines() if x.strip()]
     if not name and not text_lines:
         return
     if name:
         lines.append(f"**{name}**")
-    for ln in text_lines[:2]:
-        lines.append(f"> {ln[:90]}")
-    if len(text_lines) > 2:
-        lines.append("> …")
+    for ln in text_lines[:max_lines]:
+        lines.append(f"> {_clip(ln, 120)}")
+    if len(text_lines) > max_lines:
+        lines.append(f"> …另有 {len(text_lines) - max_lines} 条，详见工作台")
     lines.append("")
 
 
@@ -224,13 +229,16 @@ def build_markdown(report):
     # 按 UTF-8 字节截断，避免超过 Webhook 4096 字节上限；保证不在中文字符中间断开
     out = []
     size = 0
-    for line in lines:
+    dropped = 0
+    for i, line in enumerate(lines):
         b = len((line + "\n").encode("utf-8"))
         if size + b > MAX_BYTES:
-            out.append("> …（内容过长已截断）")
+            dropped = len(lines) - i
             break
         out.append(line)
         size += b
+    if dropped:
+        out.append(f"> …后续 {dropped} 行超出单条消息上限，详见工作台")
     return "\n".join(out).strip()
 
 
@@ -260,6 +268,12 @@ def send_markdown(content):
 
 def _cut(s, n):
     return str(s or "")[:n]
+
+
+def _clip(s, n):
+    """单行截断并留标记，避免看的人误以为原文就是省略号结尾。"""
+    s = str(s or "")
+    return s if len(s) <= n else s[:n - 1] + "…"
 
 
 def build_card(blk):

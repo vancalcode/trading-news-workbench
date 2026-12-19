@@ -268,6 +268,16 @@ def refresh_view(verbose=False):
             alerts.evaluate(payload)
         except Exception as e:
             print(f"[个股预警] 评估失败: {type(e).__name__} {e}")
+
+        # 数据落盘后，若开启 AI 建议，立刻用这份快照生成建议（同一 5 分钟时点）
+        try:
+            import ai_advice
+            if ai_advice.load_config().get("enabled", True):
+                threading.Thread(target=ai_advice.refresh,
+                                 kwargs={"asof": payload.get("updated_at")},
+                                 daemon=True, name="ai-advice-round").start()
+        except Exception as e:
+            print(f"[AI建议] 触发失败: {type(e).__name__} {e}")
         if verbose:
             print(f"[个股研判] {len(views)} 只自选股已刷新")
         return payload

@@ -357,11 +357,16 @@ def _view_sort_key(item):
     return (group, -pct, name)
 
 
-def build_report(result, anomalies, related, judgement, trigger, us_anomalies=None):
-    """生成巡检报告（同时用于邮件和日志）"""
+def build_report(result, anomalies, related, judgement, trigger, us_anomalies=None, sub_keys=None):
+    """生成巡检报告（同时用于邮件和日志）
+
+    sub_keys: 已开启预警的标的 key 集合。传入时技术研判块只保留这些标的，
+              保证「卡片没开预警的标的不进推送」；None 表示不过滤（兼容旧调用）。
+    """
     now = datetime.now()
     ts = now.strftime("%Y-%m-%d %H:%M")
     us_anomalies = us_anomalies or []
+    allowed = set(sub_keys) if sub_keys is not None else None
     # 标题：A股+美股取最严重的异常
     level_order = {"high": 3, "mid": 2, "low": 1, "micro": 0}
     all_anoms = list(anomalies) + list(us_anomalies)
@@ -396,6 +401,9 @@ def build_report(result, anomalies, related, judgement, trigger, us_anomalies=No
     views = (result.get("views") or {})
     if views:
         focus_keys = list(dict.fromkeys([a.get("symbol") for a in anomalies + us_anomalies if a.get("symbol")]))
+        # 未开启预警的标的不进研判块（否则会绕过上面的异动过滤，把内容带进推送）
+        if allowed is not None:
+            focus_keys = [k for k in focus_keys if k in allowed]
         # ★ 按指定顺序展示：A股大盘 → 半导体 → 消费 → 银行 → 美股；组内异动幅度降序。
         # 用户反馈"最新巡检的跑最后"——根因是这里按 anomalies 检测顺序（A股异常在前、
         # 美股在后）拼接，导致刚巡检出的美股/后来者沉底。改为稳定分组排序。
@@ -425,9 +433,11 @@ def build_report(result, anomalies, related, judgement, trigger, us_anomalies=No
     else:
         blocks.append({"name": "催化事件", "text": "本轮未追查到明确催化事件，按技术面信号判断（事件仅作加分项）。", "tone": "gray"})
 
-    # 美股（独立区块）：全部列出，按标的合并
+    # 美股（独立区块）：全部列出，按标的合并；无订阅美股标的时整块省略
     us_quotes = result.get("us_quotes", {})
-    if us_quotes:
+    us_sub = bool(us_anomalies) or (allowed is None) or any(
+        k.startswith("gb_") for k in (allowed or ()))
+    if us_quotes and us_sub:
         us_lines = _group_anoms(us_anomalies)
         if not us_lines:
             us_lines.append("• 美股各标的运行平稳")
@@ -525,6 +535,23 @@ def refresh_view(verbose=False):
 
 # ---------- 主巡检流程 ----------
 
+def _cn_reportable(now=None):
+    """A 股是否处于可推送『日内异动』的交易时段。
+
+    非交易日 / 收盘后，quotes 里仍是当日 15:00 的定格数据。若照常推送，
+    每个美股时点巡检都会把同一批收盘数据当成新的『日内异动』重发一遍。
+    页面研判照常展示，这里只控制『是否进入巡检报告/通知』。
+    """
+    now = now or datetime.now()
+    cal = RULES.get("trade_calendar", {})
+    if cal.get("skip_weekend", True) and now.weekday() >= 5:
+        return False
+    if now.strftime("%Y-%m-%d") in cal.get("holidays", []):
+        return False
+    hm = now.hour * 60 + now.minute
+    return (9 * 60 + 30 <= hm <= 11 * 60 + 30) or (13 * 60 <= hm <= 15 * 60)
+
+
 def inspect(trigger="自动巡检", send_mail=True, verbose=True, result=None):
     """
     执行一次完整巡检：刷新视图 → 追查催化事件 → 影响面打分 → 报告 → 邮件 → 写日志。
@@ -545,24 +572,41 @@ def inspect(trigger="自动巡检", send_mail=True, verbose=True, result=None):
     # 订阅开关：未订阅的标的即使异动也不进报告、不发邮件（页面照常展示全部研判）
     sub_data = subs.load()
     raw_count = len(anomalies) + len(us_anomalies)
+
+    # A 股时段闸门：非交易时段（收盘后/午休/节假日）的 A 股异动是当日定格数据，
+    # 不当作新的『日内异动』推送；美股 7×24 时差巡检不受影响。
+    cn_stale = 0
+    if not _cn_reportable():
+        cn_stale = len(anomalies)
+        anomalies = []
+
+    # 订阅开关：未开启预警的标的，整条不进入报告/通知（异动、研判、标题、影响面、买卖参考）
     anomalies = [a for a in anomalies if subs.is_on("monitor", a.get("symbol"), sub_data)]
     us_anomalies = [a for a in us_anomalies if subs.is_on("monitor", a.get("symbol"), sub_data)]
-    muted = raw_count - (len(anomalies) + len(us_anomalies))
+    muted = raw_count - cn_stale - (len(anomalies) + len(us_anomalies))
+
+    # 订阅标的集合：技术研判块只保留这些标的，避免未开预警的标的"借研判块"进入推送
+    sub_keys = [k for k in (result.get("views") or {}) if subs.is_on("monitor", k, sub_data)]
 
     if verbose:
-        print(f"  技术面：A股{len(result.get('quotes', {}))}标的/{len(anomalies)}异常，"
-              f"美股{len(us_quotes)}标的/{len(us_anomalies)}异常"
+        print(f"  技术面：A股{len(result.get('quotes', {}))}标的/{len(anomalies)}异常"
+              + (f"（{cn_stale} 条收盘定格数据已跳过）" if cn_stale else "")
+              + f"，美股{len(us_quotes)}标的/{len(us_anomalies)}异常"
               + (f"（另有 {muted} 条异动属未订阅标的，已跳过）" if muted else ""))
 
     # 2. 无异常：只记一条精简日志，不发邮件
     if not anomalies and not us_anomalies:
-        note = ("各标的运行平稳，未触发阈值" if not muted
-                else f"{muted} 条异动属于未订阅邮件的标的，已跳过（未发邮件）")
+        if cn_stale:
+            note = f"A股非交易时段，{cn_stale} 条收盘定格数据未推送；美股运行平稳"
+        elif not muted:
+            note = "各标的运行平稳，未触发阈值"
+        else:
+            note = f"{muted} 条异动属于未订阅邮件的标的，已跳过（未发邮件）"
         save_log_entry({"time": result["checked_at"], "trigger": trigger, "anomalies": 0,
                         "us_anomalies": 0, "signal": "中性震荡", "report": None, "mail": None,
-                        "muted": muted, "note": note})
+                        "muted": muted, "cn_stale": cn_stale, "note": note})
         return {"anomalies": 0, "us_anomalies": 0, "signal": "中性震荡",
-                "mail": None, "muted": muted}
+                "mail": None, "muted": muted, "cn_stale": cn_stale}
 
     # 3. ★ 事件驱动不再作为"记不记、发不发"的门槛，只作为加分项与标题来源。
     #    旧逻辑要求「技术异动 + 90 分钟内明确事件」同时成立才记录，导致盘中绝大多数
@@ -583,7 +627,8 @@ def inspect(trigger="自动巡检", send_mail=True, verbose=True, result=None):
     judgement = judge_impact(anomalies, related, liquidity, us_anomalies)
 
     # 5. 生成报告
-    report = build_report(result, anomalies, related, judgement, trigger, us_anomalies)
+    report = build_report(result, anomalies, related, judgement, trigger, us_anomalies,
+                          sub_keys=sub_keys)
     report["event_driven"] = bool(related)
     report["events"] = [{
         "title": r["msg"].get("title", ""),
@@ -618,7 +663,7 @@ def inspect(trigger="自动巡检", send_mail=True, verbose=True, result=None):
     save_log_entry({
         "time": result["checked_at"], "trigger": trigger,
         "anomalies": len(anomalies), "us_anomalies": len(us_anomalies),
-        "muted": muted,
+        "muted": muted, "cn_stale": cn_stale,
         "event_driven": bool(related), "event_count": len(related),
         "signal": judgement["signal"],
         "score": judgement["score"], "report": report, "mail": notify_result,

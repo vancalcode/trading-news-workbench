@@ -580,7 +580,7 @@
   <!-- ===== Tab 2: 盯盘中心 ===== -->
   <div class="tab-pane" id="pane-monitor">
   <div class="pane-bar mon-pane-bar">
-    <p class="pane-title"><span class="live-dot"></span>盘中准实时 · 报价与研判 30 秒同步刷新</p>
+    <p class="pane-title"><span class="live-dot"></span>盘中准实时 · 报价与研判 30 秒刷新</p>
     <div class="refresh-box">
       <div class="rt"><span class="rt-label">报价</span><b id="qUpd">加载中…</b></div>
       <span id="qDot" class="auto-dot ok" title="报价刷新正常"></span>
@@ -624,7 +624,7 @@
   <!-- ===== Tab 3: 个股盯盘 ===== -->
   <div class="tab-pane" id="pane-stock">
   <div class="pane-bar mon-pane-bar">
-    <p class="pane-title"><span class="live-dot"></span>自选个股 · 每 30 秒同步刷新</p>
+    <p class="pane-title"><span class="live-dot"></span>自选个股 · 每 5 分钟同步（数据/研判/预警/AI 同一时点）</p>
     <div class="refresh-box">
       <div class="rt"><span class="rt-label">更新</span><b id="wlUpd">加载中…</b></div>
       <button class="btn" id="wlRefreshBtn">↻ 刷新</button>
@@ -1062,9 +1062,7 @@ function viewGroup(v){
 }
 function sortViews(list){
   return [...list].sort((a,b)=>{
-    // 预警开关：开在前、关在后（关掉邮件的标的沉到底部）
-    const sa=subOn("monitor",a.key)?0:1, sb=subOn("monitor",b.key)?0:1;
-    if(sa!==sb) return sa-sb;
+    // 只按板块分组+波动排序：邮件预警开关仅影响是否发信，不改变标的归属与可见性
     const ga=viewGroup(a),gb=viewGroup(b);
     if(ga!==gb) return ga-gb;
     const pa=Math.abs(a.pct||0),pb=Math.abs(b.pct||0);
@@ -1172,7 +1170,7 @@ function renderTech(d){
     box.innerHTML='<div class="mon-empty" style="grid-column:1/-1">该分类暂无标的</div>'; return;
   }
 
-  let lastGroup=-1, lastOff=null;
+  let lastGroup=-1;
   const cards=list.map(v=>{
     const vw=v.view||{};
     const stance=vw.stance||"中性";
@@ -1222,13 +1220,8 @@ function renderTech(d){
     const actBlock=`<div class="ta-action ${actCls}"><div class="lbl">操作提示（概率推演·非投资建议）</div><div class="txt">${escHtml(actTxt)}</div></div>`;
 
     const g=viewGroup(v);
-    const off=!subOn("monitor",v.key);
     let head="";
-    if(off!==lastOff){
-      lastOff=off; lastGroup=-1;
-      if(off) head+=`<div class="ta-group off"><span>未订阅预警邮件（不发邮件）</span></div>`;
-    }
-    if(!off&&g!==lastGroup){
+    if(g!==lastGroup){
       lastGroup=g;
       head+=`<div class="ta-group"><span>${GROUP_NAME[g]||"其他"}</span></div>`;
     }
@@ -1601,7 +1594,7 @@ document.getElementById("wlRefreshBtn").addEventListener("click",async function(
   finally{ btn.disabled=false; }
 });
 loadWatchlist();
-setInterval(loadWatchlist, 30000);   // 个股列表 30 秒：报价与研判已同步刷新，同一时间戳
+setInterval(loadWatchlist, 60000);   // 个股列表 60 秒轮询：数据每 5 分钟一轮，AI 与行情同一时点
 
 /* ============ K 线弹窗（TradingView lightweight-charts，本地 vendor） ============ */
 const KL_TF=[{id:"1D",label:"日线"},{id:"60m",label:"60分"},{id:"15m",label:"15分"},{id:"5m",label:"5分"}];

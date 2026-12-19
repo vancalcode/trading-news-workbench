@@ -1,102 +1,32 @@
 {
-  "updated_at": "2026-12-05 13:41:19",
-  "source": "华尔街见闻+新浪7x24",
-  "scanned": 60,
-  "kept": 6,
-  "dropped": 49,
-  "dedup_removed": 5,
+  "updated_at": "2026-12-19 13:37:10",
+  "source": "华尔街见闻+新浪7x24+加密RSS(Cointelegraph+Decrypt)",
+  "scanned": 117,
+  "kept": 62,
+  "dropped": 53,
+  "dedup_removed": 2,
   "messages": [
     {
-      "id": "sina-5260464",
-      "title": "【五角大楼首席技术官：美国超六成AI词元用在中国开源AI模型上】近日，五角大楼首席技术官埃米尔·迈克尔透露，在美国消耗的",
-      "desc": "【五角大楼首席技术官：美国超六成AI词元用在中国开源AI模型上】近日，五角大楼首席技术官埃米尔·迈克尔透露，在美国消耗的人工智能（AI）词元（Token）中，已有超过60%用在中国企业开发的开源AI模型上。他认为，美国也需要发展自己的开源模型。 据彭博社当地时间12月3日报道，迈克尔在接受采访时说，如果美国缺乏本土替代选项，将会逐渐依赖中国的开源模型。他支持美国发展自己的开源模型，为企业提供比闭源模型更具性价比的选项。 美国风险投资机构门罗风投11月3日发布的《2026年企业AI现状报告》显示，在美国企业开源模型支出中，投向中国模型上的占比达89%。其中，月之暗面Kimi占61%，深度求索DeepSeek占15%，智谱AI的GLM占11%，阿里巴巴通义千问占3%；美国Meta的Llama仅占7%。 当地时间12月1日，黄仁勋在出席美国国会闭门听证会的书面开场陈述中表示，开源模型对美国在人工智能领域的领先地位和创新自由具有重要意义。他说，这些开源模型能让初创企业打造新业务，让既有企业自我再造。打造人工智能的自由不应仅限于少数几家公司。 （环球网）",
+      "id": "sina-5291549",
+      "title": "【今日特朗普要闻】\n1、芯片产地表态：据中新社，12月18日，特朗普被问及美国先进半导体出口管制问题时，多次强调芯片是“",
+      "desc": "【今日特朗普要闻】\n1、芯片产地表态：据中新社，12月18日，特朗普被问及美国先进半导体出口管制问题时，多次强调芯片是“中国制造”，并称确切来说是在“中国台湾”制造的。\n2、驻韩美军费用：特朗普18日会见韩国总统李在明时称，双方正努力达成协议，既让美军继续驻韩，又让各方满意，并抱怨美国对韩贸易逆差“非常大”，却“基本上免费”向韩国提供4.5万名士兵，这“不公平”。\n3、美联储理事库克：特朗普当地时间周五称他“想”解雇美联储理事库克，理由是她“不称职”“不诚实”，并称美联储应该降低利率。\n4、内阁“团结”：特朗普称财政部长贝森特与商务部长卢特尼克周五会面后达成“团结一致”，并表示卢特尼克听证会上归咎贝森特一事“已经基本解决了”。\n5、古巴问题：被问及可能对古巴采取行动时，特朗普表示不想讨论此事，但认为古巴在两年内将发生重大变化。",
       "source": "新浪7x24",
-      "time": "2026-12-05 13:19:23",
+      "time": "2026-12-19 13:20:16",
       "url": "",
       "tickers": [],
       "heat": 0.0,
       "type_hint": null,
       "market_hint": null,
-      "level": "A",
-      "score": 4,
-      "markets": [
-        "科技"
-      ],
-      "type": "company",
-      "dirs": [
-        {
-          "m": "科技",
-          "d": "flat"
-        }
-      ],
-      "badges": [
-        "科技"
-      ]
-    },
-    {
-      "id": "sina-5260457",
-      "title": "【今日特朗普要闻】\n1、特朗普证实，美军一架F-16战机在霍尔木兹海峡地区坠毁，飞行员获救且“状态很好”，战机坠毁原因暂",
-      "desc": "【今日特朗普要闻】\n1、特朗普证实，美军一架F-16战机在霍尔木兹海峡地区坠毁，飞行员获救且“状态很好”，战机坠毁原因暂不清楚。\n2、特朗普称伊朗战争肯定会在他总统任期结束前结束。\n3、特朗普表示，共和党在中期选举中的失利，是为对抗伊朗而付出的“微不足道的代价”；他还暗示，美国可能很快会在该地区重启大规模打击行动。\n4、特朗普再次表示美联储必须降低利率。\n5、特朗普表示，英伟达下一代芯片远优于Blackwell。\n6、特朗普表示，必须警惕人工智能，不能“过于”超级。\n7、特朗普周五在亚利桑那州一座新芯片工厂的动土仪式上强调，他支持美国人工智能产业蓬勃发展。\n8、特朗普谈及委内瑞拉表示：650亿桶石油属于美国，因为我们接管了委内瑞拉。\n9、特朗普说，古巴自由日“即将到来”。\n10、特朗普任命迈克尔·沃尔茨为白宫新闻秘书。\n11、特朗普4日在社交媒体上发文，称美国前总统国家安全事务助理约翰·博尔顿当天被判处6个月监禁是“罪有应得”。\n12、特朗普表示，有人邀请他介入美国职业棒球大联盟的停摆事宜。",
-      "source": "新浪7x24",
-      "time": "2026-12-05 13:05:52",
-      "url": "",
-      "tickers": [],
-      "heat": 0.0,
-      "type_hint": null,
-      "market_hint": null,
-      "level": "A",
-      "score": 5,
+      "level": "S",
+      "score": 9,
       "markets": [
         "全球宏观",
         "科技"
       ],
-      "type": "company",
+      "type": "industry",
       "dirs": [
         {
           "m": "全球宏观",
-          "d": "flat"
-        },
-        {
-          "m": "科技",
-          "d": "flat"
-        }
-      ],
-      "badges": [
-        "全球宏观",
-        "科技"
-      ]
-    },
-    {
-      "id": "sina-5260455",
-      "title": "【美银警告：市场正闪现2008金融危机与日本房地产泡沫破裂前信号】在一轮紧缩周期中，债市往往会成为刺破股市泡沫的尖刀。回",
-      "desc": "【美银警告：市场正闪现2008金融危机与日本房地产泡沫破裂前信号】在一轮紧缩周期中，债市往往会成为刺破股市泡沫的尖刀。回顾历史，经通胀调整的美债实际利率达到3%，引发了2008年的全球金融危机，而互联网泡沫与日本房地产泡沫，都是被4%的实际利率戳破的。眼下让美银担忧的是，如今美国10年期通胀保值国债（TIPS）的收益率正逼近3%。从下周开始，全球将迎来新一轮央行议息会议，市场普遍预期，包括美联储在内多家主要经济体央行计划加息，这对现阶段受AI交易波动的投资者风险偏好而言可能是致命打击。“太阳底下并无新事。”美国银行首席投资策略师迈克尔·哈特内特在周五发布的《资金流向》（Flow Show）报告中写道。",
-      "source": "新浪7x24",
-      "time": "2026-12-05 13:01:32",
-      "url": "https://finance.sina.cn/7x24/2026-12-05/detail-inkcaakt4803759.d.html",
-      "tickers": [],
-      "heat": 0.0,
-      "type_hint": null,
-      "market_hint": null,
-      "level": "A",
-      "score": 5,
-      "markets": [
-        "BTC",
-        "全球宏观",
-        "A股",
-        "科技"
-      ],
-      "type": "policy",
-      "dirs": [
-        {
-          "m": "BTC",
-          "d": "down"
-        },
-        {
-          "m": "全球宏观",
-          "d": "down"
-        },
-        {
-          "m": "A股",
           "d": "down"
         },
         {
@@ -105,58 +35,21 @@
         }
       ],
       "badges": [
-        "BTC",
         "全球宏观",
-        "A股",
         "科技"
       ]
     },
     {
-      "id": "wscn-3210973",
-      "title": "谷歌将停止信任使用P‑256 的CA密钥，加速后量子迁移",
-      "desc": "美国当地时间12月3日，谷歌与火狐浏览器开发商Mozilla分别宣布将弃用椭圆曲线加密算法 P-256（secp256r1）。谷歌称，自2027年3月15日起，Chrome将不再信任证书链中含使用P-256密钥的根证书或中间CA密钥的站点，并向用户显示整页警告。Mozilla则未在TLS证书上设定硬性期限。",
+      "id": "wscn-3217921",
+      "title": "北京人形计划五年投入30亿布局人形机器人生态",
+      "desc": "北京人形创新中心在其2026年全球生态伙伴大会上透露，未来五年将投入30亿生态资源，覆盖产业、学术、开发者、标准四大圈层，配套举措包括千台本体学术共创、十万GPU小时算力扶持、千万元级场景悬赏与课题奖励、亿元标杆项目扶持以及系统化开发者课程。（蓝鲸新闻）",
       "source": "华尔街见闻",
-      "time": "2026-12-05 12:56:22",
-      "ts": 1796446582.0,
-      "url": "https://wallstreetcn.com/live/3210973",
+      "time": "2026-12-19 11:37:45",
+      "ts": 1797651465.0,
+      "url": "https://wallstreetcn.com/live/3217921",
       "tickers": [],
       "heat": 0.0,
       "wscn_score": 1.0,
-      "type_hint": null,
-      "market_hint": null,
-      "level": "A",
-      "score": 5,
-      "markets": [
-        "BTC",
-        "科技"
-      ],
-      "type": "company",
-      "dirs": [
-        {
-          "m": "BTC",
-          "d": "flat"
-        },
-        {
-          "m": "科技",
-          "d": "flat"
-        }
-      ],
-      "badges": [
-        "BTC",
-        "科技"
-      ]
-    },
-    {
-      "id": "wscn-3210963",
-      "title": "国家级脑机接口数据中心启动筹建#",
-      "desc": "在5日举行的浦江创新论坛2026脑机接口大会开幕式上，国家级脑机接口数据中心筹建启动。该数据中心是临港实验室牵头建设的脑机数据核心基础设施，依托高性能算力底座、自主可控的数据治理体系和行业级可信数据空间，汇聚多模态、全类型的脑机接口临床与科研数据，为全行业提供从数据全生命周期管理、隐私计算协同分析，到脑机接口基座模型训练等的一站式服务。（一财）",
-      "source": "华尔街见闻",
-      "time": "2026-12-05 12:00:52",
-      "ts": 1796443252.0,
-      "url": "https://wallstreetcn.com/live/3210963",
-      "tickers": [],
-      "heat": 0.0,
-      "wscn_score": 2.0,
       "type_hint": null,
       "market_hint": null,
       "level": "A",
@@ -176,13 +69,77 @@
       ]
     },
     {
-      "id": "wscn-3210961",
-      "title": "国泰海通上调摩尔线程2027年业绩指引至123亿元",
-      "desc": "国泰海通发布研报，给予摩尔线程“增持”评级，将2027年业绩指引上调至123.2亿元，主要得益于国产替代的确定性以及公司供应链支撑等。",
+      "id": "wscn-3217919",
+      "title": "广发证券刘晨明：2027年一致预期指向盈利降速，配置聚焦红利并可借通道择时",
+      "desc": "12月19日，在华尔街见闻和中欧国际商学院联合主办的「Alpha峰会」上，广发证券首席策略分析师刘晨明表示，境内外机构对2027年最主要的一致预期是盈利增速降速、缺乏明确的基本面投资主线。他拆解称，AI相关样本盈利增速预计回落至30%–40%且市场担忧2028年转负，剔除AI和金融的传统实体经济受价格及PPI同比走弱拖累亦面临压力，叠加后整体增速或从今年的13%–14%降至3%–4%甚至更低。",
       "source": "华尔街见闻",
-      "time": "2026-12-05 11:41:31",
-      "ts": 1796442091.0,
-      "url": "https://wallstreetcn.com/live/3210961",
+      "time": "2026-12-19 11:23:53",
+      "ts": 1797650633.0,
+      "url": "https://wallstreetcn.com/live/3217919",
+      "tickers": [],
+      "heat": 0.0,
+      "wscn_score": 1.0,
+      "type_hint": null,
+      "market_hint": null,
+      "level": "A",
+      "score": 5,
+      "markets": [
+        "科技",
+        "A股"
+      ],
+      "type": "macro",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "flat"
+        },
+        {
+          "m": "A股",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "科技",
+        "A股"
+      ]
+    },
+    {
+      "id": "wscn-3217918",
+      "title": "腾讯WorkBuddy内置模型已接入Qwen4-Max",
+      "desc": "12月19日，腾讯WorkBuddy内置模型宣布已接入Qwen4-Max。该模型是最新一代千问大模型，拥有2.4万亿参数，具备原生视觉能力，支持百万token上下文窗口。腾讯WorkBuddy方面表示，因资源紧张，订阅用户优先调用，未来有资源会逐步面向所有用户开放。",
+      "source": "华尔街见闻",
+      "time": "2026-12-19 11:23:23",
+      "ts": 1797650603.0,
+      "url": "https://wallstreetcn.com/live/3217918",
+      "tickers": [],
+      "heat": 0.0,
+      "wscn_score": 1.0,
+      "type_hint": null,
+      "market_hint": null,
+      "level": "A",
+      "score": 4,
+      "markets": [
+        "科技"
+      ],
+      "type": "company",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "科技"
+      ]
+    },
+    {
+      "id": "wscn-3217917",
+      "title": "广发证券刘晨明：本轮调整主因微观资金面结构剧变，负向循环已接近尾声",
+      "desc": "12月19日，在华尔街见闻和中欧国际商学院联合主办的「Alpha峰会」上，广发证券首席策略分析师刘晨明表示，本轮光模块与半导体的调整速率和幅度远超常规，甚至超过2007—2008年金融危机时期的有色板块。在缺乏高杠杆配资与全球流动性危机的背景下，核心原因在于微观资金面结构剧变——主动权益公募规模降至2万多亿元，机构排位大幅后移，而绝对收益资金受平仓、风控及负债端约束，在下跌中形成“越跌越减”的负向循环。他指出，从11月中旬起该负循环已接近尾声，叠加11月27日国常会提及“国家队”及类平准基金，为后续反弹做了铺垫。",
+      "source": "华尔街见闻",
+      "time": "2026-12-19 11:04:03",
+      "ts": 1797649443.0,
+      "url": "https://wallstreetcn.com/live/3217917",
       "tickers": [],
       "heat": 0.0,
       "wscn_score": 1.0,
@@ -191,188 +148,2353 @@
       "level": "A",
       "score": 6,
       "markets": [
+        "科技",
         "A股",
-        "科技"
+        "BTC"
       ],
       "type": "policy",
       "dirs": [
         {
+          "m": "科技",
+          "d": "flat"
+        },
+        {
           "m": "A股",
-          "d": "up"
+          "d": "flat"
+        },
+        {
+          "m": "BTC",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "科技",
+        "A股",
+        "BTC"
+      ]
+    },
+    {
+      "id": "wscn-3217909",
+      "title": "国际问题评论员杨希雨：AI竞赛中，中国具备规划性、政策连续性优势，美国连48小时以后的事都不敢保证",
+      "desc": "12月18日，在华尔街见闻和中欧国际工商学院联合主办的「Alpha峰会」上，对于AI竞赛，中国难以复制的优势的提问，国际问题评论员、国务院特殊津贴专家杨希雨对华尔街见闻表示，在中美AI竞赛中，中国的长板首先是规划性。中国拥有五年规划、中长期规划，政策一旦明确便具有连续性和稳定性；相比之下，美国国内政治更替频繁，美国每4年一次大选带来巨大不确定性，“别说五年计划，连48小时以后的计划都做不了”。",
+      "source": "华尔街见闻",
+      "time": "2026-12-19 10:27:26",
+      "ts": 1797647246.0,
+      "url": "https://wallstreetcn.com/live/3217909",
+      "tickers": [],
+      "heat": 0.0,
+      "wscn_score": 1.0,
+      "type_hint": null,
+      "market_hint": null,
+      "level": "A",
+      "score": 4,
+      "markets": [
+        "科技",
+        "A股"
+      ],
+      "type": "policy",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "flat"
+        },
+        {
+          "m": "A股",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "科技",
+        "A股"
+      ]
+    },
+    {
+      "id": "crypto-Co-0-48586",
+      "title": "Binance restricts KuCoin transactions following EU sanctions",
+      "desc": "The crypto exchange warned that attempted transactions involving sanctioned entities could trigger compliance reviews and wallet restrictions.",
+      "source": "Cointelegraph",
+      "time": "2026-12-18 22:05:48",
+      "url": "https://cointelegraph.com/news/binance-restricts-kucoin-transactions-following-eu-sanctions?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "tickers": [],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "S",
+      "score": 11,
+      "markets": [
+        "全球宏观",
+        "科技",
+        "BTC"
+      ],
+      "type": "industry",
+      "dirs": [
+        {
+          "m": "全球宏观",
+          "d": "down"
         },
         {
           "m": "科技",
+          "d": "down"
+        },
+        {
+          "m": "BTC",
+          "d": "down"
+        }
+      ],
+      "badges": [
+        "全球宏观",
+        "科技",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-Co-1-13984",
+      "title": "Here’s what happened in crypto today",
+      "desc": "Need to know what happened in crypto today? Here is the latest news on daily trends and events impacting Bitcoin price, blockchain, DeFi, Web3 and crypto regulation.",
+      "source": "Cointelegraph",
+      "time": "2026-12-18 21:58:56",
+      "url": "https://cointelegraph.com/news/what-happened-in-crypto-today?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "tickers": [],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "A",
+      "score": 5,
+      "markets": [
+        "科技",
+        "BTC"
+      ],
+      "type": "industry",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "flat"
+        },
+        {
+          "m": "BTC",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "科技",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-De-0-4993",
+      "title": "Crypto Thefts Topped a Record $10 Billion in 2026—With North Korea Behind Most of It",
+      "desc": "Chainalysis says more than $10 billion was stolen this year, over double 2025, with North Korea behind about 86% of it and attackers increasingly hunting the richest wallets.",
+      "source": "Decrypt",
+      "time": "2026-12-18 21:36:02",
+      "url": "https://decrypt.co/385400/crypto-thefts-record-10-billion-2026-north-korea",
+      "tickers": [],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "A",
+      "score": 6,
+      "markets": [
+        "科技",
+        "BTC"
+      ],
+      "type": "industry",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "flat"
+        },
+        {
+          "m": "BTC",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "科技",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-Co-2-81154",
+      "title": "Bittensor upgrades to quantum-resistant signatures with emergency ‘kill switch’",
+      "desc": "The decentralized AI network says it has secured its core infrastructure against quantum threats without requiring TAO holders to migrate their wallets.",
+      "source": "Cointelegraph",
+      "time": "2026-12-18 21:31:21",
+      "url": "https://cointelegraph.com/news/bittensor-upgrades-to-quantum-resistant-signatures-with-emergency-kill-switch?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "tickers": [],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "S",
+      "score": 10,
+      "markets": [
+        "科技",
+        "BTC"
+      ],
+      "type": "industry",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "flat"
+        },
+        {
+          "m": "BTC",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "科技",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-Co-3-20226",
+      "title": "Texas adopts new power grid fees for Bitcoin miners, AI data centers",
+      "desc": "The rules could drive up electricity costs for large power users, despite opposition from the Trump family-backed mining company American Bitcoin.",
+      "source": "Cointelegraph",
+      "time": "2026-12-18 21:09:22",
+      "url": "https://cointelegraph.com/news/texas-adopts-new-power-grid-fees-bitcoin-miners-ai-data-centers?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "tickers": [
+        "BTC"
+      ],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "S",
+      "score": 7,
+      "markets": [
+        "科技",
+        "BTC"
+      ],
+      "type": "industry",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "flat"
+        },
+        {
+          "m": "BTC",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "科技",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-Co-4-88214",
+      "title": "French Parliament passes 2027 budget without stablecoin swap tax",
+      "desc": "A separate bill would tax gains on swaps into certain stablecoins and require wallet reporting if self-custodied holdings exceed 50,000 euros.",
+      "source": "Cointelegraph",
+      "time": "2026-12-18 20:49:01",
+      "url": "https://cointelegraph.com/news/france-adopts-2027-budget-stablecoin-tax-crypto-wallet-obligations?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "tickers": [],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "S",
+      "score": 7,
+      "markets": [
+        "科技",
+        "BTC"
+      ],
+      "type": "industry",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "flat"
+        },
+        {
+          "m": "BTC",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "科技",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-Co-5-62749",
+      "title": "SEC staff grants relief for Bullish, Equiniti stock tokenization",
+      "desc": "The decision marks the second instance of regulatory relief involving tokenized securities this week, following a similar move involving asset manager WisdomTree.",
+      "source": "Cointelegraph",
+      "time": "2026-12-18 20:42:03",
+      "url": "https://cointelegraph.com/news/sec-staff-grants-relief-bullish-equiniti-stock-tokenization?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "tickers": [],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "A",
+      "score": 6,
+      "markets": [
+        "科技",
+        "BTC"
+      ],
+      "type": "industry",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "flat"
+        },
+        {
+          "m": "BTC",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "科技",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-De-1-24384",
+      "title": "13 Years Ago, a Bitcoin Meme Was Born: Who Is Still HODLing?",
+      "desc": "One drunken typo became a philosophy for Bitcoin investors. Thirteen years later, the strategy has paid off handsomely for early hodlers.",
+      "source": "Decrypt",
+      "time": "2026-12-18 19:36:02",
+      "url": "https://decrypt.co/385392/13-years-ago-bitcoin-meme-born-who-still-hodling",
+      "tickers": [
+        "BTC"
+      ],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "A",
+      "score": 6,
+      "markets": [
+        "科技",
+        "BTC"
+      ],
+      "type": "industry",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "flat"
+        },
+        {
+          "m": "BTC",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "科技",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-De-2-75370",
+      "title": "Coinbase Drops Identity Verification Provider After Customer Data Breach",
+      "desc": "Coinbase says customer funds remain secure, but it has stopped sharing information with the identity verification company after a security breach affected an undisclosed number of the crypto exchange’s customers.",
+      "source": "Decrypt",
+      "time": "2026-12-18 17:52:03",
+      "url": "https://decrypt.co/385389/coinbase-drops-identity-verification-provider-customer-data-breach",
+      "tickers": [],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "S",
+      "score": 7,
+      "markets": [
+        "科技",
+        "BTC"
+      ],
+      "type": "industry",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "flat"
+        },
+        {
+          "m": "BTC",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "科技",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-Co-6-90496",
+      "title": "Bitcoin reclaims $45K as Japan raises interest rates to 31-year high",
+      "desc": "Bitcoin recovered above $45,000 as Japan raised interest rates to their highest level since 1995.",
+      "source": "Cointelegraph",
+      "time": "2026-12-18 17:40:44",
+      "url": "https://cointelegraph.com/markets/bitcoin-reclaims-45k-japan-raises-interest-rates-31-year-high?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "tickers": [
+        "BTC"
+      ],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "S",
+      "score": 7,
+      "markets": [
+        "科技",
+        "BTC"
+      ],
+      "type": "industry",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "up"
+        },
+        {
+          "m": "BTC",
           "d": "up"
         }
       ],
       "badges": [
+        "科技",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-De-3-36563",
+      "title": "Bitcoin Whale Moves $23 Million in BTC After 15 Years of Dormancy",
+      "desc": "The coins were worth just over $4,000 in 2011. The transfer comes amid a wave of activity among early Bitcoin holders, but there's no evidence the whale actually sold them.",
+      "source": "Decrypt",
+      "time": "2026-12-18 17:08:44",
+      "url": "https://decrypt.co/385375/bitcoin-whale-moves-23-million-btc-15-years-dormancy",
+      "tickers": [
+        "BTC"
+      ],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "A",
+      "score": 5,
+      "markets": [
+        "科技",
+        "BTC"
+      ],
+      "type": "industry",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "flat"
+        },
+        {
+          "m": "BTC",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "科技",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-Co-7-79861",
+      "title": "Bitget secures Dubai license for spot and margin crypto trading",
+      "desc": "Bitget plans to offer eligible UAE residents margin trading with up to 5x leverage once it receives the necessary operational approval.",
+      "source": "Cointelegraph",
+      "time": "2026-12-18 14:35:31",
+      "url": "https://cointelegraph.com/news/bitget-receives-full-vasp-license-dubais-vara?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "tickers": [],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "S",
+      "score": 7,
+      "markets": [
+        "科技",
+        "BTC"
+      ],
+      "type": "industry",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "flat"
+        },
+        {
+          "m": "BTC",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "科技",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-De-4-43633",
+      "title": "North Korean Hackers Posed as Crypto Firm 'CITA Lab' to Target DevOps Staff: FBI",
+      "desc": "The FBI said North Korea's TraderTraitor used fake job listings and \"code review tests\" to plant malware and steal crypto from companies.",
+      "source": "Decrypt",
+      "time": "2026-12-18 13:18:36",
+      "url": "https://decrypt.co/385371/north-korean-hackers-posed-as-crypto-firm-cita-lab-to-target-devops-staff-fbi",
+      "tickers": [],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "S",
+      "score": 7,
+      "markets": [
+        "全球宏观",
+        "科技",
+        "BTC"
+      ],
+      "type": "industry",
+      "dirs": [
+        {
+          "m": "全球宏观",
+          "d": "flat"
+        },
+        {
+          "m": "科技",
+          "d": "flat"
+        },
+        {
+          "m": "BTC",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "全球宏观",
+        "科技",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-De-6-70921",
+      "title": "Why Bitcoin's $40K Zone Is 'A Level to Watch Rather Than a Line to Defend'",
+      "desc": "Large buyers are lining up below Bitcoin's recent lows, Glassnode said, and far fewer holders are dumping coins at a loss than two weeks ago.",
+      "source": "Decrypt",
+      "time": "2026-12-18 12:55:58",
+      "url": "https://decrypt.co/385365/why-bitcoins-40k-zone-is-a-level-to-watch-rather-than-a-line-to-defend",
+      "tickers": [
+        "BTC"
+      ],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "A",
+      "score": 6,
+      "markets": [
+        "科技",
+        "BTC"
+      ],
+      "type": "industry",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "flat"
+        },
+        {
+          "m": "BTC",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "科技",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-Co-9-70965",
+      "title": "Aave weighs $53M treasury contribution to clear Kelp debt on Ethereum",
+      "desc": "Liquidation revenue from December’s sell-off helped Aave close the funding gap on Ethereum, but a $40 million shortfall remains on Arbitrum.",
+      "source": "Cointelegraph",
+      "time": "2026-12-18 12:00:07",
+      "url": "https://cointelegraph.com/news/aave-weighs-treasury-contribution-clear-kelp-exploit-debt?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "tickers": [
+        "ETH"
+      ],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "S",
+      "score": 7,
+      "markets": [
+        "科技",
+        "BTC"
+      ],
+      "type": "industry",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "flat"
+        },
+        {
+          "m": "BTC",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "科技",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-De-7-56898",
+      "title": "Bitcoin Developers Drop 'Tripwire' in Revised Quantum-Era Upgrade Plan Dubbed 'Waystone'",
+      "desc": "Pieter Wuille said the revised proposal prioritizes easy adoption of stronger cryptography, after pushback on plans to disable it in future.",
+      "source": "Decrypt",
+      "time": "2026-12-18 11:40:30",
+      "url": "https://decrypt.co/385362/bitcoin-developers-drop-tripwire-in-revised-quantum-era-upgrade-plan-dubbed-waystone",
+      "tickers": [
+        "BTC"
+      ],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "A",
+      "score": 5,
+      "markets": [
+        "科技",
+        "BTC"
+      ],
+      "type": "industry",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "flat"
+        },
+        {
+          "m": "BTC",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "科技",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-De-8-56206",
+      "title": "Lutnick Expects Indictment 'Very Soon' for Alice Huang, Woman at Center of Nvidia Scandal",
+      "desc": "The Commerce Secretary faced bipartisan anger at a Senate hearing on chip smuggling, as the attorney general distanced himself from it.",
+      "source": "Decrypt",
+      "time": "2026-12-18 10:31:02",
+      "url": "https://decrypt.co/385359/lutnick-expects-indictment-very-soon-for-alice-huang-woman-at-center-of-nvidia-scandal",
+      "tickers": [],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "S",
+      "score": 7,
+      "markets": [
+        "科技",
+        "BTC"
+      ],
+      "type": "company_en",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "flat"
+        },
+        {
+          "m": "BTC",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "科技",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-Co-11-86017",
+      "title": "Bitcoin developers unveil ‘Waystone’ to protect BTC from quantum theft",
+      "desc": "The revised proposal would give Bitcoin users more control over how they protect their funds against future quantum computing attacks.",
+      "source": "Cointelegraph",
+      "time": "2026-12-18 09:54:19",
+      "url": "https://cointelegraph.com/news/bitcoin-developers-controversial-quantum-security-plan-waystone?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "tickers": [
+        "BTC"
+      ],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "A",
+      "score": 5,
+      "markets": [
+        "科技",
+        "BTC"
+      ],
+      "type": "industry",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "flat"
+        },
+        {
+          "m": "BTC",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "科技",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-Co-12-97079",
+      "title": "Ether reclaims No. 2 spot from USDT as Bitcoin slips below $45K",
+      "desc": "Ether regained its position as the second-largest cryptocurrency as social media optimism reached a five-month high and ETH ETF inflows rebounded.",
+      "source": "Cointelegraph",
+      "time": "2026-12-18 07:24:15",
+      "url": "https://cointelegraph.com/markets/ether-reclaims-usdt-largest-bitcoin-below?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "tickers": [
+        "BTC"
+      ],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "S",
+      "score": 7,
+      "markets": [
+        "科技",
+        "BTC"
+      ],
+      "type": "industry",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "up"
+        },
+        {
+          "m": "BTC",
+          "d": "up"
+        }
+      ],
+      "badges": [
+        "科技",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-Co-13-38983",
+      "title": "Crypto firms make case for flexibility in Ethereum’s quantum upgrade",
+      "desc": "Crypto firms have warned that Ethereum developers’ choices for supported quantum-resistant signature schemes could have regulatory compliance and cost implications.",
+      "source": "Cointelegraph",
+      "time": "2026-12-18 04:43:46",
+      "url": "https://cointelegraph.com/news/crypto-firms-make-case-for-flexibility-in-ethereums-quantum-upgrade?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "tickers": [
+        "ETH"
+      ],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "A",
+      "score": 6,
+      "markets": [
+        "全球宏观",
+        "科技",
+        "BTC"
+      ],
+      "type": "industry",
+      "dirs": [
+        {
+          "m": "全球宏观",
+          "d": "flat"
+        },
+        {
+          "m": "科技",
+          "d": "flat"
+        },
+        {
+          "m": "BTC",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "全球宏观",
+        "科技",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-Co-14-91400",
+      "title": "Coinbase joins OKX in offering retail perpetual futures in Australia",
+      "desc": "The launch adds to competition among crypto exchanges racing to become “everything exchanges” in Australia and globally.",
+      "source": "Cointelegraph",
+      "time": "2026-12-18 01:45:14",
+      "url": "https://cointelegraph.com/news/coinbase-joins-okx-in-offering-retail-perpetual-futures-in-australia?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "tickers": [],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "A",
+      "score": 5,
+      "markets": [
+        "科技",
+        "BTC"
+      ],
+      "type": "industry",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "flat"
+        },
+        {
+          "m": "BTC",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "科技",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-Co-15-77810",
+      "title": "Block agrees to $964M penalty over Cash App anti-money laundering failures",
+      "desc": "Prosecutors said Block failed to adequately address the money laundering risks associated with Bitcoin transactions despite knowing criminals were exploiting the platform.",
+      "source": "Cointelegraph",
+      "time": "2026-12-18 00:18:02",
+      "url": "https://cointelegraph.com/news/block-agrees-to-964m-penalty-over-cash-app-anti-money-laundering-failures?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "tickers": [],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "A",
+      "score": 6,
+      "markets": [
+        "科技",
+        "BTC"
+      ],
+      "type": "industry",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "flat"
+        },
+        {
+          "m": "BTC",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "科技",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-De-9-32928",
+      "title": "Ledger Customer Data Exposed Again, This Time Through Bitcoin Wallet Maker’s Reviews Vendor",
+      "desc": "Ledger says a breach at its product reviews provider may have exposed which hardware wallet customers bought and when, giving scammers a convincing way to impersonate the company’s support staff.",
+      "source": "Decrypt",
+      "time": "2026-12-17 22:59:41",
+      "url": "https://decrypt.co/385337/ledger-customer-data-exposed-bitcoin-wallet-yotpo-breach",
+      "tickers": [
+        "BTC"
+      ],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "S",
+      "score": 7,
+      "markets": [
+        "全球宏观",
+        "科技",
+        "BTC"
+      ],
+      "type": "industry",
+      "dirs": [
+        {
+          "m": "全球宏观",
+          "d": "flat"
+        },
+        {
+          "m": "科技",
+          "d": "flat"
+        },
+        {
+          "m": "BTC",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "全球宏观",
+        "科技",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-De-10-63270",
+      "title": "Jack Dorsey's Block to Pay Nearly $1 Billion Over Cash App's Money-Laundering Failures",
+      "desc": "Prosecutors say the Cash App maker willfully gutted its anti-money-laundering controls, letting fraud, trafficking proceeds and illicit Bitcoin flows move through the app for years.",
+      "source": "Decrypt",
+      "time": "2026-12-17 22:41:13",
+      "url": "https://decrypt.co/385348/jack-dorsey-block-pay-nearly-1-billion-cash-app-money-laundering-failures",
+      "tickers": [],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "S",
+      "score": 7,
+      "markets": [
+        "科技",
+        "BTC"
+      ],
+      "type": "industry",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "flat"
+        },
+        {
+          "m": "BTC",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "科技",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-Co-16-12664",
+      "title": "North Korean hackers’ record $8B haul, AI IPOs could hit crypto: Asia Express",
+      "desc": "North Korean hackers have stolen almost $8 billion in crypto this year. Bybit CEO says DeepSeek and Open AI’s IPOs could suck investment from crypto over the next six months.",
+      "source": "Cointelegraph",
+      "time": "2026-12-17 22:02:28",
+      "url": "https://cointelegraph.com/magazine/north-korean-hackers-record-8b-haul-ai-ipos-could-hit-crypto-hodlers-digest?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "tickers": [],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "S",
+      "score": 7,
+      "markets": [
+        "科技",
         "A股",
-        "科技"
+        "BTC"
+      ],
+      "type": "policy",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "flat"
+        },
+        {
+          "m": "A股",
+          "d": "flat"
+        },
+        {
+          "m": "BTC",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "科技",
+        "A股",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-Co-17-34714",
+      "title": "Base forms quantum security group with Coinbase, Ledger and Uniswap",
+      "desc": "The Ethereum layer-2 network is targeting a first-quarter 2027 rollout of quantum-resistant accounts, with 33 founding members coordinating technical upgrades.",
+      "source": "Cointelegraph",
+      "time": "2026-12-17 21:44:08",
+      "url": "https://cointelegraph.com/news/base-forms-quantum-security-group-with-coinbase-ledger-and-uniswap?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "tickers": [],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "A",
+      "score": 6,
+      "markets": [
+        "科技",
+        "BTC"
+      ],
+      "type": "industry",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "flat"
+        },
+        {
+          "m": "BTC",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "科技",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-Co-18-99860",
+      "title": "Japan’s megabanks near stablecoin trading approval: Report",
+      "desc": "The registrations would be a first for Japanese banks as the three lenders aim to begin commercial transactions with their joint stablecoin by March 2027.",
+      "source": "Cointelegraph",
+      "time": "2026-12-17 20:55:43",
+      "url": "https://cointelegraph.com/news/japans-megabanks-stablecoin-trading-approval-report?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "tickers": [],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "S",
+      "score": 7,
+      "markets": [
+        "科技",
+        "BTC"
+      ],
+      "type": "industry",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "down"
+        },
+        {
+          "m": "BTC",
+          "d": "down"
+        }
+      ],
+      "badges": [
+        "科技",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-De-12-98190",
+      "title": "Brazil’s Mercado Bitcoin Reopens Crypto Withdrawals Six Weeks After Hack",
+      "desc": "The Brazilian exchange has cleared Bitcoin, Ethereum, and USDT to leave the platform, with 188 of 220 currencies unrestricted.",
+      "source": "Decrypt",
+      "time": "2026-12-17 20:05:41",
+      "url": "https://decrypt.co/385319/brazil-mercado-bitcoin-reopens-crypto-withdrawals-six-weeks-after-hack",
+      "tickers": [
+        "BTC"
+      ],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "A",
+      "score": 5,
+      "markets": [
+        "科技",
+        "BTC"
+      ],
+      "type": "industry",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "flat"
+        },
+        {
+          "m": "BTC",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "科技",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-Co-19-10635",
+      "title": "S&P ranks Ethereum lowest risk for DeFi lending, ahead of Solana and Base",
+      "desc": "S&P Global Ratings assessed four major blockchains, highlighting concerns over network security, reliability and centralization as DeFi faces market pressure.",
+      "source": "Cointelegraph",
+      "time": "2026-12-17 20:05:06",
+      "url": "https://cointelegraph.com/news/sp-ranks-ethereum-lowest-risk-defi-lending-solana-base?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "tickers": [
+        "ETH"
+      ],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "S",
+      "score": 7,
+      "markets": [
+        "科技",
+        "BTC"
+      ],
+      "type": "industry",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "flat"
+        },
+        {
+          "m": "BTC",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "科技",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-De-13-49557",
+      "title": "The SEC Just Blessed DeFi Lending—Without Writing a Rule",
+      "desc": "A Division of Corporation Finance statement says lending non-security crypto into permissionless pools isn't a securities transaction—the newest in a string of SEC staff memos reshaping crypto rules without binding force.",
+      "source": "Decrypt",
+      "time": "2026-12-17 18:46:03",
+      "url": "https://decrypt.co/385310/sec-just-blessed-defi-lending-without-writing-rule",
+      "tickers": [],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "A",
+      "score": 4,
+      "markets": [
+        "BTC"
+      ],
+      "type": "policy",
+      "dirs": [
+        {
+          "m": "BTC",
+          "d": "down"
+        }
+      ],
+      "badges": [
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-Co-20-73656",
+      "title": "Russia, Brazil move to close gaps in crypto regulation",
+      "desc": "Russian lawmakers approved a stablecoin tax exemption, while Brazil’s Senate passed a bill to shield customers’ crypto assets from corporate creditors.",
+      "source": "Cointelegraph",
+      "time": "2026-12-17 18:45:33",
+      "url": "https://cointelegraph.com/news/russia-brazil-move-close-gaps-crypto-regulation?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "tickers": [],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "A",
+      "score": 4,
+      "markets": [
+        "BTC"
+      ],
+      "type": "policy_en",
+      "dirs": [
+        {
+          "m": "BTC",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-De-14-58575",
+      "title": "Bitcoin Bounces But Fear Index Stays Low: Is a Double Bottom Forming?",
+      "desc": "Bitcoin just posted its best day in weeks. Crypto traders are still too scared to notice, and the trend indicators say they might have a point.",
+      "source": "Decrypt",
+      "time": "2026-12-17 18:01:58",
+      "url": "https://decrypt.co/385303/bitcoin-bounces-fear-index-double-bottom-forming",
+      "tickers": [
+        "BTC"
+      ],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "A",
+      "score": 5,
+      "markets": [
+        "科技",
+        "BTC"
+      ],
+      "type": "industry",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "flat"
+        },
+        {
+          "m": "BTC",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "科技",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-Co-21-33733",
+      "title": "Bitcoin holds above $45K as tech stocks rally, ECB raises rates",
+      "desc": "Bitcoin jumped nearly 5% on Thursday despite tighter monetary policy in Europe and over $1 billion in ETF outflows across five trading sessions.",
+      "source": "Cointelegraph",
+      "time": "2026-12-17 17:35:38",
+      "url": "https://cointelegraph.com/news/bitcoin-reclaims-45k-tech-stocks-rally-ecb-raises-rates?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "tickers": [
+        "BTC"
+      ],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "S",
+      "score": 8,
+      "markets": [
+        "科技",
+        "BTC"
+      ],
+      "type": "industry",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "down"
+        },
+        {
+          "m": "BTC",
+          "d": "down"
+        }
+      ],
+      "badges": [
+        "科技",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-Co-22-42820",
+      "title": "Crypto lobby resets Washington strategy as Democrats take Congress",
+      "desc": "With sweeping crypto legislation unlikely to advance, advocacy groups are prioritizing lawmaker education, bipartisan engagement and federal rulemaking.",
+      "source": "Cointelegraph",
+      "time": "2026-12-17 17:12:06",
+      "url": "https://cointelegraph.com/news/crypto-advocacy-groups-seek-to-depoliticize-industry-after-us-midterms?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "tickers": [],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "A",
+      "score": 6,
+      "markets": [
+        "全球宏观",
+        "科技",
+        "BTC"
+      ],
+      "type": "industry",
+      "dirs": [
+        {
+          "m": "全球宏观",
+          "d": "flat"
+        },
+        {
+          "m": "科技",
+          "d": "flat"
+        },
+        {
+          "m": "BTC",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "全球宏观",
+        "科技",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-De-15-46031",
+      "title": "Kraken's Parent Unveils New Way to Buy Into Private Companies Before They IPO",
+      "desc": "The crypto exchange's parent is extending its xStocks tokenization push into private equity, issuing SPV-backed tokens that let global investors bet on pre-IPO companies—with the first three offerings due in January.",
+      "source": "Decrypt",
+      "time": "2026-12-17 17:06:05",
+      "url": "https://decrypt.co/385301/kraken-parent-xpo-buy-into-private-companies-before-ipo",
+      "tickers": [],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "A",
+      "score": 6,
+      "markets": [
+        "科技",
+        "A股",
+        "BTC"
+      ],
+      "type": "policy",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "flat"
+        },
+        {
+          "m": "A股",
+          "d": "flat"
+        },
+        {
+          "m": "BTC",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "科技",
+        "A股",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-De-16-94277",
+      "title": "Ethereum Foundation Found a 'Much More Devastating Attack' on Bitcoin's Cryptography",
+      "desc": "Justin Drake said Binance was moving into “bunker mode” and urged Tornado Cash users to withdraw within days as AI accelerates research into breaking the cryptography that protects crypto wallets.",
+      "source": "Decrypt",
+      "time": "2026-12-17 16:26:58",
+      "url": "https://decrypt.co/385298/ethereum-foundation-much-more-devastating-attack-cryptography-bitcoin",
+      "tickers": [
+        "BTC"
+      ],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "S",
+      "score": 7,
+      "markets": [
+        "科技",
+        "BTC"
+      ],
+      "type": "company_en",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "flat"
+        },
+        {
+          "m": "BTC",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "科技",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-De-17-49351",
+      "title": "Morning Minute: AI Takes Aim at Bitcoin’s Cryptography",
+      "desc": "Yet Bitcoin is up 4% overnight despite new cryptography findings and continued outflows. Is it finally time for the Santa Rally?",
+      "source": "Decrypt",
+      "time": "2026-12-17 15:27:34",
+      "url": "https://decrypt.co/385273/morning-minute-ai-bitcoin-cryptography",
+      "tickers": [
+        "BTC"
+      ],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "A",
+      "score": 5,
+      "markets": [
+        "科技",
+        "BTC"
+      ],
+      "type": "industry",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "down"
+        },
+        {
+          "m": "BTC",
+          "d": "down"
+        }
+      ],
+      "badges": [
+        "科技",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-Co-23-92838",
+      "title": "Crypto theft hits record $10B in 2026 as AI reshapes security threats: Chainalysis",
+      "desc": "Suspected North Korean hackers stole nearly $8 billion in 2026, as the release of new AI models coincided with a rise in code-related crypto exploits.",
+      "source": "Cointelegraph",
+      "time": "2026-12-17 14:00:00",
+      "url": "https://cointelegraph.com/news/crypto-theft-hits-record-10b-2026-ai-security-threats-chainalysis?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "tickers": [],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "S",
+      "score": 7,
+      "markets": [
+        "科技",
+        "BTC"
+      ],
+      "type": "industry",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "flat"
+        },
+        {
+          "m": "BTC",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "科技",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-Co-24-17487",
+      "title": "Crypto ETFs face uncertain 2027 recovery after billions in US outflows",
+      "desc": "Bitcoin and Ether ETFs suffered heavy withdrawals in 2026 as demand for newer crypto funds persisted, though further product closures are expected in 2027.",
+      "source": "Cointelegraph",
+      "time": "2026-12-17 13:13:17",
+      "url": "https://cointelegraph.com/news/crypto-etfs-recovery-uncertain-2027?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "tickers": [],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "A",
+      "score": 6,
+      "markets": [
+        "科技",
+        "BTC"
+      ],
+      "type": "industry",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "down"
+        },
+        {
+          "m": "BTC",
+          "d": "down"
+        }
+      ],
+      "badges": [
+        "科技",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-Co-26-17015",
+      "title": "Fireblocks claims its security tool prevented $500M in potential crypto theft",
+      "desc": "Fireblocks detected AI-powered attack tools in more than half of the API key compromise incidents it investigated since September.",
+      "source": "Cointelegraph",
+      "time": "2026-12-17 12:30:46",
+      "url": "https://cointelegraph.com/news/fireblocks-api-system-prevented-500m-crypto-theft?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "tickers": [],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "A",
+      "score": 6,
+      "markets": [
+        "科技",
+        "BTC"
+      ],
+      "type": "industry",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "flat"
+        },
+        {
+          "m": "BTC",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "科技",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-Co-28-52929",
+      "title": "EU adopts 22nd Russia sanctions package targeting crypto firms",
+      "desc": "The European Union has expanded its Russia sanctions to target crypto payment networks linked to A7 and ban transactions with platforms in Kyrgyzstan.",
+      "source": "Cointelegraph",
+      "time": "2026-12-17 10:51:54",
+      "url": "https://cointelegraph.com/news/eu-22-russia-sanctions-package-crypto-firms?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "tickers": [],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "S",
+      "score": 11,
+      "markets": [
+        "全球宏观",
+        "科技",
+        "BTC"
+      ],
+      "type": "industry",
+      "dirs": [
+        {
+          "m": "全球宏观",
+          "d": "down"
+        },
+        {
+          "m": "科技",
+          "d": "down"
+        },
+        {
+          "m": "BTC",
+          "d": "down"
+        }
+      ],
+      "badges": [
+        "全球宏观",
+        "科技",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-Co-29-19101",
+      "title": "Zcash activates quantum-resistant payments in latest network upgrade",
+      "desc": "Zcash holders can now move their funds to addresses secured by hash-based signatures as the network begins phasing out its older privacy pool.",
+      "source": "Cointelegraph",
+      "time": "2026-12-17 09:26:02",
+      "url": "https://cointelegraph.com/news/zcash-introduces-quantum-resistant-payments-nu8-mainnet-upgrade?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "tickers": [],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "A",
+      "score": 4,
+      "markets": [
+        "BTC"
+      ],
+      "type": "policy",
+      "dirs": [
+        {
+          "m": "BTC",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-De-19-54876",
+      "title": "Chinese Researcher Uses OpenAI to Attack Bitcoin's Cryptography—Should Holders Be Worried?",
+      "desc": "A Tsinghua researcher says GPT-6.3 Astra found a new way to attack the mathematics behind Bitcoin's signatures without quantum computers. The method is still slower than existing attacks on Bitcoin.",
+      "source": "Decrypt",
+      "time": "2026-12-16 20:36:03",
+      "url": "https://decrypt.co/385258/chinese-researcher-uses-openai-attack-bitcoin-cryptography",
+      "tickers": [
+        "BTC"
+      ],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "S",
+      "score": 7,
+      "markets": [
+        "科技",
+        "BTC"
+      ],
+      "type": "company",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "flat"
+        },
+        {
+          "m": "BTC",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "科技",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-De-21-2215",
+      "title": "Cathie Wood Buys the Dip Again: ARK Adds $16M of Coinbase and Circle at One-Year Lows",
+      "desc": "The ARK Innovation ETF added about $16.2 million of Coinbase and Circle on Tuesday, funded by trimming Nvidia, as both crypto-linked stocks hit fresh one-year lows.",
+      "source": "Decrypt",
+      "time": "2026-12-16 19:17:12",
+      "url": "https://decrypt.co/385253/cathie-wood-buys-dip-again-ark-16m-coinbase-circle",
+      "tickers": [],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "A",
+      "score": 6,
+      "markets": [
+        "科技",
+        "BTC"
+      ],
+      "type": "industry",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "flat"
+        },
+        {
+          "m": "BTC",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "科技",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-De-24-39",
+      "title": "Bitcoin Keeps Sliding as Extreme Fear Grips Crypto Market",
+      "desc": "Bitcoin is back near its December lows as ETF withdrawals mount and traders brace for rate hikes. A break below support could put $40,000 within reach before the year ends.",
+      "source": "Decrypt",
+      "time": "2026-12-16 16:18:09",
+      "url": "https://decrypt.co/385229/bitcoin-price-sliding-extreme-fear-crypto-market",
+      "tickers": [
+        "BTC"
+      ],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "A",
+      "score": 6,
+      "markets": [
+        "全球宏观",
+        "科技",
+        "BTC"
+      ],
+      "type": "industry",
+      "dirs": [
+        {
+          "m": "全球宏观",
+          "d": "down"
+        },
+        {
+          "m": "科技",
+          "d": "down"
+        },
+        {
+          "m": "BTC",
+          "d": "down"
+        }
+      ],
+      "badges": [
+        "全球宏观",
+        "科技",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-De-25-65066",
+      "title": "From Apple Shares to Treasuries: Coinbase Adds BlackRock ETFs to Its Base Lineup",
+      "desc": "The exchange is adding Coinbase-issued tokens tied to 11 iShares funds—spanning Treasuries, gold and international equities—letting eligible non-U.S. investors trade diversified exposure permissionlessly.",
+      "source": "Decrypt",
+      "time": "2026-12-16 13:01:02",
+      "url": "https://decrypt.co/385223/coinbase-blackrock-etfs-base-lineup",
+      "tickers": [],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "A",
+      "score": 6,
+      "markets": [
+        "科技",
+        "BTC"
+      ],
+      "type": "industry",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "down"
+        },
+        {
+          "m": "BTC",
+          "d": "down"
+        }
+      ],
+      "badges": [
+        "科技",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-De-27-40150",
+      "title": "Zcash Is Preparing to Go Quantum-Resistant: Here's How",
+      "desc": "The Zcash Foundation released Zebra 8.0.0, setting the stage for Thursday's network upgrade, which introduces quantum-resistant signatures for transparent payments and begins retiring the cryptocurrency's older Sapling shielded privacy pool.",
+      "source": "Decrypt",
+      "time": "2026-12-15 20:46:03",
+      "url": "https://decrypt.co/385211/zcash-quantum-resistant-upgrade-mainnet",
+      "tickers": [],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "A",
+      "score": 5,
+      "markets": [
+        "科技",
+        "BTC"
+      ],
+      "type": "industry",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "flat"
+        },
+        {
+          "m": "BTC",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "科技",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-De-28-92344",
+      "title": "Nvidia Halts Shipments to China of AI Chips It Is Legally Allowed to Sell",
+      "desc": "The chipmaker's retreat puts billions of dollars in potential sales in question, just days before Commerce Secretary Howard Lutnick faces lawmakers over Washington's handling of restrictions on advanced AI chips.",
+      "source": "Decrypt",
+      "time": "2026-12-15 20:26:28",
+      "url": "https://decrypt.co/385210/nvidia-halts-shipments-china-ai-chips",
+      "tickers": [],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "S",
+      "score": 7,
+      "markets": [
+        "全球宏观",
+        "科技",
+        "BTC"
+      ],
+      "type": "industry",
+      "dirs": [
+        {
+          "m": "全球宏观",
+          "d": "flat"
+        },
+        {
+          "m": "科技",
+          "d": "flat"
+        },
+        {
+          "m": "BTC",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "全球宏观",
+        "科技",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-De-29-43238",
+      "title": "Anthropic Stock Jumps as Claude Maker Secures $1.9 Billion Australian Data Center Deal",
+      "desc": "Anthropic shares hit a fresh high after securing a 15-year lease in Sydney, as bullish Wall Street forecasts and growing computing demand fuel the AI company's post-IPO stock rally.",
+      "source": "Decrypt",
+      "time": "2026-12-15 19:16:03",
+      "url": "https://decrypt.co/385193/anthropic-stock-jumps-claude-maker-australian-data-center-deal",
+      "tickers": [],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "S",
+      "score": 7,
+      "markets": [
+        "科技",
+        "A股",
+        "BTC"
+      ],
+      "type": "policy",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "flat"
+        },
+        {
+          "m": "A股",
+          "d": "flat"
+        },
+        {
+          "m": "BTC",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "科技",
+        "A股",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-De-30-44925",
+      "title": "The SEC Just Cleared the Way for WisdomTree to Put ETF Shares Directly Onchain",
+      "desc": "The first-of-its-kind no-action letter lets a single 1940 Act fund issue shares in both conventional and tokenized form, convertible one-for-one, with the token serving as the actual fund share.",
+      "source": "Decrypt",
+      "time": "2026-12-15 18:46:03",
+      "url": "https://decrypt.co/385204/sec-clears-wisdomtree-etf-shares-onchain",
+      "tickers": [],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "S",
+      "score": 7,
+      "markets": [
+        "科技",
+        "BTC"
+      ],
+      "type": "industry",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "flat"
+        },
+        {
+          "m": "BTC",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "科技",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-De-31-16852",
+      "title": "Saylor's Strategy Admits It Overissued STRC to Fuel Its Bitcoin Buying",
+      "desc": "Head of investor relations CJ Jain said on a podcast that Strategy sold too much Stretch preferred stock during early-2026's enthusiasm, a rare admission of error from the Bitcoin treasury giant.",
+      "source": "Decrypt",
+      "time": "2026-12-15 18:16:03",
+      "url": "https://decrypt.co/385190/saylos-strategy-admits-overissued-strc-fuel-bitcoin-buying",
+      "tickers": [
+        "BTC"
+      ],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "S",
+      "score": 7,
+      "markets": [
+        "科技",
+        "BTC"
+      ],
+      "type": "company_en",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "down"
+        },
+        {
+          "m": "BTC",
+          "d": "down"
+        }
+      ],
+      "badges": [
+        "科技",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-De-32-83086",
+      "title": "ANT, NVDA, BTC, ETH, NEAR: Most Traded Perps on Decrypt",
+      "desc": "Anthropic's stock unlock and Nvidia's leadership drama drove trading on Decrypt, as Bitcoin and Ethereum edged higher and NEAR slid.",
+      "source": "Decrypt",
+      "time": "2026-12-15 17:29:27",
+      "url": "https://decrypt.co/385175/ant-nvda-btc-eth-near-most-traded-perps-on-decrypt",
+      "tickers": [
+        "BTC"
+      ],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "A",
+      "score": 6,
+      "markets": [
+        "科技",
+        "BTC"
+      ],
+      "type": "company_en",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "flat"
+        },
+        {
+          "m": "BTC",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "科技",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-De-33-11995",
+      "title": "Bitcoin Is Now Down 64% From Its Peak: What Happens Next?",
+      "desc": "Bitcoin is approaching a historically important support zone, but stubborn inflation and a strong bearish trend could complicate any recovery.",
+      "source": "Decrypt",
+      "time": "2026-12-15 17:15:36",
+      "url": "https://decrypt.co/385159/bitcoin-price-down-64-percent-from-peak-what-happens-next",
+      "tickers": [
+        "BTC"
+      ],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "A",
+      "score": 6,
+      "markets": [
+        "全球宏观",
+        "科技",
+        "BTC"
+      ],
+      "type": "industry",
+      "dirs": [
+        {
+          "m": "全球宏观",
+          "d": "flat"
+        },
+        {
+          "m": "科技",
+          "d": "flat"
+        },
+        {
+          "m": "BTC",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "全球宏观",
+        "科技",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-De-34-36183",
+      "title": "Ledger Traces Bitcoin Taproot Key Flaw to Randomness Bug, Affecting Eight Apps",
+      "desc": "The hardware wallet maker said a bias in how its OS generated random numbers could let attackers recover private keys from public signatures.",
+      "source": "Decrypt",
+      "time": "2026-12-15 15:54:09",
+      "url": "https://decrypt.co/385155/ledger-traces-bitcoin-taproot-key-flaw-to-randomness-bug-affecting-eight-apps",
+      "tickers": [
+        "BTC"
+      ],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "S",
+      "score": 7,
+      "markets": [
+        "全球宏观",
+        "科技",
+        "BTC"
+      ],
+      "type": "industry",
+      "dirs": [
+        {
+          "m": "全球宏观",
+          "d": "flat"
+        },
+        {
+          "m": "科技",
+          "d": "flat"
+        },
+        {
+          "m": "BTC",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "全球宏观",
+        "科技",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-De-35-65902",
+      "title": "Crypto Hack Losses Hit Record $9.6B in 2026 as Binance Heist Dominates: CertiK",
+      "desc": "Even excluding Binance, losses rose by a third, CertiK said, as attackers targeted the signing systems and devices surrounding the code.",
+      "source": "Decrypt",
+      "time": "2026-12-15 14:01:02",
+      "url": "https://decrypt.co/385134/crypto-hack-losses-hit-record-9-6b-in-2026-as-binance-heist-dominates-certik",
+      "tickers": [],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "A",
+      "score": 6,
+      "markets": [
+        "科技",
+        "BTC"
+      ],
+      "type": "industry",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "flat"
+        },
+        {
+          "m": "BTC",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "科技",
+        "BTC"
+      ]
+    },
+    {
+      "id": "crypto-De-36-87957",
+      "title": "Morning Minute: Will Clavicular Save Bitcoin?",
+      "desc": "The 20-year-old looksmaxxing streamer just earned Nic Carter's endorsement for his Bitcoin knowledge. Is this how Gen Z gets into crypto?",
+      "source": "Decrypt",
+      "time": "2026-12-15 13:38:39",
+      "url": "https://decrypt.co/385147/morning-minute-will-clavicular-save-bitcoin",
+      "tickers": [
+        "BTC"
+      ],
+      "heat": 0.0,
+      "type_hint": null,
+      "market_hint": [
+        "BTC"
+      ],
+      "category": "",
+      "level": "A",
+      "score": 5,
+      "markets": [
+        "科技",
+        "BTC"
+      ],
+      "type": "industry",
+      "dirs": [
+        {
+          "m": "科技",
+          "d": "flat"
+        },
+        {
+          "m": "BTC",
+          "d": "flat"
+        }
+      ],
+      "badges": [
+        "科技",
+        "BTC"
       ]
     }
   ],
   "liquidity": {
-    "calculated_at": "2026-12-05 13:41:20",
+    "calculated_at": "2026-12-19 12:00:03",
     "quotes": {
-      "dxy": 104.9478,
-      "usdcnh": 6.665,
-      "oil": 82.956,
-      "gold": 3820.236,
-      "sp500_fut": 7298.27,
-      "sp500_chg": -1.55,
-      "nasdaq_fut": 26915.438,
-      "nasdaq_chg": -2.75
+      "dxy": 106.4397,
+      "usdcnh": 6.7109,
+      "oil": 81.103,
+      "gold": 3672.319,
+      "sp500_fut": 7374.075,
+      "sp500_chg": 1.69,
+      "nasdaq_fut": 28128.452,
+      "nasdaq_chg": 2.14
     },
     "lines": {
       "GA": {
-        "score": 51,
-        "label": "中性",
-        "tone": "neutral",
-        "meaning": "不松不紧，正常节奏",
+        "score": 40,
+        "label": "偏紧",
+        "tone": "tight",
+        "meaning": "钱变贵变少，涨不动",
         "details": [
           {
             "name": "美联储政策",
-            "raw": 38,
+            "raw": 28,
             "weight": 30,
-            "weighted": 1140,
-            "evidence": "锚:美元指数=104.9478"
+            "weighted": 840,
+            "evidence": "锚:美元指数=106.4397"
           },
           {
             "name": "美债实际利率",
-            "raw": 95,
+            "raw": 43,
             "weight": 25,
-            "weighted": 2375,
-            "evidence": "消息命中[低利率|零利率]"
+            "weighted": 1075,
+            "evidence": "宏观锚DXY=106.4"
           },
           {
             "name": "美元指数DXY",
-            "raw": 38,
+            "raw": 28,
             "weight": 20,
-            "weighted": 760,
-            "evidence": "DXY=104.95"
+            "weighted": 560,
+            "evidence": "DXY=106.44"
           },
           {
             "name": "离岸美元融资",
-            "raw": 47,
+            "raw": 43,
             "weight": 15,
-            "weighted": 705,
-            "evidence": "宏观锚DXY=104.9"
+            "weighted": 645,
+            "evidence": "宏观锚DXY=106.4"
           },
           {
             "name": "风险偏好",
-            "raw": 11,
+            "raw": 84,
             "weight": 10,
-            "weighted": 110,
-            "evidence": "期货均涨-2.15%"
+            "weighted": 840,
+            "evidence": "期货均涨+1.92%"
           }
         ]
       },
       "A股": {
-        "score": 54,
+        "score": 50,
         "label": "中性",
         "tone": "neutral",
         "meaning": "不松不紧，正常节奏",
         "details": [
           {
             "name": "央行政策",
-            "raw": 58,
+            "raw": 52,
             "weight": 30,
-            "weighted": 1740,
-            "evidence": "锚:USD/CNH=6.665"
+            "weighted": 1560,
+            "evidence": "锚:USD/CNH=6.7109"
           },
           {
             "name": "社融/M2",
-            "raw": 47,
+            "raw": 43,
             "weight": 20,
-            "weighted": 940,
-            "evidence": "宏观锚DXY=104.9"
+            "weighted": 860,
+            "evidence": "宏观锚DXY=106.4"
           },
           {
             "name": "两市成交额",
-            "raw": 47,
+            "raw": 43,
             "weight": 20,
-            "weighted": 940,
-            "evidence": "宏观锚DXY=104.9"
+            "weighted": 860,
+            "evidence": "宏观锚DXY=106.4"
           },
           {
             "name": "两融/ETF资金",
-            "raw": 85,
+            "raw": 43,
             "weight": 20,
-            "weighted": 1700,
-            "evidence": "消息命中[两融.{0,10}新高|融资余额.{0,10}增长|杠杆资金.{0,10}流入|ETF净流入|增持]"
+            "weighted": 860,
+            "evidence": "宏观锚DXY=106.4"
           },
           {
             "name": "风险偏好",
-            "raw": 11,
+            "raw": 84,
             "weight": 10,
-            "weighted": 110,
-            "evidence": "期货均涨-2.15%"
+            "weighted": 840,
+            "evidence": "期货均涨+1.92%"
           }
         ]
       },
       "SOX": {
-        "score": 38,
+        "score": 31,
         "label": "偏紧",
         "tone": "tight",
         "meaning": "钱变贵变少，涨不动",
-        "industry_score": 24,
-        "global_score": 51,
+        "industry_score": 22,
+        "global_score": 40,
         "global_weight": 0.5,
         "industry_weight": 0.5,
         "details": [
           {
             "name": "AI资本开支",
-            "raw": 47,
+            "raw": 43,
             "weight": 20,
-            "weighted": 940,
-            "evidence": "宏观锚DXY=104.9"
+            "weighted": 860,
+            "evidence": "宏观锚DXY=106.4"
           },
           {
             "name": "半导体资金流",
-            "raw": 47,
+            "raw": 43,
             "weight": 20,
-            "weighted": 940,
-            "evidence": "宏观锚DXY=104.9"
+            "weighted": 860,
+            "evidence": "宏观锚DXY=106.4"
           },
           {
             "name": "HBM/封装景气",
-            "raw": 47,
+            "raw": 43,
             "weight": 10,
-            "weighted": 470,
-            "evidence": "宏观锚DXY=104.9"
+            "weighted": 430,
+            "evidence": "宏观锚DXY=106.4"
           }
         ]
       },
       "BTC": {
-        "score": 37,
+        "score": 42,
         "label": "偏紧",
         "tone": "tight",
         "meaning": "钱变贵变少，涨不动",
-        "industry_score": 28,
-        "global_score": 51,
+        "industry_score": 43,
+        "global_score": 40,
         "global_weight": 0.4,
         "industry_weight": 0.6,
         "details": [
           {
             "name": "现货ETF资金流",
-            "raw": 47,
+            "raw": 90,
             "weight": 25,
-            "weighted": 1175,
-            "evidence": "宏观锚DXY=104.9"
+            "weighted": 2250,
+            "evidence": "消息命中[ETF.{0,10}净流入|净流入.{0,6}创|机构增持|IBIT.{0,10}流入|ETF.{0,10}inflows|inflow.{0,10}record]"
           },
           {
             "name": "稳定币供应量",
-            "raw": 47,
+            "raw": 43,
             "weight": 20,
-            "weighted": 940,
-            "evidence": "宏观锚DXY=104.9"
+            "weighted": 860,
+            "evidence": "宏观锚DXY=106.4"
           },
           {
             "name": "链上资金",
-            "raw": 47,
+            "raw": 80,
             "weight": 15,
-            "weighted": 705,
-            "evidence": "宏观锚DXY=104.9"
+            "weighted": 1200,
+            "evidence": "消息命中[交易所净流出|鲸鱼.{0,6}增持|长期持有者.{0,6}增持|矿工抛售减少|exchange.{0,10}outflow|whale.{0,10}accumulat|HODL]"
           }
         ]
       }
@@ -409,12 +2531,250 @@
         "A股": 54,
         "SOX": 38,
         "BTC": 37
+      },
+      {
+        "slot": "2026-12-06 00",
+        "date": "26年12月06号上午",
+        "GA": 39,
+        "A股": 47,
+        "SOX": 32,
+        "BTC": 25
+      },
+      {
+        "slot": "2026-12-06 12",
+        "date": "26年12月06号下午",
+        "GA": 48,
+        "A股": 56,
+        "SOX": 36,
+        "BTC": 29
+      },
+      {
+        "slot": "2026-12-07 00",
+        "date": "26年12月07号上午",
+        "GA": 39,
+        "A股": 47,
+        "SOX": 32,
+        "BTC": 25
+      },
+      {
+        "slot": "2026-12-07 12",
+        "date": "26年12月07号下午",
+        "GA": 38,
+        "A股": 57,
+        "SOX": 31,
+        "BTC": 30
+      },
+      {
+        "slot": "2026-12-08 00",
+        "date": "26年12月08号上午",
+        "GA": 37,
+        "A股": 56,
+        "SOX": 30,
+        "BTC": 30
+      },
+      {
+        "slot": "2026-12-08 12",
+        "date": "26年12月08号下午",
+        "GA": 45,
+        "A股": 52,
+        "SOX": 34,
+        "BTC": 33
+      },
+      {
+        "slot": "2026-12-09 00",
+        "date": "26年12月09号上午",
+        "GA": 39,
+        "A股": 34,
+        "SOX": 32,
+        "BTC": 25
+      },
+      {
+        "slot": "2026-12-09 12",
+        "date": "26年12月09号下午",
+        "GA": 58,
+        "A股": 44,
+        "SOX": 41,
+        "BTC": 33
+      },
+      {
+        "slot": "2026-12-10 00",
+        "date": "26年12月10号上午",
+        "GA": 40,
+        "A股": 40,
+        "SOX": 32,
+        "BTC": 37
+      },
+      {
+        "slot": "2026-12-10 12",
+        "date": "26年12月10号下午",
+        "GA": 42,
+        "A股": 48,
+        "SOX": 33,
+        "BTC": 40
+      },
+      {
+        "slot": "2026-12-11 00",
+        "date": "26年12月11号上午",
+        "GA": 33,
+        "A股": 45,
+        "SOX": 28,
+        "BTC": 37
+      },
+      {
+        "slot": "2026-12-11 12",
+        "date": "26年12月11号下午",
+        "GA": 39,
+        "A股": 48,
+        "SOX": 30,
+        "BTC": 32
+      },
+      {
+        "slot": "2026-12-12 00",
+        "date": "26年12月12号上午",
+        "GA": 53,
+        "A股": 41,
+        "SOX": 38,
+        "BTC": 45
+      },
+      {
+        "slot": "2026-12-12 12",
+        "date": "26年12月12号下午",
+        "GA": 35,
+        "A股": 51,
+        "SOX": 29,
+        "BTC": 37
+      },
+      {
+        "slot": "2026-12-13 00",
+        "date": "26年12月13号上午",
+        "GA": 42,
+        "A股": 51,
+        "SOX": 32,
+        "BTC": 40
+      },
+      {
+        "slot": "2026-12-13 12",
+        "date": "26年12月13号下午",
+        "GA": 42,
+        "A股": 47,
+        "SOX": 32,
+        "BTC": 40
+      },
+      {
+        "slot": "2026-12-14 00",
+        "date": "26年12月14号上午",
+        "GA": 42,
+        "A股": 47,
+        "SOX": 32,
+        "BTC": 40
+      },
+      {
+        "slot": "2026-12-14 12",
+        "date": "26年12月14号下午",
+        "GA": 40,
+        "A股": 57,
+        "SOX": 32,
+        "BTC": 42
+      },
+      {
+        "slot": "2026-12-15 00",
+        "date": "26年12月15号上午",
+        "GA": 56,
+        "A股": 60,
+        "SOX": 39,
+        "BTC": 48
+      },
+      {
+        "slot": "2026-12-15 12",
+        "date": "26年12月15号下午",
+        "GA": 38,
+        "A股": 44,
+        "SOX": 30,
+        "BTC": 34
+      },
+      {
+        "slot": "2026-12-16 00",
+        "date": "26年12月16号上午",
+        "GA": 37,
+        "A股": 46,
+        "SOX": 30,
+        "BTC": 34
+      },
+      {
+        "slot": "2026-12-16 12",
+        "date": "26年12月16号下午",
+        "GA": 67,
+        "A股": 56,
+        "SOX": 44,
+        "BTC": 41
+      },
+      {
+        "slot": "2026-12-17 00",
+        "date": "26年12月17号上午",
+        "GA": 37,
+        "A股": 47,
+        "SOX": 30,
+        "BTC": 30
+      },
+      {
+        "slot": "2026-12-17 12",
+        "date": "26年12月17号下午",
+        "GA": 37,
+        "A股": 44,
+        "SOX": 30,
+        "BTC": 30
+      },
+      {
+        "slot": "2026-12-18 00",
+        "date": "26年12月18号上午",
+        "GA": 40,
+        "A股": 41,
+        "SOX": 31,
+        "BTC": 32
+      },
+      {
+        "slot": "2026-12-18 12",
+        "date": "26年12月18号下午",
+        "GA": 55,
+        "A股": 55,
+        "SOX": 38,
+        "BTC": 33
+      },
+      {
+        "slot": "2026-12-19 00",
+        "date": "26年12月19号上午",
+        "GA": 38,
+        "A股": 39,
+        "SOX": 30,
+        "BTC": 36
+      },
+      {
+        "slot": "2026-12-19 12",
+        "date": "26年12月19号下午",
+        "GA": 40,
+        "A股": 50,
+        "SOX": 31,
+        "BTC": 42
       }
     ]
   },
   "refresh_info": {
-    "time": "2026-12-05 13:41:20",
+    "time": "2026-12-19 12:00:03",
     "mode": "自动",
-    "text": "26年12月5号下午一点41分 自动刷新"
+    "text": "26年12月19号下午十二点整 自动刷新"
+  },
+  "source_status": {
+    "华尔街见闻": {
+      "ok": true,
+      "count": 30
+    },
+    "新浪7x24": {
+      "ok": true,
+      "count": 30
+    },
+    "加密RSS(Cointelegraph+Decrypt)": {
+      "ok": true,
+      "count": 57
+    }
   }
 }

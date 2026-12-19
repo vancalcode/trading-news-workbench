@@ -19,6 +19,8 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 CONFIG_PATH = os.path.join(BASE, "ai_config.local.json")
 CACHE_PATH = os.path.join(BASE, "ai_advice_cache.json")
 _lock = threading.Lock()
+_refreshing = threading.Lock()   # 同一轮只允许一个刷新任务，避免重复调用模型
+_pending = {"asof": None}        # 生成期间又来了新快照：等本轮结束后补跑一次
 
 
 def load_config():
@@ -111,6 +113,7 @@ def collect_context(key):
             reward, risk = direction * (float(tgt) - cost), direction * (cost - float(inv))
             rr = round(reward / risk, 2) if risk > 0 and reward > 0 else None
     return {
+        "数据时间": _read("watchlist_view.json", {}).get("updated_at", ""),
         "标的": v.get("name") or key,
         "代码": key,
         "现价": v.get("price"), "涨跌%": v.get("pct"),
@@ -169,45 +172,65 @@ def call_deepseek(system, user):
         return None, f"{type(e).__name__}: {str(e)[:80]}"
 
 
-def refresh(force=False):
-    """只刷新已开启预警通知的标的；每只按 interval_seconds 节流。"""
+def refresh(force=False, asof=None):
+    """只刷新已开启预警通知的标的；每只按 interval_seconds 节流。
+    asof: 本轮数据快照时间（来自 watchlist_view），用于保证 AI 与行情同一时点。"""
     cfg = load_config()
     if not cfg.get("enabled", True):
         return {"ok": False, "reason": "AI 建议已关闭", "updated": 0}
-    import watchlist
-    import subs
+    if not _refreshing.acquire(blocking=False):
+        _pending["asof"] = asof
+        return {"ok": True, "updated": 0, "skipped": 0, "failed": 0,
+                "targets": 0, "reason": "上一轮还在生成"}
+    try:
+        import watchlist
+        import subs
 
-    interval = int(cfg.get("interval_seconds") or 300)
-    only_sub = bool(cfg.get("only_subscribed", True))
-    cache = load_cache()
-    items = cache.setdefault("items", {})
-    now = time.time()
-    updated, skipped, failed = 0, 0, 0
-    keys = [s.get("key") for s in (watchlist.load().get("stocks") or []) if s.get("key")]
-    targets = [k for k in keys if not only_sub or subs.is_on("watchlist", k)]
+        interval = int(cfg.get("interval_seconds") or 300)
+        only_sub = bool(cfg.get("only_subscribed", True))
+        cache = load_cache()
+        items = cache.setdefault("items", {})
+        now = time.time()
+        updated, skipped, failed = 0, 0, 0
+        keys = [s.get("key") for s in (watchlist.load().get("stocks") or []) if s.get("key")]
+        targets = [k for k in keys if not only_sub or subs.is_on("watchlist", k)]
 
-    for key in targets:
-        item = items.get(key) or {}
-        if not force and now - float(item.get("ts") or 0) < interval:
-            skipped += 1
-            continue
-        ctx = collect_context(key)
-        s, u = build_prompt(ctx)
-        text, err = call_deepseek(s, u)
-        if text:
-            items[key] = {"text": text, "ts": now, "model": cfg.get("model")}
-            updated += 1
-        else:
-            failed += 1
-            if item.get("text"):
-                item["error"] = err
+        for key in targets:
+            item = items.get(key) or {}
+            # 同一份数据快照只调用一次；换了新快照（下一轮/手动刷新）就重新生成
+            if not force and asof and item.get("asof") == asof and item.get("text"):
+                skipped += 1
+                continue
+            if not force and not asof and now - float(item.get("ts") or 0) < interval:
+                skipped += 1
+                continue
+            ctx = collect_context(key)
+            s, u = build_prompt(ctx)
+            text, err = call_deepseek(s, u)
+            if text:
+                items[key] = {"text": text, "ts": now, "model": cfg.get("model"),
+                              "asof": asof or ctx.get("数据时间")}
+                updated += 1
             else:
-                items[key] = {"text": "", "ts": 0, "error": err}
-    cache["updated_at"] = time.strftime("%Y-%m-%d %H:%M:%S")
-    with _lock:
-        _save_cache(cache)
-    return {"ok": True, "updated": updated, "skipped": skipped, "failed": failed,
-            "targets": len(targets), "interval_seconds": interval}
+                failed += 1
+                if item.get("text"):
+                    item["error"] = err
+                else:
+                    items[key] = {"text": "", "ts": 0, "error": err}
+        cache["updated_at"] = time.strftime("%Y-%m-%d %H:%M:%S")
+        cache["asof"] = asof or ""
+        with _lock:
+            _save_cache(cache)
+        return {"ok": True, "updated": updated, "skipped": skipped, "failed": failed,
+                "targets": len(targets), "interval_seconds": interval, "asof": asof}
+    finally:
+        _refreshing.release()
+        # 生成期间若又落下新快照，补跑一轮，避免该时点的 AI 建议被跳过
+        pending = _pending.get("asof")
+        _pending["asof"] = None
+        if pending and pending != asof:
+            threading.Thread(target=refresh, kwargs={"asof": pending},
+                             daemon=True, name="ai-advice-pending").start()
 
 
 def set_enabled(on):

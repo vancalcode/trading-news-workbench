@@ -531,25 +531,14 @@ def main():
     # 后台个股盯盘线程（30 秒报价 + 同步研判，时间戳一致）
     try:
         import watchlist, watchlist_view
-        watchlist.start_scheduler(interval=30, on_refresh=watchlist_view.refresh_view)
-        print("[个股] 个股盯盘线程已启动（30 秒，报价与研判同步）")
+        # 与 AI 判断同一节拍：5 分钟一轮，报价→研判→预警→AI 全用这一份快照
+        watchlist.start_scheduler(interval=300, on_refresh=watchlist_view.refresh_view)
+        print("[个股] 个股盯盘线程已启动（5 分钟，报价/研判/预警/AI 同步）")
     except Exception as e:
         print(f"[个股] 启动失败: {type(e).__name__} {e}")
 
-    # AI 操作建议（5 分钟节流；内部只处理开启了预警的标的）
-    try:
-        import ai_advice
-        def ai_loop():
-            while True:
-                try:
-                    ai_advice.refresh()
-                except Exception as e:
-                    print(f"[AI建议] 刷新失败: {type(e).__name__} {e}")
-                time.sleep(60)
-        threading.Thread(target=ai_loop, daemon=True, name="ai-advice-loop").start()
-        print("[AI建议] 已启动（每5分钟，仅订阅标的）")
-    except Exception as e:
-        print(f"[AI建议] 启动失败: {type(e).__name__} {e}")
+    # AI 建议不再单独起线程：每轮个股数据落盘后（5 分钟）由 watchlist_view 触发，
+    # 保证行情快照与 AI 判断是同一时点。
 
     app.run(host=CONFIG["host"], port=CONFIG["port"], debug=False, use_reloader=False)
 

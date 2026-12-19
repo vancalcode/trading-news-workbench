@@ -1,543 +1,183 @@
 {
-  "updated_at": "2026-12-05 13:41:20",
+  "updated_at": "2026-12-19 12:00:03",
   "source": "新浪资金流",
   "sectors": [
     {
-      "key": "sh512880",
-      "name": "证券",
-      "date": "2026-12-04",
-      "change": -1.53,
-      "today_net": 1.527,
-      "today_main": 1.243,
+      "key": "sh518880",
+      "name": "黄金",
+      "date": "2026-12-18",
+      "change": -0.45,
+      "today_net": 0.666,
+      "today_main": -1.042,
       "d3": {
-        "recent": 1.584,
-        "previous": 1.938,
+        "recent": 1.003,
+        "previous": 8.892,
         "trend": "减弱",
-        "delta_pct": -18.3
+        "delta_pct": -88.7
       },
       "d5": {
-        "recent": 0.01,
-        "previous": 1.918,
+        "recent": 2.512,
+        "previous": 6.031,
         "trend": "减弱",
-        "delta_pct": -99.5
+        "delta_pct": -58.3
       },
       "trend": "持续减弱",
       "history_5d": [
         {
-          "date": "2026-12-04",
-          "net": 1.527
+          "date": "2026-12-18",
+          "net": 0.666
         },
         {
-          "date": "2026-12-03",
-          "net": -0.186
+          "date": "2026-12-17",
+          "net": 1.282
         },
         {
-          "date": "2026-12-02",
-          "net": 0.242
+          "date": "2026-12-16",
+          "net": -0.945
         },
         {
-          "date": "2026-12-01",
-          "net": -1.434
+          "date": "2026-12-15",
+          "net": 1.278
         },
         {
-          "date": "2026-11-30",
-          "net": -0.14
+          "date": "2026-12-14",
+          "net": 0.231
         }
       ],
       "stocks": {
-        "updated_at": "2026-12-05 13:41:22",
-        "count": 32,
+        "updated_at": "2026-12-19 12:00:17",
+        "count": 15,
         "method": "资金强度=主力净额/流通市值×1000‰（已剔除市值大小影响）",
         "top": [
           {
-            "code": "sh601939",
-            "name": "建设银行",
-            "price": 12.49,
-            "change": 3.14,
-            "main_net": 4.152,
-            "net": 3.892,
-            "amount": 31.135,
-            "float_cap": 1198.2,
-            "intensity": 3.465,
-            "main_ratio": 13.34,
-            "turnover": 2.65
+            "code": "sh600711",
+            "name": "盛屯矿业",
+            "price": 7.99,
+            "change": 1.14,
+            "main_net": 0.176,
+            "net": -0.043,
+            "amount": 5.475,
+            "float_cap": 242.3,
+            "intensity": 0.727,
+            "main_ratio": 3.21,
+            "turnover": 2.25
           },
           {
-            "code": "sh601328",
-            "name": "交通银行",
-            "price": 8.96,
-            "change": 0.67,
-            "main_net": 1.176,
-            "net": 1.684,
-            "amount": 21.278,
-            "float_cap": 2336.1,
-            "intensity": 0.503,
-            "main_ratio": 5.53,
-            "turnover": 0.93
+            "code": "sz002721",
+            "name": "金一文化",
+            "price": 2.25,
+            "change": 0.0,
+            "main_net": 0.028,
+            "net": 0.069,
+            "amount": 0.434,
+            "float_cap": 59.8,
+            "intensity": 0.469,
+            "main_ratio": 6.47,
+            "turnover": 0.72
           },
           {
-            "code": "sz000001",
-            "name": "平安银行",
-            "price": 12.19,
-            "change": 0.74,
-            "main_net": 0.95,
-            "net": 0.936,
-            "amount": 18.499,
-            "float_cap": 2365.6,
-            "intensity": 0.402,
-            "main_ratio": 5.13,
+            "code": "sh600824",
+            "name": "益民集团",
+            "price": 3.37,
+            "change": 0.6,
+            "main_net": 0.005,
+            "net": 0.046,
+            "amount": 0.281,
+            "float_cap": 35.5,
+            "intensity": 0.151,
+            "main_ratio": 1.91,
             "turnover": 0.79
           },
           {
-            "code": "sz000712",
-            "name": "锦龙股份",
-            "price": 7.66,
-            "change": -4.25,
-            "main_net": 0.02,
-            "net": -0.607,
-            "amount": 2.64,
-            "float_cap": 68.6,
-            "intensity": 0.288,
-            "main_ratio": 0.75,
-            "turnover": 3.76
+            "code": "sz002345",
+            "name": "潮宏基",
+            "price": 9.32,
+            "change": 0.97,
+            "main_net": 0.008,
+            "net": -0.042,
+            "amount": 1.194,
+            "float_cap": 80.8,
+            "intensity": 0.096,
+            "main_ratio": 0.65,
+            "turnover": 1.47
           },
           {
-            "code": "sz000415",
-            "name": "渤海租赁",
-            "price": 4.51,
-            "change": -0.44,
-            "main_net": 0.055,
-            "net": -0.052,
-            "amount": 2.476,
-            "float_cap": 243.2,
-            "intensity": 0.227,
-            "main_ratio": 2.23,
-            "turnover": 1.01
+            "code": "sz002237",
+            "name": "恒邦股份",
+            "price": 10.54,
+            "change": -1.13,
+            "main_net": 0.009,
+            "net": -0.193,
+            "amount": 1.421,
+            "float_cap": 125.7,
+            "intensity": 0.075,
+            "main_ratio": 0.66,
+            "turnover": 1.13
           },
           {
-            "code": "sh601288",
-            "name": "农业银行",
-            "price": 7.76,
-            "change": 1.7,
-            "main_net": 4.37,
-            "net": 5.656,
-            "amount": 37.02,
-            "float_cap": 24773.4,
-            "intensity": 0.176,
-            "main_ratio": 11.81,
-            "turnover": 0.15
-          },
-          {
-            "code": "sh601398",
-            "name": "工商银行",
-            "price": 9.16,
-            "change": 0.88,
-            "main_net": 4.095,
-            "net": 5.788,
-            "amount": 45.837,
-            "float_cap": 24696.5,
-            "intensity": 0.166,
-            "main_ratio": 8.93,
-            "turnover": 0.19
-          },
-          {
-            "code": "sh601169",
-            "name": "北京银行",
-            "price": 6.24,
-            "change": 1.3,
-            "main_net": 0.208,
-            "net": 0.805,
-            "amount": 15.054,
-            "float_cap": 1319.3,
-            "intensity": 0.157,
-            "main_ratio": 1.38,
-            "turnover": 1.16
-          },
-          {
-            "code": "sz000686",
-            "name": "东北证券",
-            "price": 6.58,
-            "change": -2.81,
-            "main_net": 0.015,
-            "net": -0.202,
-            "amount": 0.983,
-            "float_cap": 154.0,
-            "intensity": 0.098,
-            "main_ratio": 1.54,
-            "turnover": 0.63
-          },
-          {
-            "code": "sh601988",
-            "name": "中国银行",
-            "price": 7.3,
-            "change": 1.39,
-            "main_net": 0.569,
-            "net": -0.076,
-            "amount": 19.666,
-            "float_cap": 15385.9,
-            "intensity": 0.037,
-            "main_ratio": 2.89,
-            "turnover": 0.13
-          }
-        ]
-      }
-    },
-    {
-      "key": "sh512800",
-      "name": "银行",
-      "date": "2026-12-04",
-      "change": 1.11,
-      "today_net": 1.257,
-      "today_main": 0.999,
-      "d3": {
-        "recent": 0.413,
-        "previous": -2.964,
-        "trend": "增强",
-        "delta_pct": 113.9
-      },
-      "d5": {
-        "recent": -0.576,
-        "previous": -3.009,
-        "trend": "增强",
-        "delta_pct": 80.9
-      },
-      "trend": "持续增强",
-      "history_5d": [
-        {
-          "date": "2026-12-04",
-          "net": 1.257
-        },
-        {
-          "date": "2026-12-03",
-          "net": -0.196
-        },
-        {
-          "date": "2026-12-02",
-          "net": -0.647
-        },
-        {
-          "date": "2026-12-01",
-          "net": 1.112
-        },
-        {
-          "date": "2026-11-30",
-          "net": -2.102
-        }
-      ],
-      "stocks": {
-        "updated_at": "2026-12-05 13:41:21",
-        "count": 32,
-        "method": "资金强度=主力净额/流通市值×1000‰（已剔除市值大小影响）",
-        "top": [
-          {
-            "code": "sh601939",
-            "name": "建设银行",
-            "price": 12.49,
-            "change": 3.14,
-            "main_net": 4.152,
-            "net": 3.892,
-            "amount": 31.135,
-            "float_cap": 1198.2,
-            "intensity": 3.465,
-            "main_ratio": 13.34,
-            "turnover": 2.65
-          },
-          {
-            "code": "sh601328",
-            "name": "交通银行",
-            "price": 8.96,
-            "change": 0.67,
-            "main_net": 1.176,
-            "net": 1.684,
-            "amount": 21.278,
-            "float_cap": 2336.1,
-            "intensity": 0.503,
-            "main_ratio": 5.53,
+            "code": "sh601069",
+            "name": "西部黄金",
+            "price": 22.09,
+            "change": -1.6,
+            "main_net": 0.003,
+            "net": -0.153,
+            "amount": 1.82,
+            "float_cap": 196.0,
+            "intensity": 0.013,
+            "main_ratio": 0.14,
             "turnover": 0.93
           },
           {
-            "code": "sz000001",
-            "name": "平安银行",
-            "price": 12.19,
-            "change": 0.74,
-            "main_net": 0.95,
-            "net": 0.936,
-            "amount": 18.499,
-            "float_cap": 2365.6,
-            "intensity": 0.402,
-            "main_ratio": 5.13,
-            "turnover": 0.79
+            "code": "sh600612",
+            "name": "老凤祥",
+            "price": 33.83,
+            "change": 1.44,
+            "main_net": 0.0,
+            "net": 0.049,
+            "amount": 0.619,
+            "float_cap": 107.3,
+            "intensity": 0.0,
+            "main_ratio": 0.0,
+            "turnover": 0.59
           },
           {
-            "code": "sz000712",
-            "name": "锦龙股份",
-            "price": 7.66,
-            "change": -4.25,
-            "main_net": 0.02,
-            "net": -0.607,
-            "amount": 2.64,
-            "float_cap": 68.6,
-            "intensity": 0.288,
-            "main_ratio": 0.75,
-            "turnover": 3.76
+            "code": "sh600531",
+            "name": "豫光金铅",
+            "price": 9.15,
+            "change": -0.54,
+            "main_net": -0.004,
+            "net": -0.056,
+            "amount": 1.305,
+            "float_cap": 110.6,
+            "intensity": -0.032,
+            "main_ratio": -0.27,
+            "turnover": 1.18
           },
           {
-            "code": "sz000415",
-            "name": "渤海租赁",
-            "price": 4.51,
-            "change": -0.44,
-            "main_net": 0.055,
-            "net": -0.052,
-            "amount": 2.476,
-            "float_cap": 243.2,
-            "intensity": 0.227,
-            "main_ratio": 2.23,
-            "turnover": 1.01
+            "code": "sh600489",
+            "name": "中金黄金",
+            "price": 19.44,
+            "change": -0.82,
+            "main_net": -0.094,
+            "net": -0.113,
+            "amount": 5.192,
+            "float_cap": 942.3,
+            "intensity": -0.099,
+            "main_ratio": -1.8,
+            "turnover": 0.57
           },
           {
-            "code": "sh601288",
-            "name": "农业银行",
-            "price": 7.76,
-            "change": 1.7,
-            "main_net": 4.37,
-            "net": 5.656,
-            "amount": 37.02,
-            "float_cap": 24773.4,
-            "intensity": 0.176,
-            "main_ratio": 11.81,
-            "turnover": 0.15
-          },
-          {
-            "code": "sh601398",
-            "name": "工商银行",
-            "price": 9.16,
-            "change": 0.88,
-            "main_net": 4.095,
-            "net": 5.788,
-            "amount": 45.837,
-            "float_cap": 24696.5,
-            "intensity": 0.166,
-            "main_ratio": 8.93,
-            "turnover": 0.19
-          },
-          {
-            "code": "sh601169",
-            "name": "北京银行",
-            "price": 6.24,
-            "change": 1.3,
-            "main_net": 0.208,
-            "net": 0.805,
-            "amount": 15.054,
-            "float_cap": 1319.3,
-            "intensity": 0.157,
-            "main_ratio": 1.38,
-            "turnover": 1.16
-          },
-          {
-            "code": "sz000686",
-            "name": "东北证券",
-            "price": 6.58,
-            "change": -2.81,
-            "main_net": 0.015,
-            "net": -0.202,
-            "amount": 0.983,
-            "float_cap": 154.0,
-            "intensity": 0.098,
-            "main_ratio": 1.54,
-            "turnover": 0.63
-          },
-          {
-            "code": "sh601988",
-            "name": "中国银行",
-            "price": 7.3,
-            "change": 1.39,
-            "main_net": 0.569,
-            "net": -0.076,
-            "amount": 19.666,
-            "float_cap": 15385.9,
-            "intensity": 0.037,
-            "main_ratio": 2.89,
-            "turnover": 0.13
-          }
-        ]
-      }
-    },
-    {
-      "key": "sh512690",
-      "name": "白酒",
-      "date": "2026-12-04",
-      "change": 2.46,
-      "today_net": 0.874,
-      "today_main": 1.202,
-      "d3": {
-        "recent": 2.328,
-        "previous": 1.248,
-        "trend": "增强",
-        "delta_pct": 86.5
-      },
-      "d5": {
-        "recent": 3.374,
-        "previous": 1.099,
-        "trend": "增强",
-        "delta_pct": 207.2
-      },
-      "trend": "持续增强",
-      "history_5d": [
-        {
-          "date": "2026-12-04",
-          "net": 0.874
-        },
-        {
-          "date": "2026-12-03",
-          "net": 0.347
-        },
-        {
-          "date": "2026-12-02",
-          "net": 1.107
-        },
-        {
-          "date": "2026-12-01",
-          "net": 0.769
-        },
-        {
-          "date": "2026-11-30",
-          "net": 0.278
-        }
-      ],
-      "stocks": {
-        "updated_at": "2026-12-05 13:41:24",
-        "count": 35,
-        "method": "资金强度=主力净额/流通市值×1000‰（已剔除市值大小影响）",
-        "top": [
-          {
-            "code": "sh603919",
-            "name": "金徽酒",
-            "price": 17.2,
-            "change": 9.97,
-            "main_net": 1.28,
-            "net": 2.657,
-            "amount": 3.683,
-            "float_cap": 87.2,
-            "intensity": 14.675,
-            "main_ratio": 34.77,
-            "turnover": 4.28
-          },
-          {
-            "code": "sz000721",
-            "name": "西安饮食",
-            "price": 5.67,
-            "change": -8.4,
-            "main_net": 0.133,
-            "net": -0.189,
-            "amount": 2.602,
-            "float_cap": 29.1,
-            "intensity": 4.575,
-            "main_ratio": 5.11,
-            "turnover": 8.71
-          },
-          {
-            "code": "sh600257",
-            "name": "大湖股份",
-            "price": 4.67,
-            "change": -0.64,
-            "main_net": 0.084,
-            "net": 0.039,
-            "amount": 1.495,
-            "float_cap": 22.5,
-            "intensity": 3.748,
-            "main_ratio": 5.63,
-            "turnover": 6.59
-          },
-          {
-            "code": "sh600199",
-            "name": "金种子酒",
-            "price": 6.92,
-            "change": 1.17,
-            "main_net": 0.16,
-            "net": 0.136,
-            "amount": 2.793,
-            "float_cap": 45.5,
-            "intensity": 3.525,
-            "main_ratio": 5.74,
-            "turnover": 6.08
-          },
-          {
-            "code": "sz002646",
-            "name": "天佑德酒",
-            "price": 6.25,
-            "change": 1.13,
-            "main_net": 0.091,
-            "net": 0.059,
-            "amount": 0.915,
-            "float_cap": 29.8,
-            "intensity": 3.046,
-            "main_ratio": 9.9,
-            "turnover": 3.01
-          },
-          {
-            "code": "sh600381",
-            "name": "青海春天",
-            "price": 5.43,
-            "change": 6.47,
-            "main_net": 0.095,
-            "net": 0.179,
-            "amount": 2.695,
-            "float_cap": 31.9,
-            "intensity": 2.971,
-            "main_ratio": 3.51,
-            "turnover": 8.88
-          },
-          {
-            "code": "sz300755",
-            "name": "华致酒行",
-            "price": 11.79,
-            "change": -11.35,
-            "main_net": 0.098,
-            "net": -0.11,
-            "amount": 1.986,
-            "float_cap": 49.1,
-            "intensity": 2.0,
-            "main_ratio": 4.95,
-            "turnover": 3.84
-          },
-          {
-            "code": "sz000860",
-            "name": "顺鑫农业",
-            "price": 11.99,
-            "change": 2.48,
-            "main_net": 0.153,
-            "net": 0.12,
-            "amount": 5.516,
-            "float_cap": 88.9,
-            "intensity": 1.718,
-            "main_ratio": 2.77,
-            "turnover": 6.2
-          },
-          {
-            "code": "sh600771",
-            "name": "广誉远",
-            "price": 11.26,
-            "change": -1.14,
-            "main_net": 0.081,
-            "net": -0.067,
-            "amount": 0.985,
-            "float_cap": 55.1,
-            "intensity": 1.47,
-            "main_ratio": 8.22,
-            "turnover": 1.76
-          },
-          {
-            "code": "sh600519",
-            "name": "贵州茅台",
-            "price": 1513.0,
-            "change": 1.89,
-            "main_net": 19.064,
-            "net": 20.377,
-            "amount": 84.926,
-            "float_cap": 18913.7,
-            "intensity": 1.008,
-            "main_ratio": 22.45,
-            "turnover": 0.46
+            "code": "sz000975",
+            "name": "山金国际",
+            "price": 26.32,
+            "change": -0.49,
+            "main_net": -0.122,
+            "net": -0.176,
+            "amount": 4.981,
+            "float_cap": 664.1,
+            "intensity": -0.184,
+            "main_ratio": -2.45,
+            "turnover": 0.75
           }
         ]
       }
@@ -545,1259 +185,359 @@
     {
       "key": "sh512010",
       "name": "医药",
-      "date": "2026-12-04",
-      "change": 0.52,
-      "today_net": 0.431,
-      "today_main": 0.427,
+      "date": "2026-12-18",
+      "change": 0.79,
+      "today_net": 0.589,
+      "today_main": 0.774,
       "d3": {
-        "recent": 0.063,
-        "previous": 0.116,
-        "trend": "减弱",
-        "delta_pct": -45.5
+        "recent": 0.056,
+        "previous": -0.41,
+        "trend": "增强",
+        "delta_pct": 113.7
       },
       "d5": {
-        "recent": -0.49,
-        "previous": 0.868,
+        "recent": -0.21,
+        "previous": 1.692,
         "trend": "减弱",
-        "delta_pct": -156.4
+        "delta_pct": -112.4
       },
-      "trend": "持续减弱",
+      "trend": "转为减弱",
       "history_5d": [
         {
-          "date": "2026-12-04",
-          "net": 0.431
+          "date": "2026-12-18",
+          "net": 0.589
         },
         {
-          "date": "2026-12-03",
-          "net": 0.085
+          "date": "2026-12-17",
+          "net": -0.822
         },
         {
-          "date": "2026-12-02",
-          "net": -0.453
+          "date": "2026-12-16",
+          "net": 0.29
         },
         {
-          "date": "2026-12-01",
-          "net": -0.403
+          "date": "2026-12-15",
+          "net": -0.454
         },
         {
-          "date": "2026-11-30",
-          "net": -0.15
+          "date": "2026-12-14",
+          "net": 0.188
         }
       ],
       "stocks": {
-        "updated_at": "2026-12-05 13:41:23",
-        "count": 93,
+        "updated_at": "2026-12-19 12:00:14",
+        "count": 92,
         "method": "资金强度=主力净额/流通市值×1000‰（已剔除市值大小影响）",
         "top": [
           {
-            "code": "sh688235",
-            "name": "百济神州",
-            "price": 303.0,
-            "change": 2.45,
-            "main_net": 2.161,
-            "net": 1.818,
-            "amount": 14.219,
-            "float_cap": 348.6,
-            "intensity": 6.199,
-            "main_ratio": 15.2,
-            "turnover": 4.08
+            "code": "sz000566",
+            "name": "海南海药",
+            "price": 3.78,
+            "change": 9.88,
+            "main_net": 1.358,
+            "net": 2.643,
+            "amount": 4.715,
+            "float_cap": 49.0,
+            "intensity": 27.697,
+            "main_ratio": 28.79,
+            "turnover": 9.72
+          },
+          {
+            "code": "sz000955",
+            "name": "欣龙控股",
+            "price": 3.4,
+            "change": 10.03,
+            "main_net": 0.375,
+            "net": 1.035,
+            "amount": 1.762,
+            "float_cap": 18.3,
+            "intensity": 20.498,
+            "main_ratio": 21.29,
+            "turnover": 9.75
+          },
+          {
+            "code": "sh688550",
+            "name": "瑞联新材",
+            "price": 28.19,
+            "change": 1.51,
+            "main_net": 0.134,
+            "net": 0.057,
+            "amount": 1.082,
+            "float_cap": 49.6,
+            "intensity": 2.695,
+            "main_ratio": 12.36,
+            "turnover": 2.18
+          },
+          {
+            "code": "sh688488",
+            "name": "艾迪药业",
+            "price": 10.77,
+            "change": 0.37,
+            "main_net": 0.108,
+            "net": 0.082,
+            "amount": 1.022,
+            "float_cap": 45.3,
+            "intensity": 2.394,
+            "main_ratio": 10.62,
+            "turnover": 2.2
           },
           {
             "code": "sh688382",
             "name": "益方生物",
-            "price": 11.16,
-            "change": -5.18,
-            "main_net": 0.21,
-            "net": -0.002,
-            "amount": 3.06,
-            "float_cap": 64.7,
-            "intensity": 3.243,
-            "main_ratio": 6.85,
-            "turnover": 4.6
+            "price": 10.84,
+            "change": 0.37,
+            "main_net": 0.119,
+            "net": 0.042,
+            "amount": 1.521,
+            "float_cap": 62.8,
+            "intensity": 1.895,
+            "main_ratio": 7.82,
+            "turnover": 2.42
           },
           {
-            "code": "sz000766",
-            "name": "通化金马",
-            "price": 11.95,
-            "change": -5.08,
-            "main_net": 0.333,
-            "net": -0.068,
-            "amount": 4.515,
-            "float_cap": 115.4,
-            "intensity": 2.889,
-            "main_ratio": 7.38,
-            "turnover": 3.76
-          },
-          {
-            "code": "sh688356",
-            "name": "键凯科技",
-            "price": 59.77,
-            "change": -6.27,
-            "main_net": 0.082,
-            "net": -0.14,
-            "amount": 1.125,
-            "float_cap": 36.3,
-            "intensity": 2.266,
-            "main_ratio": 7.3,
-            "turnover": 2.99
-          },
-          {
-            "code": "sh688202",
-            "name": "美迪西",
-            "price": 65.01,
-            "change": -5.71,
-            "main_net": 0.144,
-            "net": -0.533,
-            "amount": 5.002,
-            "float_cap": 87.3,
-            "intensity": 1.645,
-            "main_ratio": 2.87,
-            "turnover": 5.44
-          },
-          {
-            "code": "sh688185",
-            "name": "康希诺",
-            "price": 56.35,
-            "change": -6.04,
-            "main_net": 0.105,
-            "net": -0.219,
-            "amount": 2.815,
-            "float_cap": 64.9,
-            "intensity": 1.624,
-            "main_ratio": 3.74,
-            "turnover": 4.23
-          },
-          {
-            "code": "sz000999",
-            "name": "华润三九",
-            "price": 26.41,
-            "change": 3.9,
-            "main_net": 0.622,
-            "net": 1.138,
-            "amount": 5.222,
-            "float_cap": 439.1,
-            "intensity": 1.417,
-            "main_ratio": 11.91,
-            "turnover": 1.2
-          },
-          {
-            "code": "sh688062",
-            "name": "迈威生物",
-            "price": 20.45,
-            "change": -0.82,
-            "main_net": 0.104,
-            "net": 0.047,
-            "amount": 1.956,
-            "float_cap": 81.7,
-            "intensity": 1.271,
-            "main_ratio": 5.31,
-            "turnover": 2.34
-          },
-          {
-            "code": "sz002250",
-            "name": "联化科技",
-            "price": 12.39,
-            "change": -3.58,
-            "main_net": 0.131,
-            "net": -0.197,
-            "amount": 1.412,
-            "float_cap": 110.9,
-            "intensity": 1.182,
-            "main_ratio": 9.28,
-            "turnover": 1.24
-          },
-          {
-            "code": "sh603259",
-            "name": "药明康德",
-            "price": 152.35,
-            "change": 0.03,
-            "main_net": 4.445,
-            "net": 3.664,
-            "amount": 48.598,
-            "float_cap": 3768.0,
-            "intensity": 1.18,
-            "main_ratio": 9.15,
-            "turnover": 1.29
-          }
-        ]
-      }
-    },
-    {
-      "key": "sz159928",
-      "name": "消费",
-      "date": "2026-12-04",
-      "change": 1.71,
-      "today_net": 0.386,
-      "today_main": 0.455,
-      "d3": {
-        "recent": 0.647,
-        "previous": -0.654,
-        "trend": "增强",
-        "delta_pct": 199.0
-      },
-      "d5": {
-        "recent": 0.046,
-        "previous": -0.45,
-        "trend": "增强",
-        "delta_pct": 110.3
-      },
-      "trend": "持续增强",
-      "history_5d": [
-        {
-          "date": "2026-12-04",
-          "net": 0.386
-        },
-        {
-          "date": "2026-12-03",
-          "net": 0.286
-        },
-        {
-          "date": "2026-12-02",
-          "net": -0.025
-        },
-        {
-          "date": "2026-12-01",
-          "net": 0.149
-        },
-        {
-          "date": "2026-11-30",
-          "net": -0.75
-        }
-      ],
-      "stocks": {
-        "updated_at": "2026-12-05 13:41:21",
-        "count": 129,
-        "method": "资金强度=主力净额/流通市值×1000‰（已剔除市值大小影响）",
-        "top": [
-          {
-            "code": "sz000417",
-            "name": "合百集团",
-            "price": 6.18,
-            "change": 9.96,
-            "main_net": 1.537,
-            "net": 3.2,
-            "amount": 4.146,
-            "float_cap": 48.1,
-            "intensity": 31.922,
-            "main_ratio": 37.07,
-            "turnover": 8.79
-          },
-          {
-            "code": "sz002286",
-            "name": "保龄宝",
-            "price": 8.89,
-            "change": 3.98,
-            "main_net": 0.304,
-            "net": 0.486,
-            "amount": 3.045,
-            "float_cap": 32.9,
-            "intensity": 9.254,
-            "main_ratio": 9.99,
-            "turnover": 9.17
-          },
-          {
-            "code": "sz000026",
-            "name": "飞亚达",
-            "price": 25.9,
-            "change": -2.26,
-            "main_net": 0.838,
-            "net": 0.433,
-            "amount": 12.381,
-            "float_cap": 94.4,
-            "intensity": 8.874,
-            "main_ratio": 6.77,
-            "turnover": 12.42
-          },
-          {
-            "code": "sh600838",
-            "name": "上海九百",
-            "price": 8.27,
-            "change": -5.38,
-            "main_net": 0.101,
-            "net": -0.268,
-            "amount": 3.57,
-            "float_cap": 33.2,
-            "intensity": 3.042,
-            "main_ratio": 2.83,
-            "turnover": 10.48
-          },
-          {
-            "code": "sz000560",
-            "name": "我爱我家",
-            "price": 2.52,
-            "change": -3.08,
-            "main_net": 0.17,
-            "net": -0.743,
-            "amount": 5.118,
-            "float_cap": 59.0,
-            "intensity": 2.88,
-            "main_ratio": 3.32,
-            "turnover": 8.53
-          },
-          {
-            "code": "sh600327",
-            "name": "大东方",
-            "price": 4.02,
-            "change": -7.37,
-            "main_net": 0.056,
-            "net": -0.717,
-            "amount": 5.537,
-            "float_cap": 35.6,
-            "intensity": 1.583,
-            "main_ratio": 1.02,
-            "turnover": 15.13
-          },
-          {
-            "code": "sz300149",
-            "name": "睿智医药",
-            "price": 7.55,
-            "change": -3.94,
-            "main_net": 0.048,
-            "net": -0.091,
-            "amount": 0.956,
-            "float_cap": 36.4,
-            "intensity": 1.309,
-            "main_ratio": 4.98,
-            "turnover": 2.56
-          },
-          {
-            "code": "sz002570",
-            "name": "贝因美",
-            "price": 4.26,
-            "change": 0.71,
-            "main_net": 0.058,
-            "net": 0.018,
-            "amount": 0.84,
-            "float_cap": 46.0,
-            "intensity": 1.27,
-            "main_ratio": 6.96,
-            "turnover": 1.83
-          },
-          {
-            "code": "sz000419",
-            "name": "通程控股",
-            "price": 4.49,
-            "change": -3.44,
-            "main_net": 0.03,
-            "net": -0.063,
-            "amount": 0.376,
-            "float_cap": 24.4,
-            "intensity": 1.223,
-            "main_ratio": 7.94,
-            "turnover": 1.51
-          },
-          {
-            "code": "sz000848",
-            "name": "承德露露",
-            "price": 7.51,
-            "change": -0.4,
-            "main_net": 0.091,
-            "net": -0.137,
-            "amount": 1.689,
-            "float_cap": 75.9,
-            "intensity": 1.205,
-            "main_ratio": 5.42,
-            "turnover": 2.22
-          }
-        ]
-      }
-    },
-    {
-      "key": "sz159819",
-      "name": "AI智能",
-      "date": "2026-12-04",
-      "change": -2.8,
-      "today_net": 0.32,
-      "today_main": 0.51,
-      "d3": {
-        "recent": 0.664,
-        "previous": 0.618,
-        "trend": "持平",
-        "delta_pct": 7.5
-      },
-      "d5": {
-        "recent": 0.357,
-        "previous": 0.812,
-        "trend": "减弱",
-        "delta_pct": -56.0
-      },
-      "trend": "转为减弱",
-      "history_5d": [
-        {
-          "date": "2026-12-04",
-          "net": 0.32
-        },
-        {
-          "date": "2026-12-03",
-          "net": -0.067
-        },
-        {
-          "date": "2026-12-02",
-          "net": 0.412
-        },
-        {
-          "date": "2026-12-01",
-          "net": -0.119
-        },
-        {
-          "date": "2026-11-30",
-          "net": -0.189
-        }
-      ],
-      "stocks": {
-        "updated_at": "2026-12-05 13:41:22",
-        "count": 19,
-        "method": "资金强度=主力净额/流通市值×1000‰（已剔除市值大小影响）",
-        "top": [
-          {
-            "code": "sh600410",
-            "name": "华胜天成",
-            "price": 27.5,
-            "change": 10.0,
-            "main_net": 36.514,
-            "net": 43.026,
-            "amount": 114.746,
-            "float_cap": 301.5,
-            "intensity": 121.094,
-            "main_ratio": 31.82,
-            "turnover": 38.61
-          },
-          {
-            "code": "sz300339",
-            "name": "润和软件",
-            "price": 42.4,
-            "change": 0.95,
-            "main_net": 4.34,
-            "net": 4.742,
-            "amount": 59.055,
-            "float_cap": 329.7,
-            "intensity": 13.163,
-            "main_ratio": 7.35,
-            "turnover": 17.65
-          },
-          {
-            "code": "sh600756",
-            "name": "浪潮软件",
-            "price": 12.33,
-            "change": -5.66,
-            "main_net": 0.199,
-            "net": -0.045,
-            "amount": 2.65,
-            "float_cap": 40.0,
-            "intensity": 4.977,
-            "main_ratio": 7.51,
-            "turnover": 6.43
-          },
-          {
-            "code": "sz002065",
-            "name": "东华软件",
-            "price": 7.35,
-            "change": -0.41,
-            "main_net": 0.633,
-            "net": 1.848,
-            "amount": 26.014,
-            "float_cap": 216.5,
-            "intensity": 2.925,
-            "main_ratio": 2.43,
-            "turnover": 11.89
-          },
-          {
-            "code": "sh600476",
-            "name": "*ST湘邮",
-            "price": 11.54,
-            "change": 5.39,
-            "main_net": 0.048,
-            "net": 0.11,
-            "amount": 0.315,
-            "float_cap": 18.6,
-            "intensity": 2.599,
-            "main_ratio": 15.33,
-            "turnover": 1.83
-          },
-          {
-            "code": "sh600536",
-            "name": "中国软件",
-            "price": 30.39,
-            "change": -0.52,
-            "main_net": 0.634,
-            "net": 0.121,
-            "amount": 10.248,
-            "float_cap": 256.4,
-            "intensity": 2.471,
-            "main_ratio": 6.18,
-            "turnover": 3.97
-          },
-          {
-            "code": "sz002657",
-            "name": "中科金财",
-            "price": 13.91,
-            "change": -1.77,
-            "main_net": 0.106,
-            "net": 0.071,
-            "amount": 2.654,
-            "float_cap": 46.8,
-            "intensity": 2.277,
-            "main_ratio": 4.01,
-            "turnover": 5.53
-          },
-          {
-            "code": "sz002279",
-            "name": "久其软件",
-            "price": 5.68,
-            "change": -4.22,
-            "main_net": 0.05,
-            "net": -0.406,
-            "amount": 2.097,
-            "float_cap": 45.2,
-            "intensity": 1.104,
-            "main_ratio": 2.38,
-            "turnover": 4.52
-          },
-          {
-            "code": "sz300352",
-            "name": "ST信源",
-            "price": 2.2,
-            "change": -4.76,
-            "main_net": 0.023,
-            "net": -0.187,
-            "amount": 0.889,
-            "float_cap": 28.1,
-            "intensity": 0.833,
-            "main_ratio": 2.64,
-            "turnover": 3.02
-          },
-          {
-            "code": "sz002368",
-            "name": "太极股份",
-            "price": 12.54,
-            "change": -3.91,
-            "main_net": 0.061,
-            "net": -0.501,
-            "amount": 4.007,
-            "float_cap": 77.9,
-            "intensity": 0.788,
-            "main_ratio": 1.53,
-            "turnover": 4.99
-          }
-        ]
-      }
-    },
-    {
-      "key": "sh512200",
-      "name": "房地产",
-      "date": "2026-12-04",
-      "change": -2.15,
-      "today_net": 0.104,
-      "today_main": 0.109,
-      "d3": {
-        "recent": 0.21,
-        "previous": 0.406,
-        "trend": "减弱",
-        "delta_pct": -48.3
-      },
-      "d5": {
-        "recent": 0.433,
-        "previous": -0.48,
-        "trend": "增强",
-        "delta_pct": 190.1
-      },
-      "trend": "转为增强",
-      "history_5d": [
-        {
-          "date": "2026-12-04",
-          "net": 0.104
-        },
-        {
-          "date": "2026-12-03",
-          "net": 0.15
-        },
-        {
-          "date": "2026-12-02",
-          "net": -0.044
-        },
-        {
-          "date": "2026-12-01",
-          "net": 0.219
-        },
-        {
-          "date": "2026-11-30",
-          "net": 0.004
-        }
-      ],
-      "stocks": {
-        "updated_at": "2026-12-05 13:41:24",
-        "count": 75,
-        "method": "资金强度=主力净额/流通市值×1000‰（已剔除市值大小影响）",
-        "top": [
-          {
-            "code": "sh600641",
-            "name": "先导基电",
-            "price": 33.15,
-            "change": -3.18,
-            "main_net": 3.381,
-            "net": 3.611,
-            "amount": 55.563,
-            "float_cap": 308.5,
-            "intensity": 10.961,
-            "main_ratio": 6.09,
-            "turnover": 17.05
-          },
-          {
-            "code": "sz000656",
-            "name": "金科股份",
-            "price": 0.91,
-            "change": 0.0,
-            "main_net": 0.296,
-            "net": 0.107,
-            "amount": 4.289,
-            "float_cap": 85.4,
-            "intensity": 3.465,
-            "main_ratio": 6.9,
-            "turnover": 4.99
-          },
-          {
-            "code": "sh600094",
-            "name": "大名城",
-            "price": 5.02,
-            "change": -0.59,
-            "main_net": 0.103,
-            "net": 0.009,
-            "amount": 1.889,
-            "float_cap": 106.7,
-            "intensity": 0.966,
-            "main_ratio": 5.46,
-            "turnover": 1.78
-          },
-          {
-            "code": "sz000006",
-            "name": "深振业Ａ",
-            "price": 5.02,
-            "change": -2.52,
-            "main_net": 0.046,
-            "net": -0.02,
-            "amount": 1.281,
-            "float_cap": 67.8,
-            "intensity": 0.674,
-            "main_ratio": 3.56,
-            "turnover": 1.84
-          },
-          {
-            "code": "sh600052",
-            "name": "东望时代",
-            "price": 3.02,
-            "change": -3.82,
-            "main_net": 0.014,
-            "net": -0.075,
-            "amount": 0.314,
-            "float_cap": 25.5,
-            "intensity": 0.547,
-            "main_ratio": 4.44,
-            "turnover": 1.21
-          },
-          {
-            "code": "sz000609",
-            "name": "*ST中迪",
-            "price": 8.6,
-            "change": 0.23,
-            "main_net": 0.011,
-            "net": -0.014,
-            "amount": 0.346,
-            "float_cap": 25.0,
-            "intensity": 0.427,
-            "main_ratio": 3.08,
-            "turnover": 1.38
-          },
-          {
-            "code": "sz000517",
-            "name": "荣安地产",
-            "price": 1.6,
-            "change": -3.61,
-            "main_net": 0.011,
-            "net": -0.118,
-            "amount": 0.462,
-            "float_cap": 39.9,
-            "intensity": 0.284,
-            "main_ratio": 2.45,
-            "turnover": 1.13
-          },
-          {
-            "code": "sh600383",
-            "name": "金地集团",
-            "price": 1.81,
-            "change": -3.72,
-            "main_net": 0.022,
-            "net": -0.302,
-            "amount": 0.886,
-            "float_cap": 81.7,
-            "intensity": 0.264,
-            "main_ratio": 2.44,
-            "turnover": 1.08
-          },
-          {
-            "code": "sz000608",
-            "name": "阳光股份",
-            "price": 4.89,
-            "change": -4.3,
-            "main_net": 0.007,
-            "net": -0.106,
-            "amount": 0.852,
-            "float_cap": 28.2,
-            "intensity": 0.234,
-            "main_ratio": 0.77,
-            "turnover": 2.95
-          },
-          {
-            "code": "sh600724",
-            "name": "宁波富达",
-            "price": 4.32,
-            "change": -0.69,
-            "main_net": 0.012,
-            "net": -0.055,
-            "amount": 0.502,
-            "float_cap": 62.4,
-            "intensity": 0.193,
-            "main_ratio": 2.4,
-            "turnover": 0.8
-          }
-        ]
-      }
-    },
-    {
-      "key": "sz159869",
-      "name": "游戏",
-      "date": "2026-12-04",
-      "change": -3.78,
-      "today_net": 0.054,
-      "today_main": 0.266,
-      "d3": {
-        "recent": -0.474,
-        "previous": -1.159,
-        "trend": "增强",
-        "delta_pct": 59.1
-      },
-      "d5": {
-        "recent": -1.607,
-        "previous": -1.045,
-        "trend": "减弱",
-        "delta_pct": -53.7
-      },
-      "trend": "转为减弱",
-      "history_5d": [
-        {
-          "date": "2026-12-04",
-          "net": 0.054
-        },
-        {
-          "date": "2026-12-03",
-          "net": -0.333
-        },
-        {
-          "date": "2026-12-02",
-          "net": -0.194
-        },
-        {
-          "date": "2026-12-01",
-          "net": -0.75
-        },
-        {
-          "date": "2026-11-30",
-          "net": -0.383
-        }
-      ],
-      "stocks": {
-        "updated_at": "2026-12-05 13:41:26",
-        "count": 31,
-        "method": "资金强度=主力净额/流通市值×1000‰（已剔除市值大小影响）",
-        "top": [
-          {
-            "code": "sh600198",
-            "name": "大唐电信",
-            "price": 8.01,
-            "change": 10.03,
-            "main_net": 3.363,
-            "net": 5.718,
-            "amount": 7.168,
-            "float_cap": 104.3,
-            "intensity": 32.244,
-            "main_ratio": 46.91,
-            "turnover": 6.88
-          },
-          {
-            "code": "sz002261",
-            "name": "拓维信息",
-            "price": 32.36,
-            "change": 4.79,
-            "main_net": 9.526,
-            "net": 9.565,
-            "amount": 113.096,
-            "float_cap": 370.9,
-            "intensity": 25.684,
-            "main_ratio": 8.42,
-            "turnover": 31.15
-          },
-          {
-            "code": "sz300339",
-            "name": "润和软件",
-            "price": 42.4,
-            "change": 0.95,
-            "main_net": 4.34,
-            "net": 4.742,
-            "amount": 59.055,
-            "float_cap": 329.7,
-            "intensity": 13.163,
-            "main_ratio": 7.35,
-            "turnover": 17.65
-          },
-          {
-            "code": "sz002229",
-            "name": "鸿博股份",
-            "price": 8.71,
-            "change": -2.9,
-            "main_net": 0.179,
-            "net": -0.045,
-            "amount": 3.655,
-            "float_cap": 43.0,
-            "intensity": 4.175,
-            "main_ratio": 4.91,
-            "turnover": 8.19
-          },
-          {
-            "code": "sh600637",
-            "name": "东方明珠",
-            "price": 7.47,
-            "change": -0.93,
-            "main_net": 0.499,
-            "net": 0.45,
-            "amount": 4.154,
-            "float_cap": 251.1,
-            "intensity": 1.988,
-            "main_ratio": 12.02,
-            "turnover": 1.64
-          },
-          {
-            "code": "sz300053",
-            "name": "航宇微",
-            "price": 11.08,
-            "change": -2.81,
+            "code": "sz002004",
+            "name": "华邦健康",
+            "price": 4.19,
+            "change": 1.21,
             "main_net": 0.123,
-            "net": -0.131,
-            "amount": 4.768,
-            "float_cap": 73.4,
-            "intensity": 1.677,
-            "main_ratio": 2.58,
-            "turnover": 6.32
+            "net": 0.165,
+            "amount": 0.868,
+            "float_cap": 79.0,
+            "intensity": 1.558,
+            "main_ratio": 14.17,
+            "turnover": 1.1
           },
           {
-            "code": "sz002555",
-            "name": "三七互娱",
-            "price": 13.84,
-            "change": -1.21,
-            "main_net": 0.21,
-            "net": -0.269,
-            "amount": 6.318,
-            "float_cap": 224.4,
-            "intensity": 0.937,
-            "main_ratio": 3.33,
-            "turnover": 2.75
+            "code": "sh688266",
+            "name": "泽璟制药",
+            "price": 82.62,
+            "change": 3.98,
+            "main_net": 0.335,
+            "net": 0.344,
+            "amount": 5.717,
+            "float_cap": 218.7,
+            "intensity": 1.533,
+            "main_ratio": 5.86,
+            "turnover": 2.64
           },
           {
-            "code": "sz002181",
-            "name": "粤 传 媒",
-            "price": 8.15,
-            "change": -6.11,
-            "main_net": 0.072,
-            "net": -0.613,
-            "amount": 3.683,
-            "float_cap": 92.5,
-            "intensity": 0.781,
-            "main_ratio": 1.96,
-            "turnover": 3.84
+            "code": "sh600721",
+            "name": "百花医药",
+            "price": 8.19,
+            "change": -0.49,
+            "main_net": 0.041,
+            "net": -0.151,
+            "amount": 1.742,
+            "float_cap": 31.5,
+            "intensity": 1.303,
+            "main_ratio": 2.36,
+            "turnover": 5.54
           },
           {
-            "code": "sz002027",
-            "name": "分众传媒",
-            "price": 5.33,
-            "change": 0.19,
-            "main_net": 0.329,
-            "net": -0.148,
-            "amount": 6.003,
-            "float_cap": 769.8,
-            "intensity": 0.427,
-            "main_ratio": 5.48,
-            "turnover": 0.78
+            "code": "sz000813",
+            "name": "德展健康",
+            "price": 2.23,
+            "change": 0.45,
+            "main_net": 0.051,
+            "net": 0.017,
+            "amount": 0.586,
+            "float_cap": 46.8,
+            "intensity": 1.101,
+            "main_ratio": 8.78,
+            "turnover": 1.25
           },
           {
-            "code": "sz300148",
-            "name": "天舟文化",
-            "price": 3.22,
-            "change": -4.73,
-            "main_net": 0.008,
-            "net": -0.265,
-            "amount": 1.033,
-            "float_cap": 27.3,
-            "intensity": 0.277,
-            "main_ratio": 0.73,
-            "turnover": 3.69
-          }
-        ]
-      }
-    },
-    {
-      "key": "sh561560",
-      "name": "电力",
-      "date": "2026-12-04",
-      "change": -0.96,
-      "today_net": -0.029,
-      "today_main": -0.013,
-      "d3": {
-        "recent": -0.064,
-        "previous": -0.044,
-        "trend": "减弱",
-        "delta_pct": -45.7
-      },
-      "d5": {
-        "recent": -0.07,
-        "previous": -0.194,
-        "trend": "增强",
-        "delta_pct": 64.1
-      },
-      "trend": "转为增强",
-      "history_5d": [
-        {
-          "date": "2026-12-04",
-          "net": -0.029
-        },
-        {
-          "date": "2026-12-03",
-          "net": -0.053
-        },
-        {
-          "date": "2026-12-02",
-          "net": 0.018
-        },
-        {
-          "date": "2026-12-01",
-          "net": 0.056
-        },
-        {
-          "date": "2026-11-30",
-          "net": -0.062
-        }
-      ],
-      "stocks": {
-        "updated_at": "2026-12-05 13:41:26",
-        "count": 55,
-        "method": "资金强度=主力净额/流通市值×1000‰（已剔除市值大小影响）",
-        "top": [
-          {
-            "code": "sh600505",
-            "name": "西昌电力",
-            "price": 9.9,
-            "change": -7.91,
-            "main_net": 0.061,
-            "net": -0.418,
-            "amount": 3.56,
-            "float_cap": 36.1,
-            "intensity": 1.698,
-            "main_ratio": 1.72,
-            "turnover": 9.75
-          },
-          {
-            "code": "sh600744",
-            "name": "华银电力",
-            "price": 5.13,
-            "change": -1.35,
-            "main_net": 0.141,
-            "net": -0.031,
-            "amount": 2.432,
-            "float_cap": 104.2,
-            "intensity": 1.352,
-            "main_ratio": 5.79,
-            "turnover": 2.3
-          },
-          {
-            "code": "sz000993",
-            "name": "闽东电力",
-            "price": 11.8,
-            "change": -1.42,
-            "main_net": 0.057,
-            "net": -0.441,
-            "amount": 9.721,
-            "float_cap": 54.0,
-            "intensity": 1.059,
-            "main_ratio": 0.59,
-            "turnover": 17.76
-          },
-          {
-            "code": "sz000958",
-            "name": "电投产融",
-            "price": 5.14,
-            "change": 1.38,
-            "main_net": 0.17,
-            "net": 0.232,
-            "amount": 1.153,
-            "float_cap": 276.7,
-            "intensity": 0.616,
-            "main_ratio": 14.79,
-            "turnover": 0.42
-          },
-          {
-            "code": "sh600101",
-            "name": "明星电力",
-            "price": 7.03,
-            "change": -2.9,
-            "main_net": 0.014,
-            "net": -0.203,
-            "amount": 0.755,
-            "float_cap": 38.5,
-            "intensity": 0.361,
-            "main_ratio": 1.84,
-            "turnover": 1.93
-          },
-          {
-            "code": "sz000722",
-            "name": "湖南发展",
-            "price": 11.01,
-            "change": -4.34,
-            "main_net": 0.018,
-            "net": -0.301,
-            "amount": 1.503,
-            "float_cap": 51.1,
-            "intensity": 0.357,
-            "main_ratio": 1.21,
-            "turnover": 2.88
-          },
-          {
-            "code": "sh600900",
-            "name": "长江电力",
-            "price": 31.15,
-            "change": 0.48,
-            "main_net": 2.302,
-            "net": 2.893,
-            "amount": 38.294,
-            "float_cap": 7621.8,
-            "intensity": 0.302,
-            "main_ratio": 6.01,
-            "turnover": 0.51
-          },
-          {
-            "code": "sh600021",
-            "name": "上海电力",
-            "price": 10.43,
-            "change": -3.07,
-            "main_net": 0.074,
-            "net": -0.257,
-            "amount": 3.48,
-            "float_cap": 294.3,
-            "intensity": 0.25,
-            "main_ratio": 2.11,
+            "code": "sz000908",
+            "name": "石药景峰",
+            "price": 4.45,
+            "change": -0.22,
+            "main_net": 0.041,
+            "net": -0.009,
+            "amount": 0.458,
+            "float_cap": 39.1,
+            "intensity": 1.042,
+            "main_ratio": 8.91,
             "turnover": 1.16
-          },
-          {
-            "code": "sh600131",
-            "name": "国网信通",
-            "price": 13.36,
-            "change": 0.07,
-            "main_net": 0.032,
-            "net": -0.022,
-            "amount": 2.162,
-            "float_cap": 159.8,
-            "intensity": 0.203,
-            "main_ratio": 1.5,
-            "turnover": 1.34
-          },
-          {
-            "code": "sz001896",
-            "name": "豫能控股",
-            "price": 8.29,
-            "change": -5.37,
-            "main_net": 0.025,
-            "net": -0.45,
-            "amount": 2.183,
-            "float_cap": 126.5,
-            "intensity": 0.2,
-            "main_ratio": 1.16,
-            "turnover": 1.67
           }
         ]
       }
     },
     {
-      "key": "sz159806",
-      "name": "新能源车",
-      "date": "2026-12-04",
-      "change": -4.01,
-      "today_net": -0.055,
-      "today_main": 0.0,
+      "key": "sh512800",
+      "name": "银行",
+      "date": "2026-12-18",
+      "change": 0.56,
+      "today_net": 0.166,
+      "today_main": 0.128,
       "d3": {
-        "recent": -0.067,
-        "previous": 0.064,
-        "trend": "减弱",
-        "delta_pct": -204.2
+        "recent": -0.049,
+        "previous": -4.123,
+        "trend": "增强",
+        "delta_pct": 98.8
       },
       "d5": {
-        "recent": -0.027,
-        "previous": -0.016,
+        "recent": -3.795,
+        "previous": 1.943,
         "trend": "减弱",
-        "delta_pct": -66.1
+        "delta_pct": -295.3
       },
-      "trend": "持续减弱",
+      "trend": "转为减弱",
       "history_5d": [
         {
-          "date": "2026-12-04",
-          "net": -0.055
+          "date": "2026-12-18",
+          "net": 0.166
         },
         {
-          "date": "2026-12-03",
-          "net": 0.015
+          "date": "2026-12-17",
+          "net": -0.699
         },
         {
-          "date": "2026-12-02",
-          "net": -0.026
+          "date": "2026-12-16",
+          "net": 0.484
         },
         {
-          "date": "2026-12-01",
-          "net": -0.001
+          "date": "2026-12-15",
+          "net": -2.019
         },
         {
-          "date": "2026-11-30",
-          "net": 0.041
+          "date": "2026-12-14",
+          "net": -1.727
         }
       ],
       "stocks": {
-        "updated_at": "2026-12-05 13:41:23",
-        "count": 68,
+        "updated_at": "2026-12-19 12:00:08",
+        "count": 35,
         "method": "资金强度=主力净额/流通市值×1000‰（已剔除市值大小影响）",
         "top": [
           {
-            "code": "sz002077",
-            "name": "大港股份",
-            "price": 13.87,
-            "change": 2.97,
-            "main_net": 0.662,
-            "net": 0.057,
-            "amount": 10.153,
-            "float_cap": 80.5,
-            "intensity": 8.227,
-            "main_ratio": 6.52,
-            "turnover": 12.71
+            "code": "sh601939",
+            "name": "建设银行",
+            "price": 11.55,
+            "change": 1.14,
+            "main_net": 4.027,
+            "net": 4.471,
+            "amount": 16.391,
+            "float_cap": 1108.1,
+            "intensity": 3.634,
+            "main_ratio": 24.57,
+            "turnover": 1.53
           },
           {
-            "code": "sz002631",
-            "name": "德尔未来",
-            "price": 7.76,
-            "change": -7.18,
-            "main_net": 0.195,
-            "net": 0.032,
-            "amount": 1.983,
-            "float_cap": 61.6,
-            "intensity": 3.173,
-            "main_ratio": 9.86,
-            "turnover": 3.09
+            "code": "sz000712",
+            "name": "锦龙股份",
+            "price": 7.59,
+            "change": 0.0,
+            "main_net": 0.153,
+            "net": 0.014,
+            "amount": 1.851,
+            "float_cap": 68.0,
+            "intensity": 2.256,
+            "main_ratio": 8.29,
+            "turnover": 2.69
           },
           {
-            "code": "sz002389",
-            "name": "航天彩虹",
-            "price": 16.43,
+            "code": "sh601169",
+            "name": "北京银行",
+            "price": 6.15,
             "change": 0.98,
-            "main_net": 0.449,
-            "net": 0.285,
-            "amount": 4.66,
-            "float_cap": 161.8,
-            "intensity": 2.776,
-            "main_ratio": 9.64,
-            "turnover": 2.89
+            "main_net": 1.556,
+            "net": 2.414,
+            "amount": 8.605,
+            "float_cap": 1300.3,
+            "intensity": 1.197,
+            "main_ratio": 18.08,
+            "turnover": 0.69
           },
           {
-            "code": "sz002190",
-            "name": "成飞集成",
-            "price": 22.0,
-            "change": 0.09,
-            "main_net": 0.197,
-            "net": 0.111,
-            "amount": 3.329,
-            "float_cap": 78.9,
-            "intensity": 2.5,
-            "main_ratio": 5.93,
-            "turnover": 4.19
+            "code": "sz000728",
+            "name": "国元证券",
+            "price": 6.51,
+            "change": 0.77,
+            "main_net": 0.246,
+            "net": -0.001,
+            "amount": 1.909,
+            "float_cap": 284.1,
+            "intensity": 0.865,
+            "main_ratio": 12.88,
+            "turnover": 0.67
           },
           {
-            "code": "sz002012",
-            "name": "凯恩股份",
-            "price": 5.39,
-            "change": -5.11,
-            "main_net": 0.039,
-            "net": -0.109,
-            "amount": 0.445,
-            "float_cap": 25.2,
-            "intensity": 1.565,
-            "main_ratio": 8.86,
-            "turnover": 1.71
+            "code": "sh600036",
+            "name": "招商银行",
+            "price": 42.78,
+            "change": 1.28,
+            "main_net": 5.661,
+            "net": 5.303,
+            "amount": 30.686,
+            "float_cap": 8825.1,
+            "intensity": 0.641,
+            "main_ratio": 18.45,
+            "turnover": 0.37
           },
           {
-            "code": "sz000969",
-            "name": "安泰科技",
-            "price": 14.13,
-            "change": -3.48,
-            "main_net": 0.224,
-            "net": 0.019,
-            "amount": 3.844,
-            "float_cap": 147.1,
-            "intensity": 1.521,
-            "main_ratio": 5.82,
-            "turnover": 2.55
+            "code": "sh600816",
+            "name": "建元信托",
+            "price": 2.21,
+            "change": -0.45,
+            "main_net": 0.057,
+            "net": -0.316,
+            "amount": 1.032,
+            "float_cap": 120.9,
+            "intensity": 0.475,
+            "main_ratio": 5.56,
+            "turnover": 0.86
           },
           {
-            "code": "sh600336",
-            "name": "澳柯玛",
-            "price": 5.16,
-            "change": 0.19,
-            "main_net": 0.058,
-            "net": -0.022,
-            "amount": 1.018,
-            "float_cap": 41.2,
-            "intensity": 1.397,
-            "main_ratio": 5.65,
-            "turnover": 2.44
+            "code": "sh601328",
+            "name": "交通银行",
+            "price": 8.61,
+            "change": 1.77,
+            "main_net": 0.97,
+            "net": 2.243,
+            "amount": 11.561,
+            "float_cap": 2244.8,
+            "intensity": 0.432,
+            "main_ratio": 8.39,
+            "turnover": 0.55
           },
           {
-            "code": "sz002580",
-            "name": "圣阳股份",
-            "price": 14.7,
-            "change": -6.07,
-            "main_net": 0.067,
-            "net": -0.333,
-            "amount": 5.061,
-            "float_cap": 66.5,
-            "intensity": 1.002,
-            "main_ratio": 1.32,
-            "turnover": 7.37
+            "code": "sz002142",
+            "name": "宁波银行",
+            "price": 34.2,
+            "change": -1.1,
+            "main_net": 0.931,
+            "net": 0.91,
+            "amount": 13.594,
+            "float_cap": 2258.3,
+            "intensity": 0.412,
+            "main_ratio": 6.85,
+            "turnover": 0.6
           },
           {
-            "code": "sz002085",
-            "name": "万丰奥威",
-            "price": 8.13,
-            "change": -2.05,
-            "main_net": 0.134,
-            "net": -0.192,
-            "amount": 2.795,
-            "float_cap": 172.6,
-            "intensity": 0.776,
-            "main_ratio": 4.79,
-            "turnover": 1.59
+            "code": "sz000776",
+            "name": "广发证券",
+            "price": 19.05,
+            "change": 0.42,
+            "main_net": 0.441,
+            "net": 0.407,
+            "amount": 4.926,
+            "float_cap": 1124.7,
+            "intensity": 0.392,
+            "main_ratio": 8.96,
+            "turnover": 0.44
           },
           {
-            "code": "sz300073",
-            "name": "当升科技",
-            "price": 30.9,
-            "change": -5.13,
-            "main_net": 0.069,
-            "net": -0.494,
-            "amount": 4.09,
-            "float_cap": 156.3,
-            "intensity": 0.441,
-            "main_ratio": 1.69,
-            "turnover": 2.55
+            "code": "sh600015",
+            "name": "华夏银行",
+            "price": 6.78,
+            "change": 1.19,
+            "main_net": 0.338,
+            "net": 0.586,
+            "amount": 3.308,
+            "float_cap": 1043.3,
+            "intensity": 0.324,
+            "main_ratio": 10.23,
+            "turnover": 0.34
           }
         ]
       }
@@ -1805,719 +545,899 @@
     {
       "key": "sh515220",
       "name": "煤炭",
-      "date": "2026-12-04",
-      "change": -1.92,
-      "today_net": -0.219,
-      "today_main": -0.412,
+      "date": "2026-12-18",
+      "change": 0.33,
+      "today_net": 0.128,
+      "today_main": 0.103,
       "d3": {
-        "recent": -0.723,
-        "previous": 0.233,
-        "trend": "减弱",
-        "delta_pct": -410.3
+        "recent": 1.32,
+        "previous": 1.16,
+        "trend": "增强",
+        "delta_pct": 13.9
       },
       "d5": {
-        "recent": -0.002,
-        "previous": -0.462,
+        "recent": 1.832,
+        "previous": 1.19,
         "trend": "增强",
-        "delta_pct": 99.5
+        "delta_pct": 54.0
       },
-      "trend": "转为增强",
+      "trend": "持续增强",
       "history_5d": [
         {
-          "date": "2026-12-04",
-          "net": -0.219
+          "date": "2026-12-18",
+          "net": 0.128
         },
         {
-          "date": "2026-12-03",
-          "net": -0.217
+          "date": "2026-12-17",
+          "net": 0.31
         },
         {
-          "date": "2026-12-02",
-          "net": -0.286
+          "date": "2026-12-16",
+          "net": 0.882
         },
         {
-          "date": "2026-12-01",
-          "net": 0.56
+          "date": "2026-12-15",
+          "net": -0.259
         },
         {
-          "date": "2026-11-30",
-          "net": 0.161
+          "date": "2026-12-14",
+          "net": 0.77
         }
       ],
       "stocks": {
-        "updated_at": "2026-12-05 13:41:25",
-        "count": 33,
+        "updated_at": "2026-12-19 12:00:18",
+        "count": 35,
         "method": "资金强度=主力净额/流通市值×1000‰（已剔除市值大小影响）",
         "top": [
           {
-            "code": "sz000034",
-            "name": "神州数码",
-            "price": 28.71,
-            "change": 1.34,
-            "main_net": 4.513,
-            "net": 5.096,
-            "amount": 72.648,
-            "float_cap": 243.8,
-            "intensity": 18.511,
-            "main_ratio": 6.21,
-            "turnover": 30.03
-          },
-          {
             "code": "sh600381",
             "name": "青海春天",
-            "price": 5.43,
-            "change": 6.47,
-            "main_net": 0.095,
+            "price": 5.71,
+            "change": 3.63,
+            "main_net": 0.214,
+            "net": 0.308,
+            "amount": 3.169,
+            "float_cap": 33.5,
+            "intensity": 6.391,
+            "main_ratio": 6.76,
+            "turnover": 9.82
+          },
+          {
+            "code": "sh600121",
+            "name": "郑州煤电",
+            "price": 4.46,
+            "change": 0.45,
+            "main_net": 0.195,
             "net": 0.179,
-            "amount": 2.695,
-            "float_cap": 31.9,
-            "intensity": 2.971,
-            "main_ratio": 3.51,
-            "turnover": 8.88
+            "amount": 2.936,
+            "float_cap": 54.3,
+            "intensity": 3.596,
+            "main_ratio": 6.65,
+            "turnover": 5.56
           },
           {
-            "code": "sh600408",
-            "name": "安泰集团",
-            "price": 3.8,
-            "change": -1.04,
-            "main_net": 0.042,
-            "net": -0.216,
-            "amount": 4.291,
-            "float_cap": 38.3,
-            "intensity": 1.086,
-            "main_ratio": 0.97,
-            "turnover": 11.35
+            "code": "sh600397",
+            "name": "江钨装备",
+            "price": 12.31,
+            "change": 2.33,
+            "main_net": 0.417,
+            "net": 0.525,
+            "amount": 3.356,
+            "float_cap": 121.9,
+            "intensity": 3.42,
+            "main_ratio": 12.42,
+            "turnover": 2.78
           },
           {
-            "code": "sh601015",
-            "name": "陕西黑猫",
-            "price": 2.98,
-            "change": -1.0,
-            "main_net": 0.055,
-            "net": -0.09,
-            "amount": 0.805,
-            "float_cap": 60.9,
-            "intensity": 0.898,
-            "main_ratio": 6.79,
-            "turnover": 1.33
+            "code": "sz000571",
+            "name": "新大洲A",
+            "price": 3.78,
+            "change": 1.89,
+            "main_net": 0.047,
+            "net": 0.097,
+            "amount": 0.825,
+            "float_cap": 30.8,
+            "intensity": 1.536,
+            "main_ratio": 5.73,
+            "turnover": 2.68
+          },
+          {
+            "code": "sh600721",
+            "name": "百花医药",
+            "price": 8.19,
+            "change": -0.49,
+            "main_net": 0.041,
+            "net": -0.151,
+            "amount": 1.742,
+            "float_cap": 31.5,
+            "intensity": 1.303,
+            "main_ratio": 2.36,
+            "turnover": 5.54
           },
           {
             "code": "sh600179",
             "name": "安通控股",
-            "price": 3.92,
-            "change": -0.51,
-            "main_net": 0.047,
-            "net": -0.229,
-            "amount": 0.991,
-            "float_cap": 151.4,
-            "intensity": 0.309,
-            "main_ratio": 4.71,
-            "turnover": 0.65
+            "price": 3.96,
+            "change": 1.54,
+            "main_net": 0.189,
+            "net": 0.278,
+            "amount": 1.084,
+            "float_cap": 152.9,
+            "intensity": 1.236,
+            "main_ratio": 17.43,
+            "turnover": 0.72
           },
           {
-            "code": "sh601918",
-            "name": "新集能源",
-            "price": 9.49,
-            "change": -1.35,
-            "main_net": 0.002,
-            "net": -0.122,
-            "amount": 1.977,
-            "float_cap": 245.8,
-            "intensity": 0.008,
-            "main_ratio": 0.11,
-            "turnover": 0.81
+            "code": "sh600403",
+            "name": "大有能源",
+            "price": 5.66,
+            "change": 0.89,
+            "main_net": 0.077,
+            "net": 0.091,
+            "amount": 3.636,
+            "float_cap": 135.3,
+            "intensity": 0.57,
+            "main_ratio": 2.12,
+            "turnover": 2.76
           },
           {
-            "code": "sh601666",
-            "name": "平煤股份",
-            "price": 7.23,
-            "change": -0.55,
-            "main_net": 0.0,
-            "net": -0.183,
-            "amount": 1.778,
-            "float_cap": 178.5,
-            "intensity": 0.001,
-            "main_ratio": 0.01,
-            "turnover": 1.01
+            "code": "sh600971",
+            "name": "恒源煤电",
+            "price": 6.64,
+            "change": 0.15,
+            "main_net": 0.038,
+            "net": -0.137,
+            "amount": 1.821,
+            "float_cap": 79.7,
+            "intensity": 0.48,
+            "main_ratio": 2.1,
+            "turnover": 2.31
           },
           {
-            "code": "sz000968",
-            "name": "蓝焰控股",
-            "price": 5.74,
-            "change": -3.69,
-            "main_net": -0.0,
-            "net": -0.222,
-            "amount": 0.83,
-            "float_cap": 55.5,
-            "intensity": -0.003,
-            "main_ratio": -0.02,
-            "turnover": 1.47
+            "code": "sh601001",
+            "name": "晋控煤业",
+            "price": 16.7,
+            "change": 0.18,
+            "main_net": 0.109,
+            "net": 0.514,
+            "amount": 2.024,
+            "float_cap": 279.5,
+            "intensity": 0.391,
+            "main_ratio": 5.41,
+            "turnover": 0.74
           },
           {
-            "code": "sh600997",
-            "name": "开滦股份",
-            "price": 4.57,
-            "change": -3.79,
-            "main_net": -0.001,
-            "net": -0.219,
-            "amount": 0.842,
-            "float_cap": 72.6,
-            "intensity": -0.02,
-            "main_ratio": -0.17,
-            "turnover": 1.14
-          },
-          {
-            "code": "sh601088",
-            "name": "中国神华",
-            "price": 49.66,
-            "change": 0.26,
-            "main_net": -0.171,
-            "net": 0.081,
-            "amount": 16.183,
-            "float_cap": 8416.7,
-            "intensity": -0.02,
-            "main_ratio": -1.05,
-            "turnover": 0.19
-          }
-        ]
-      }
-    },
-    {
-      "key": "sh512980",
-      "name": "传媒",
-      "date": "2026-12-04",
-      "change": -2.65,
-      "today_net": -0.296,
-      "today_main": -0.013,
-      "d3": {
-        "recent": -1.182,
-        "previous": 0.156,
-        "trend": "减弱",
-        "delta_pct": -859.7
-      },
-      "d5": {
-        "recent": -1.054,
-        "previous": -0.045,
-        "trend": "减弱",
-        "delta_pct": -2217.9
-      },
-      "trend": "持续减弱",
-      "history_5d": [
-        {
-          "date": "2026-12-04",
-          "net": -0.296
-        },
-        {
-          "date": "2026-12-03",
-          "net": -0.509
-        },
-        {
-          "date": "2026-12-02",
-          "net": -0.377
-        },
-        {
-          "date": "2026-12-01",
-          "net": -0.284
-        },
-        {
-          "date": "2026-11-30",
-          "net": 0.412
-        }
-      ],
-      "stocks": {
-        "updated_at": "2026-12-05 13:41:26",
-        "count": 33,
-        "method": "资金强度=主力净额/流通市值×1000‰（已剔除市值大小影响）",
-        "top": [
-          {
-            "code": "sh600637",
-            "name": "东方明珠",
-            "price": 7.47,
-            "change": -0.93,
-            "main_net": 0.499,
-            "net": 0.45,
-            "amount": 4.154,
-            "float_cap": 251.1,
-            "intensity": 1.988,
-            "main_ratio": 12.02,
-            "turnover": 1.64
-          },
-          {
-            "code": "sz000917",
-            "name": "电广传媒",
-            "price": 5.54,
-            "change": -3.15,
-            "main_net": 0.119,
-            "net": -0.106,
-            "amount": 1.336,
-            "float_cap": 78.5,
-            "intensity": 1.517,
-            "main_ratio": 8.92,
-            "turnover": 1.66
-          },
-          {
-            "code": "sz000504",
-            "name": "南华生物",
-            "price": 6.72,
-            "change": -6.28,
-            "main_net": 0.029,
-            "net": -0.352,
-            "amount": 1.596,
-            "float_cap": 22.1,
-            "intensity": 1.304,
-            "main_ratio": 1.81,
-            "turnover": 6.88
-          },
-          {
-            "code": "sz002181",
-            "name": "粤 传 媒",
-            "price": 8.15,
-            "change": -6.11,
-            "main_net": 0.072,
-            "net": -0.613,
-            "amount": 3.683,
-            "float_cap": 92.5,
-            "intensity": 0.781,
-            "main_ratio": 1.96,
-            "turnover": 3.84
-          },
-          {
-            "code": "sh600825",
-            "name": "新华传媒",
-            "price": 9.99,
-            "change": -10.0,
-            "main_net": 0.034,
-            "net": -0.975,
-            "amount": 14.355,
-            "float_cap": 104.4,
-            "intensity": 0.326,
-            "main_ratio": 0.24,
-            "turnover": 13.03
-          },
-          {
-            "code": "sz300148",
-            "name": "天舟文化",
-            "price": 3.22,
-            "change": -4.73,
-            "main_net": 0.008,
-            "net": -0.265,
-            "amount": 1.033,
-            "float_cap": 27.3,
-            "intensity": 0.277,
-            "main_ratio": 0.73,
-            "turnover": 3.69
-          },
-          {
-            "code": "sh601928",
-            "name": "凤凰传媒",
-            "price": 9.06,
-            "change": 0.33,
-            "main_net": 0.015,
-            "net": 0.172,
-            "amount": 1.286,
-            "float_cap": 230.6,
-            "intensity": 0.066,
-            "main_ratio": 1.18,
-            "turnover": 0.56
-          },
-          {
-            "code": "sh600551",
-            "name": "时代出版",
-            "price": 6.75,
-            "change": -2.17,
-            "main_net": 0.0,
-            "net": -0.051,
-            "amount": 0.695,
-            "float_cap": 45.8,
-            "intensity": 0.004,
-            "main_ratio": 0.02,
-            "turnover": 1.53
-          },
-          {
-            "code": "sh600234",
-            "name": "科新发展",
-            "price": 14.8,
-            "change": -7.5,
-            "main_net": 0.0,
-            "net": -0.033,
-            "amount": 0.235,
-            "float_cap": 38.9,
-            "intensity": 0.0,
-            "main_ratio": 0.0,
-            "turnover": 0.58
-          },
-          {
-            "code": "sh600757",
-            "name": "长江传媒",
-            "price": 8.25,
-            "change": 0.12,
-            "main_net": 0.0,
-            "net": 0.114,
-            "amount": 0.922,
-            "float_cap": 100.1,
-            "intensity": 0.0,
-            "main_ratio": 0.0,
-            "turnover": 0.93
-          }
-        ]
-      }
-    },
-    {
-      "key": "sh515790",
-      "name": "光伏",
-      "date": "2026-12-04",
-      "change": -3.0,
-      "today_net": -0.34,
-      "today_main": -0.105,
-      "d3": {
-        "recent": -0.344,
-        "previous": 0.027,
-        "trend": "减弱",
-        "delta_pct": -1384.6
-      },
-      "d5": {
-        "recent": -0.478,
-        "previous": -0.131,
-        "trend": "减弱",
-        "delta_pct": -265.9
-      },
-      "trend": "持续减弱",
-      "history_5d": [
-        {
-          "date": "2026-12-04",
-          "net": -0.34
-        },
-        {
-          "date": "2026-12-03",
-          "net": 0.029
-        },
-        {
-          "date": "2026-12-02",
-          "net": -0.033
-        },
-        {
-          "date": "2026-12-01",
-          "net": -0.364
-        },
-        {
-          "date": "2026-11-30",
-          "net": 0.23
-        }
-      ],
-      "stocks": {
-        "updated_at": "2026-12-05 13:41:27",
-        "count": 82,
-        "method": "资金强度=主力净额/流通市值×1000‰（已剔除市值大小影响）",
-        "top": [
-          {
-            "code": "sz000066",
-            "name": "中国长城",
-            "price": 14.17,
-            "change": 10.02,
-            "main_net": 17.103,
-            "net": 24.965,
-            "amount": 33.567,
-            "float_cap": 457.1,
-            "intensity": 37.418,
-            "main_ratio": 50.95,
-            "turnover": 7.46
-          },
-          {
-            "code": "sz002077",
-            "name": "大港股份",
-            "price": 13.87,
-            "change": 2.97,
-            "main_net": 0.662,
-            "net": 0.057,
-            "amount": 10.153,
-            "float_cap": 80.5,
-            "intensity": 8.227,
-            "main_ratio": 6.52,
-            "turnover": 12.71
-          },
-          {
-            "code": "sh603278",
-            "name": "大业股份",
-            "price": 11.48,
-            "change": -6.13,
-            "main_net": 0.318,
-            "net": -0.148,
-            "amount": 5.637,
-            "float_cap": 39.2,
-            "intensity": 8.114,
-            "main_ratio": 5.65,
-            "turnover": 13.81
-          },
-          {
-            "code": "sz000815",
-            "name": "美利云",
-            "price": 15.15,
-            "change": 0.33,
-            "main_net": 0.54,
-            "net": 0.0,
-            "amount": 13.898,
-            "float_cap": 105.3,
-            "intensity": 5.122,
-            "main_ratio": 3.88,
-            "turnover": 12.98
-          },
-          {
-            "code": "sh603396",
-            "name": "金辰股份",
-            "price": 24.23,
-            "change": -6.41,
-            "main_net": 0.121,
-            "net": -0.135,
-            "amount": 2.262,
-            "float_cap": 33.6,
-            "intensity": 3.599,
-            "main_ratio": 5.34,
-            "turnover": 6.63
-          },
-          {
-            "code": "sz000656",
-            "name": "金科股份",
-            "price": 0.91,
-            "change": 0.0,
-            "main_net": 0.296,
-            "net": 0.107,
-            "amount": 4.289,
-            "float_cap": 85.4,
-            "intensity": 3.465,
-            "main_ratio": 6.9,
-            "turnover": 4.99
-          },
-          {
-            "code": "sh600505",
-            "name": "西昌电力",
-            "price": 9.9,
-            "change": -7.91,
-            "main_net": 0.061,
-            "net": -0.418,
-            "amount": 3.56,
-            "float_cap": 36.1,
-            "intensity": 1.698,
-            "main_ratio": 1.72,
-            "turnover": 9.75
-          },
-          {
-            "code": "sh603105",
-            "name": "芯能科技",
-            "price": 7.82,
-            "change": -4.17,
-            "main_net": 0.042,
+            "code": "sh600546",
+            "name": "山煤国际",
+            "price": 11.37,
+            "change": -0.79,
+            "main_net": 0.064,
             "net": -0.11,
-            "amount": 1.477,
-            "float_cap": 39.1,
-            "intensity": 1.086,
-            "main_ratio": 2.87,
-            "turnover": 3.71
-          },
-          {
-            "code": "sz002255",
-            "name": "海陆重工",
-            "price": 6.09,
-            "change": -3.02,
-            "main_net": 0.028,
-            "net": -0.169,
-            "amount": 0.96,
-            "float_cap": 38.9,
-            "intensity": 0.718,
-            "main_ratio": 2.9,
-            "turnover": 2.41
-          },
-          {
-            "code": "sh601208",
-            "name": "东材科技",
-            "price": 30.35,
-            "change": -8.03,
-            "main_net": 0.205,
-            "net": -0.617,
-            "amount": 19.437,
-            "float_cap": 306.6,
-            "intensity": 0.669,
-            "main_ratio": 1.06,
-            "turnover": 6.09
+            "amount": 1.755,
+            "float_cap": 225.4,
+            "intensity": 0.285,
+            "main_ratio": 3.66,
+            "turnover": 0.79
           }
         ]
       }
     },
     {
-      "key": "sh512660",
-      "name": "军工",
-      "date": "2026-12-04",
-      "change": -1.82,
-      "today_net": -0.435,
-      "today_main": -0.146,
+      "key": "sz159819",
+      "name": "AI智能",
+      "date": "2026-12-18",
+      "change": -1.36,
+      "today_net": -0.001,
+      "today_main": 0.063,
       "d3": {
-        "recent": -0.374,
-        "previous": 0.947,
+        "recent": -0.499,
+        "previous": 0.616,
         "trend": "减弱",
-        "delta_pct": -139.5
+        "delta_pct": -181.0
       },
       "d5": {
-        "recent": 0.154,
-        "previous": -0.305,
+        "recent": -0.045,
+        "previous": -0.292,
         "trend": "增强",
-        "delta_pct": 150.5
+        "delta_pct": 84.6
       },
       "trend": "转为增强",
       "history_5d": [
         {
-          "date": "2026-12-04",
-          "net": -0.435
+          "date": "2026-12-18",
+          "net": -0.001
         },
         {
-          "date": "2026-12-03",
-          "net": 0.105
+          "date": "2026-12-17",
+          "net": -0.052
         },
         {
-          "date": "2026-12-02",
-          "net": -0.044
+          "date": "2026-12-16",
+          "net": -0.446
         },
         {
-          "date": "2026-12-01",
-          "net": 0.299
+          "date": "2026-12-15",
+          "net": 0.482
         },
         {
-          "date": "2026-11-30",
-          "net": 0.228
+          "date": "2026-12-14",
+          "net": -0.029
         }
       ],
       "stocks": {
-        "updated_at": "2026-12-05 13:41:24",
-        "count": 76,
+        "updated_at": "2026-12-19 12:00:12",
+        "count": 15,
         "method": "资金强度=主力净额/流通市值×1000‰（已剔除市值大小影响）",
         "top": [
           {
-            "code": "sz000026",
-            "name": "飞亚达",
-            "price": 25.9,
-            "change": -2.26,
-            "main_net": 0.838,
-            "net": 0.433,
-            "amount": 12.381,
-            "float_cap": 94.4,
-            "intensity": 8.874,
-            "main_ratio": 6.77,
-            "turnover": 12.42
+            "code": "sz002368",
+            "name": "太极股份",
+            "price": 14.32,
+            "change": 9.98,
+            "main_net": 0.901,
+            "net": 2.417,
+            "amount": 9.321,
+            "float_cap": 89.0,
+            "intensity": 10.12,
+            "main_ratio": 9.66,
+            "turnover": 10.94
+          },
+          {
+            "code": "sh600410",
+            "name": "华胜天成",
+            "price": 20.95,
+            "change": -1.32,
+            "main_net": 1.751,
+            "net": 1.554,
+            "amount": 48.783,
+            "float_cap": 229.7,
+            "intensity": 7.622,
+            "main_ratio": 3.59,
+            "turnover": 21.29
+          },
+          {
+            "code": "sz300271",
+            "name": "华宇软件",
+            "price": 5.23,
+            "change": -0.57,
+            "main_net": 0.01,
+            "net": -0.009,
+            "amount": 0.628,
+            "float_cap": 42.1,
+            "intensity": 0.239,
+            "main_ratio": 1.6,
+            "turnover": 1.48
+          },
+          {
+            "code": "sz300036",
+            "name": "超图软件",
+            "price": 8.8,
+            "change": -1.68,
+            "main_net": 0.007,
+            "net": -0.143,
+            "amount": 0.783,
+            "float_cap": 39.2,
+            "intensity": 0.18,
+            "main_ratio": 0.9,
+            "turnover": 1.98
+          },
+          {
+            "code": "sh600845",
+            "name": "宝信软件",
+            "price": 16.48,
+            "change": -0.54,
+            "main_net": 0.023,
+            "net": -0.054,
+            "amount": 1.609,
+            "float_cap": 351.7,
+            "intensity": 0.066,
+            "main_ratio": 1.44,
+            "turnover": 0.47
+          },
+          {
+            "code": "sh600476",
+            "name": "*ST湘邮",
+            "price": 11.28,
+            "change": 4.06,
+            "main_net": 0.0,
+            "net": 0.073,
+            "amount": 0.154,
+            "float_cap": 18.2,
+            "intensity": 0.0,
+            "main_ratio": 0.0,
+            "turnover": 0.88
+          },
+          {
+            "code": "sz002153",
+            "name": "石基信息",
+            "price": 6.81,
+            "change": -2.01,
+            "main_net": 0.0,
+            "net": -0.063,
+            "amount": 0.784,
+            "float_cap": 108.9,
+            "intensity": 0.0,
+            "main_ratio": 0.0,
+            "turnover": 0.71
+          },
+          {
+            "code": "sz002279",
+            "name": "久其软件",
+            "price": 5.64,
+            "change": 0.0,
+            "main_net": -0.001,
+            "net": 0.007,
+            "amount": 0.719,
+            "float_cap": 44.9,
+            "intensity": -0.031,
+            "main_ratio": -0.19,
+            "turnover": 1.6
+          },
+          {
+            "code": "sh600718",
+            "name": "东软集团",
+            "price": 8.37,
+            "change": -1.53,
+            "main_net": -0.005,
+            "net": -0.195,
+            "amount": 0.916,
+            "float_cap": 98.0,
+            "intensity": -0.055,
+            "main_ratio": -0.59,
+            "turnover": 0.94
+          },
+          {
+            "code": "sz300339",
+            "name": "润和软件",
+            "price": 34.9,
+            "change": -2.02,
+            "main_net": -0.063,
+            "net": -0.559,
+            "amount": 11.094,
+            "float_cap": 271.4,
+            "intensity": -0.232,
+            "main_ratio": -0.57,
+            "turnover": 4.05
+          }
+        ]
+      }
+    },
+    {
+      "key": "sz159806",
+      "name": "新能源车",
+      "date": "2026-12-18",
+      "change": -1.65,
+      "today_net": -0.001,
+      "today_main": 0.0,
+      "d3": {
+        "recent": 0.011,
+        "previous": 0.015,
+        "trend": "减弱",
+        "delta_pct": -24.4
+      },
+      "d5": {
+        "recent": 0.026,
+        "previous": -0.02,
+        "trend": "增强",
+        "delta_pct": 229.4
+      },
+      "trend": "转为增强",
+      "history_5d": [
+        {
+          "date": "2026-12-18",
+          "net": -0.001
+        },
+        {
+          "date": "2026-12-17",
+          "net": 0.002
+        },
+        {
+          "date": "2026-12-16",
+          "net": 0.011
+        },
+        {
+          "date": "2026-12-15",
+          "net": 0.009
+        },
+        {
+          "date": "2026-12-14",
+          "net": 0.006
+        }
+      ],
+      "stocks": {
+        "updated_at": "2026-12-19 12:00:13",
+        "count": 72,
+        "method": "资金强度=主力净额/流通市值×1000‰（已剔除市值大小影响）",
+        "top": [
+          {
+            "code": "sz002045",
+            "name": "国光电器",
+            "price": 13.46,
+            "change": 9.97,
+            "main_net": 2.266,
+            "net": 4.822,
+            "amount": 9.166,
+            "float_cap": 75.6,
+            "intensity": 29.966,
+            "main_ratio": 24.72,
+            "turnover": 12.12
+          },
+          {
+            "code": "sz002617",
+            "name": "露笑科技",
+            "price": 5.7,
+            "change": 10.04,
+            "main_net": 2.419,
+            "net": 5.114,
+            "amount": 6.315,
+            "float_cap": 107.0,
+            "intensity": 22.603,
+            "main_ratio": 38.31,
+            "turnover": 5.96
+          },
+          {
+            "code": "sz002139",
+            "name": "拓邦股份",
+            "price": 10.83,
+            "change": 7.44,
+            "main_net": 2.562,
+            "net": 2.436,
+            "amount": 10.029,
+            "float_cap": 115.3,
+            "intensity": 22.219,
+            "main_ratio": 25.55,
+            "turnover": 8.73
+          },
+          {
+            "code": "sz300068",
+            "name": "ST南都",
+            "price": 1.33,
+            "change": -4.32,
+            "main_net": 0.155,
+            "net": 0.059,
+            "amount": 1.033,
+            "float_cap": 11.3,
+            "intensity": 13.702,
+            "main_ratio": 15.06,
+            "turnover": 8.98
           },
           {
             "code": "sz002077",
             "name": "大港股份",
-            "price": 13.87,
-            "change": 2.97,
-            "main_net": 0.662,
-            "net": 0.057,
-            "amount": 10.153,
-            "float_cap": 80.5,
-            "intensity": 8.227,
-            "main_ratio": 6.52,
-            "turnover": 12.71
+            "price": 14.63,
+            "change": 2.88,
+            "main_net": 0.793,
+            "net": 0.719,
+            "amount": 11.34,
+            "float_cap": 84.9,
+            "intensity": 9.342,
+            "main_ratio": 6.99,
+            "turnover": 13.46
           },
           {
-            "code": "sz002036",
-            "name": "联创电子",
-            "price": 6.1,
-            "change": 3.56,
-            "main_net": 0.231,
-            "net": 0.302,
-            "amount": 8.813,
-            "float_cap": 64.4,
-            "intensity": 3.587,
-            "main_ratio": 2.62,
-            "turnover": 13.79
+            "code": "sh600241",
+            "name": "时代万恒",
+            "price": 7.15,
+            "change": -0.97,
+            "main_net": 0.165,
+            "net": 0.04,
+            "amount": 1.688,
+            "float_cap": 21.0,
+            "intensity": 7.83,
+            "main_ratio": 9.76,
+            "turnover": 7.98
           },
           {
-            "code": "sz002065",
-            "name": "东华软件",
-            "price": 7.35,
-            "change": -0.41,
-            "main_net": 0.633,
-            "net": 1.848,
-            "amount": 26.014,
-            "float_cap": 216.5,
-            "intensity": 2.925,
-            "main_ratio": 2.43,
-            "turnover": 11.89
+            "code": "sz002165",
+            "name": "红 宝 丽",
+            "price": 6.15,
+            "change": 2.16,
+            "main_net": 0.301,
+            "net": 0.285,
+            "amount": 4.069,
+            "float_cap": 44.8,
+            "intensity": 6.722,
+            "main_ratio": 7.39,
+            "turnover": 9.19
           },
           {
-            "code": "sz002111",
-            "name": "威海广泰",
-            "price": 7.59,
-            "change": 4.54,
-            "main_net": 0.079,
-            "net": 0.219,
-            "amount": 2.071,
-            "float_cap": 37.1,
-            "intensity": 2.119,
-            "main_ratio": 3.79,
-            "turnover": 5.65
+            "code": "sz002389",
+            "name": "航天彩虹",
+            "price": 16.0,
+            "change": 2.7,
+            "main_net": 0.734,
+            "net": 0.646,
+            "amount": 6.126,
+            "float_cap": 157.6,
+            "intensity": 4.657,
+            "main_ratio": 11.98,
+            "turnover": 3.86
           },
           {
-            "code": "sh603516",
-            "name": "淳中科技",
-            "price": 47.17,
-            "change": -8.18,
-            "main_net": 0.191,
-            "net": -0.305,
-            "amount": 4.778,
+            "code": "sz000969",
+            "name": "安泰科技",
+            "price": 15.42,
+            "change": 1.65,
+            "main_net": 0.693,
+            "net": 0.546,
+            "amount": 5.863,
+            "float_cap": 160.6,
+            "intensity": 4.318,
+            "main_ratio": 11.82,
+            "turnover": 3.57
+          },
+          {
+            "code": "sz002192",
+            "name": "融捷股份",
+            "price": 43.8,
+            "change": -1.31,
+            "main_net": 0.409,
+            "net": 0.029,
+            "amount": 4.727,
+            "float_cap": 113.5,
+            "intensity": 3.602,
+            "main_ratio": 8.65,
+            "turnover": 4.1
+          }
+        ]
+      }
+    },
+    {
+      "key": "sz159869",
+      "name": "游戏",
+      "date": "2026-12-18",
+      "change": -0.77,
+      "today_net": -0.005,
+      "today_main": 0.021,
+      "d3": {
+        "recent": -0.23,
+        "previous": 0.101,
+        "trend": "减弱",
+        "delta_pct": -326.8
+      },
+      "d5": {
+        "recent": -0.366,
+        "previous": 0.229,
+        "trend": "减弱",
+        "delta_pct": -259.9
+      },
+      "trend": "持续减弱",
+      "history_5d": [
+        {
+          "date": "2026-12-18",
+          "net": -0.005
+        },
+        {
+          "date": "2026-12-17",
+          "net": -0.409
+        },
+        {
+          "date": "2026-12-16",
+          "net": 0.185
+        },
+        {
+          "date": "2026-12-15",
+          "net": -0.172
+        },
+        {
+          "date": "2026-12-14",
+          "net": 0.036
+        }
+      ],
+      "stocks": {
+        "updated_at": "2026-12-19 12:00:20",
+        "count": 29,
+        "method": "资金强度=主力净额/流通市值×1000‰（已剔除市值大小影响）",
+        "top": [
+          {
+            "code": "sz300300",
+            "name": "海峡创新",
+            "price": 8.71,
+            "change": 1.63,
+            "main_net": 0.815,
+            "net": 0.872,
+            "amount": 6.825,
+            "float_cap": 58.1,
+            "intensity": 14.029,
+            "main_ratio": 11.94,
+            "turnover": 11.68
+          },
+          {
+            "code": "sz002174",
+            "name": "游族网络",
+            "price": 9.74,
+            "change": 3.4,
+            "main_net": 0.69,
+            "net": 0.641,
+            "amount": 3.989,
             "float_cap": 95.4,
-            "intensity": 2.0,
-            "main_ratio": 3.99,
-            "turnover": 4.83
+            "intensity": 7.233,
+            "main_ratio": 17.3,
+            "turnover": 4.11
           },
           {
-            "code": "sh600764",
-            "name": "中国海防",
-            "price": 15.91,
-            "change": -1.24,
-            "main_net": 0.101,
-            "net": -0.062,
-            "amount": 1.185,
-            "float_cap": 113.1,
-            "intensity": 0.894,
-            "main_ratio": 8.52,
-            "turnover": 1.04
+            "code": "sh600637",
+            "name": "东方明珠",
+            "price": 8.12,
+            "change": 1.88,
+            "main_net": 0.854,
+            "net": 1.132,
+            "amount": 6.002,
+            "float_cap": 273.0,
+            "intensity": 3.129,
+            "main_ratio": 14.23,
+            "turnover": 2.23
           },
           {
-            "code": "sz002049",
-            "name": "紫光国微",
-            "price": 53.65,
-            "change": -0.63,
-            "main_net": 0.394,
-            "net": -0.759,
-            "amount": 22.952,
-            "float_cap": 452.3,
-            "intensity": 0.87,
-            "main_ratio": 1.71,
-            "turnover": 4.88
+            "code": "sz002229",
+            "name": "鸿博股份",
+            "price": 8.13,
+            "change": -1.22,
+            "main_net": 0.11,
+            "net": -0.015,
+            "amount": 1.316,
+            "float_cap": 40.1,
+            "intensity": 2.735,
+            "main_ratio": 8.33,
+            "turnover": 3.25
           },
           {
-            "code": "sh600590",
-            "name": "泰豪科技",
-            "price": 6.55,
-            "change": -3.39,
-            "main_net": 0.046,
-            "net": -0.241,
-            "amount": 2.198,
-            "float_cap": 55.3,
-            "intensity": 0.824,
-            "main_ratio": 2.07,
-            "turnover": 3.9
+            "code": "sz300027",
+            "name": "ST华谊",
+            "price": 0.91,
+            "change": 3.41,
+            "main_net": 0.053,
+            "net": 0.149,
+            "amount": 1.414,
+            "float_cap": 23.9,
+            "intensity": 2.232,
+            "main_ratio": 3.78,
+            "turnover": 5.99
           },
           {
-            "code": "sh600271",
-            "name": "航天信息",
-            "price": 6.56,
-            "change": -0.76,
-            "main_net": 0.087,
-            "net": -0.114,
-            "amount": 2.056,
-            "float_cap": 121.5,
-            "intensity": 0.719,
+            "code": "sh600198",
+            "name": "大唐电信",
+            "price": 7.13,
+            "change": -2.73,
+            "main_net": 0.171,
+            "net": -0.47,
+            "amount": 4.824,
+            "float_cap": 92.8,
+            "intensity": 1.838,
+            "main_ratio": 3.54,
+            "turnover": 5.2
+          },
+          {
+            "code": "sz002348",
+            "name": "高乐股份",
+            "price": 7.04,
+            "change": -2.22,
+            "main_net": 0.078,
+            "net": -0.186,
+            "amount": 1.411,
+            "float_cap": 63.6,
+            "intensity": 1.232,
+            "main_ratio": 5.55,
+            "turnover": 2.15
+          },
+          {
+            "code": "sz300148",
+            "name": "天舟文化",
+            "price": 3.2,
+            "change": -0.31,
+            "main_net": 0.023,
+            "net": -0.108,
+            "amount": 0.479,
+            "float_cap": 27.1,
+            "intensity": 0.859,
+            "main_ratio": 4.86,
+            "turnover": 1.76
+          },
+          {
+            "code": "sz300052",
+            "name": "中青宝",
+            "price": 9.54,
+            "change": -1.75,
+            "main_net": 0.019,
+            "net": -0.142,
+            "amount": 1.071,
+            "float_cap": 25.0,
+            "intensity": 0.749,
+            "main_ratio": 1.75,
+            "turnover": 4.23
+          },
+          {
+            "code": "sz002577",
+            "name": "雷柏科技",
+            "price": 17.28,
+            "change": -0.12,
+            "main_net": 0.023,
+            "net": 0.048,
+            "amount": 0.537,
+            "float_cap": 48.5,
+            "intensity": 0.471,
             "main_ratio": 4.25,
-            "turnover": 1.66
+            "turnover": 1.09
+          }
+        ]
+      }
+    },
+    {
+      "key": "sh561560",
+      "name": "电力",
+      "date": "2026-12-18",
+      "change": 0.0,
+      "today_net": -0.025,
+      "today_main": -0.012,
+      "d3": {
+        "recent": -0.66,
+        "previous": 0.068,
+        "trend": "减弱",
+        "delta_pct": -1074.8
+      },
+      "d5": {
+        "recent": -0.687,
+        "previous": 0.136,
+        "trend": "减弱",
+        "delta_pct": -604.6
+      },
+      "trend": "持续减弱",
+      "history_5d": [
+        {
+          "date": "2026-12-18",
+          "net": -0.025
+        },
+        {
+          "date": "2026-12-17",
+          "net": -0.476
+        },
+        {
+          "date": "2026-12-16",
+          "net": -0.158
+        },
+        {
+          "date": "2026-12-15",
+          "net": -0.059
+        },
+        {
+          "date": "2026-12-14",
+          "net": 0.031
+        }
+      ],
+      "stocks": {
+        "updated_at": "2026-12-19 12:00:20",
+        "count": 58,
+        "method": "资金强度=主力净额/流通市值×1000‰（已剔除市值大小影响）",
+        "top": [
+          {
+            "code": "sh600396",
+            "name": "华电辽能",
+            "price": 9.81,
+            "change": 9.98,
+            "main_net": 4.682,
+            "net": 7.869,
+            "amount": 22.074,
+            "float_cap": 144.5,
+            "intensity": 32.406,
+            "main_ratio": 21.21,
+            "turnover": 16.0
+          },
+          {
+            "code": "sh600868",
+            "name": "梅雁吉祥",
+            "price": 2.6,
+            "change": 10.17,
+            "main_net": 1.213,
+            "net": 1.99,
+            "amount": 4.077,
+            "float_cap": 49.4,
+            "intensity": 24.57,
+            "main_ratio": 29.74,
+            "turnover": 8.53
+          },
+          {
+            "code": "sz001896",
+            "name": "豫能控股",
+            "price": 8.6,
+            "change": 6.3,
+            "main_net": 1.304,
+            "net": 1.667,
+            "amount": 10.832,
+            "float_cap": 131.2,
+            "intensity": 9.936,
+            "main_ratio": 12.04,
+            "turnover": 8.48
+          },
+          {
+            "code": "sz000690",
+            "name": "宝新能源",
+            "price": 5.8,
+            "change": 0.69,
+            "main_net": 0.642,
+            "net": 0.329,
+            "amount": 3.246,
+            "float_cap": 126.1,
+            "intensity": 5.092,
+            "main_ratio": 19.79,
+            "turnover": 2.57
+          },
+          {
+            "code": "sz002692",
+            "name": "远程股份",
+            "price": 3.93,
+            "change": -0.51,
+            "main_net": 0.098,
+            "net": 0.092,
+            "amount": 2.472,
+            "float_cap": 28.2,
+            "intensity": 3.477,
+            "main_ratio": 3.97,
+            "turnover": 8.69
+          },
+          {
+            "code": "sh600505",
+            "name": "西昌电力",
+            "price": 10.57,
+            "change": 2.62,
+            "main_net": 0.128,
+            "net": -0.019,
+            "amount": 2.959,
+            "float_cap": 38.5,
+            "intensity": 3.327,
+            "main_ratio": 4.33,
+            "turnover": 7.79
+          },
+          {
+            "code": "sh600726",
+            "name": "华电能源",
+            "price": 4.4,
+            "change": 9.18,
+            "main_net": 0.968,
+            "net": 1.615,
+            "amount": 9.829,
+            "float_cap": 328.9,
+            "intensity": 2.942,
+            "main_ratio": 9.85,
+            "turnover": 3.14
+          },
+          {
+            "code": "sh601991",
+            "name": "大唐发电",
+            "price": 4.41,
+            "change": 1.85,
+            "main_net": 1.517,
+            "net": 1.685,
+            "amount": 10.175,
+            "float_cap": 546.7,
+            "intensity": 2.774,
+            "main_ratio": 14.91,
+            "turnover": 1.89
+          },
+          {
+            "code": "sz000601",
+            "name": "韶能股份",
+            "price": 5.26,
+            "change": 1.54,
+            "main_net": 0.152,
+            "net": 0.171,
+            "amount": 1.631,
+            "float_cap": 55.4,
+            "intensity": 2.735,
+            "main_ratio": 9.29,
+            "turnover": 2.95
+          },
+          {
+            "code": "sh600644",
+            "name": "乐山电力",
+            "price": 7.62,
+            "change": 1.74,
+            "main_net": 0.094,
+            "net": 0.161,
+            "amount": 1.38,
+            "float_cap": 44.1,
+            "intensity": 2.134,
+            "main_ratio": 6.82,
+            "turnover": 3.24
           }
         ]
       }
@@ -2525,359 +1445,1439 @@
     {
       "key": "sh512480",
       "name": "半导体",
-      "date": "2026-12-04",
-      "change": -2.38,
-      "today_net": -0.578,
-      "today_main": -0.756,
+      "date": "2026-12-18",
+      "change": -0.37,
+      "today_net": -0.215,
+      "today_main": -0.423,
       "d3": {
-        "recent": -0.415,
-        "previous": 4.341,
+        "recent": 0.141,
+        "previous": 1.003,
         "trend": "减弱",
-        "delta_pct": -109.6
+        "delta_pct": -85.9
       },
       "d5": {
-        "recent": 1.929,
-        "previous": -0.109,
-        "trend": "增强",
-        "delta_pct": 1871.2
+        "recent": 0.524,
+        "previous": 1.784,
+        "trend": "减弱",
+        "delta_pct": -70.7
       },
-      "trend": "转为增强",
+      "trend": "持续减弱",
       "history_5d": [
         {
-          "date": "2026-12-04",
-          "net": -0.578
+          "date": "2026-12-18",
+          "net": -0.215
         },
         {
-          "date": "2026-12-03",
-          "net": 0.385
+          "date": "2026-12-17",
+          "net": -0.34
         },
         {
-          "date": "2026-12-02",
-          "net": -0.223
+          "date": "2026-12-16",
+          "net": 0.697
         },
         {
-          "date": "2026-12-01",
-          "net": -0.875
+          "date": "2026-12-15",
+          "net": 0.572
         },
         {
-          "date": "2026-11-30",
-          "net": 3.219
+          "date": "2026-12-14",
+          "net": -0.189
         }
       ],
       "stocks": {
-        "updated_at": "2026-12-05 13:41:22",
-        "count": 68,
+        "updated_at": "2026-12-19 12:00:10",
+        "count": 59,
         "method": "资金强度=主力净额/流通市值×1000‰（已剔除市值大小影响）",
         "top": [
           {
-            "code": "sz002104",
-            "name": "恒宝股份",
-            "price": 10.23,
-            "change": 8.03,
-            "main_net": 4.034,
-            "net": 5.751,
-            "amount": 15.119,
-            "float_cap": 62.2,
-            "intensity": 64.904,
-            "main_ratio": 26.68,
-            "turnover": 24.08
+            "code": "sz002119",
+            "name": "康强电子",
+            "price": 21.92,
+            "change": 9.98,
+            "main_net": 8.748,
+            "net": 11.629,
+            "amount": 17.452,
+            "float_cap": 82.3,
+            "intensity": 106.345,
+            "main_ratio": 50.13,
+            "turnover": 21.71
           },
           {
-            "code": "sz000536",
-            "name": "华映科技",
-            "price": 3.97,
+            "code": "sz002045",
+            "name": "国光电器",
+            "price": 13.46,
             "change": 9.97,
-            "main_net": 5.515,
-            "net": 7.811,
-            "amount": 18.587,
-            "float_cap": 109.7,
-            "intensity": 50.278,
-            "main_ratio": 29.67,
-            "turnover": 17.86
-          },
-          {
-            "code": "sh600171",
-            "name": "上海贝岭",
-            "price": 21.63,
-            "change": 10.02,
-            "main_net": 2.614,
-            "net": 5.824,
-            "amount": 7.131,
-            "float_cap": 153.3,
-            "intensity": 17.048,
-            "main_ratio": 36.66,
-            "turnover": 4.7
+            "main_net": 2.266,
+            "net": 4.822,
+            "amount": 9.166,
+            "float_cap": 75.6,
+            "intensity": 29.966,
+            "main_ratio": 24.72,
+            "turnover": 12.12
           },
           {
             "code": "sz002724",
             "name": "海洋王",
-            "price": 10.29,
-            "change": 3.31,
-            "main_net": 0.595,
-            "net": 0.516,
-            "amount": 10.605,
-            "float_cap": 58.4,
-            "intensity": 10.191,
-            "main_ratio": 5.61,
-            "turnover": 18.13
+            "price": 11.59,
+            "change": 9.96,
+            "main_net": 1.82,
+            "net": 3.242,
+            "amount": 6.967,
+            "float_cap": 65.7,
+            "intensity": 27.691,
+            "main_ratio": 26.12,
+            "turnover": 10.9
           },
           {
-            "code": "sz000670",
-            "name": "盈方微",
-            "price": 6.29,
-            "change": 1.45,
-            "main_net": 0.478,
-            "net": 0.563,
-            "amount": 3.969,
-            "float_cap": 52.2,
-            "intensity": 9.154,
-            "main_ratio": 12.04,
-            "turnover": 7.41
+            "code": "sz002139",
+            "name": "拓邦股份",
+            "price": 10.83,
+            "change": 7.44,
+            "main_net": 2.562,
+            "net": 2.436,
+            "amount": 10.029,
+            "float_cap": 115.3,
+            "intensity": 22.219,
+            "main_ratio": 25.55,
+            "turnover": 8.73
           },
           {
-            "code": "sz002222",
-            "name": "福晶科技",
-            "price": 57.55,
-            "change": 0.4,
-            "main_net": 2.003,
-            "net": 1.319,
-            "amount": 25.434,
-            "float_cap": 269.4,
-            "intensity": 7.434,
-            "main_ratio": 7.87,
-            "turnover": 9.21
+            "code": "sz000020",
+            "name": "深华发Ａ",
+            "price": 9.97,
+            "change": 3.64,
+            "main_net": 0.26,
+            "net": 0.184,
+            "amount": 1.607,
+            "float_cap": 18.1,
+            "intensity": 14.387,
+            "main_ratio": 16.17,
+            "turnover": 8.9
           },
           {
-            "code": "sz002654",
-            "name": "万润科技",
-            "price": 9.13,
-            "change": -2.25,
-            "main_net": 0.381,
-            "net": -0.2,
-            "amount": 5.225,
-            "float_cap": 77.2,
-            "intensity": 4.941,
-            "main_ratio": 7.3,
-            "turnover": 6.49
+            "code": "sz002104",
+            "name": "恒宝股份",
+            "price": 9.97,
+            "change": 0.5,
+            "main_net": 0.464,
+            "net": 0.442,
+            "amount": 8.303,
+            "float_cap": 60.6,
+            "intensity": 7.665,
+            "main_ratio": 5.59,
+            "turnover": 13.69
+          },
+          {
+            "code": "sh600203",
+            "name": "福日电子",
+            "price": 8.26,
+            "change": 1.23,
+            "main_net": 0.257,
+            "net": 0.212,
+            "amount": 2.433,
+            "float_cap": 49.0,
+            "intensity": 5.248,
+            "main_ratio": 10.57,
+            "turnover": 4.89
           },
           {
             "code": "sz002389",
             "name": "航天彩虹",
-            "price": 16.43,
-            "change": 0.98,
-            "main_net": 0.449,
-            "net": 0.285,
-            "amount": 4.66,
-            "float_cap": 161.8,
-            "intensity": 2.776,
-            "main_ratio": 9.64,
-            "turnover": 2.89
+            "price": 16.0,
+            "change": 2.7,
+            "main_net": 0.734,
+            "net": 0.646,
+            "amount": 6.126,
+            "float_cap": 157.6,
+            "intensity": 4.657,
+            "main_ratio": 11.98,
+            "turnover": 3.86
           },
           {
-            "code": "sz002655",
-            "name": "共达电声",
-            "price": 26.45,
-            "change": -6.87,
-            "main_net": 0.174,
-            "net": -0.153,
-            "amount": 6.693,
-            "float_cap": 96.9,
-            "intensity": 1.799,
-            "main_ratio": 2.6,
-            "turnover": 6.53
+            "code": "sh600360",
+            "name": "华微电子",
+            "price": 9.84,
+            "change": 2.93,
+            "main_net": 0.276,
+            "net": 0.561,
+            "amount": 5.632,
+            "float_cap": 94.5,
+            "intensity": 2.916,
+            "main_ratio": 4.89,
+            "turnover": 6.03
           },
           {
-            "code": "sz002179",
-            "name": "中航光电",
-            "price": 36.2,
-            "change": 0.89,
-            "main_net": 1.236,
-            "net": 1.261,
-            "amount": 13.268,
-            "float_cap": 758.9,
-            "intensity": 1.629,
-            "main_ratio": 9.32,
-            "turnover": 1.73
+            "code": "sh600171",
+            "name": "上海贝岭",
+            "price": 25.01,
+            "change": 5.93,
+            "main_net": 0.421,
+            "net": -0.353,
+            "amount": 23.174,
+            "float_cap": 177.3,
+            "intensity": 2.373,
+            "main_ratio": 1.82,
+            "turnover": 14.09
           }
         ]
       }
     },
     {
-      "key": "sh518880",
-      "name": "黄金",
-      "date": "2026-12-04",
-      "change": -0.95,
-      "today_net": -2.195,
-      "today_main": -1.952,
+      "key": "sz159928",
+      "name": "消费",
+      "date": "2026-12-18",
+      "change": 0.41,
+      "today_net": -0.216,
+      "today_main": -0.621,
       "d3": {
-        "recent": 1.538,
-        "previous": 3.947,
+        "recent": -2.227,
+        "previous": -1.558,
         "trend": "减弱",
-        "delta_pct": -61.0
+        "delta_pct": -42.9
       },
       "d5": {
-        "recent": 2.768,
-        "previous": 7.156,
+        "recent": -3.755,
+        "previous": 2.282,
         "trend": "减弱",
-        "delta_pct": -61.3
+        "delta_pct": -264.5
       },
       "trend": "持续减弱",
       "history_5d": [
         {
-          "date": "2026-12-04",
-          "net": -2.195
+          "date": "2026-12-18",
+          "net": -0.216
         },
         {
-          "date": "2026-12-03",
-          "net": 4.057
+          "date": "2026-12-17",
+          "net": -0.628
         },
         {
-          "date": "2026-12-02",
-          "net": -0.324
+          "date": "2026-12-16",
+          "net": -1.384
         },
         {
-          "date": "2026-12-01",
-          "net": 1.106
+          "date": "2026-12-15",
+          "net": -0.588
         },
         {
-          "date": "2026-11-30",
-          "net": 0.125
+          "date": "2026-12-14",
+          "net": -0.94
         }
       ],
       "stocks": {
-        "updated_at": "2026-12-05 13:41:25",
-        "count": 12,
+        "updated_at": "2026-12-19 12:00:09",
+        "count": 133,
         "method": "资金强度=主力净额/流通市值×1000‰（已剔除市值大小影响）",
         "top": [
           {
-            "code": "sz002237",
-            "name": "恒邦股份",
-            "price": 10.18,
-            "change": -3.42,
-            "main_net": 0.014,
-            "net": -0.225,
-            "amount": 1.726,
-            "float_cap": 121.4,
-            "intensity": 0.117,
-            "main_ratio": 0.82,
-            "turnover": 1.39
+            "code": "sh600785",
+            "name": "新华百货",
+            "price": 11.58,
+            "change": 5.66,
+            "main_net": 2.035,
+            "net": 2.618,
+            "amount": 6.508,
+            "float_cap": 36.6,
+            "intensity": 55.64,
+            "main_ratio": 31.27,
+            "turnover": 17.84
           },
           {
-            "code": "sh600824",
-            "name": "益民集团",
-            "price": 3.26,
-            "change": -3.55,
-            "main_net": 0.0,
-            "net": -0.12,
-            "amount": 0.294,
-            "float_cap": 34.4,
-            "intensity": 0.0,
-            "main_ratio": 0.0,
-            "turnover": 0.84
+            "code": "sz000796",
+            "name": "凯撒旅业",
+            "price": 3.38,
+            "change": 10.1,
+            "main_net": 0.555,
+            "net": 0.993,
+            "amount": 1.603,
+            "float_cap": 45.0,
+            "intensity": 12.346,
+            "main_ratio": 34.64,
+            "turnover": 3.61
           },
           {
-            "code": "sz002574",
-            "name": "明牌珠宝",
-            "price": 3.84,
-            "change": -5.42,
-            "main_net": 0.0,
-            "net": -0.125,
-            "amount": 0.385,
+            "code": "sh600280",
+            "name": "中央商场",
+            "price": 3.09,
+            "change": -0.32,
+            "main_net": 0.369,
+            "net": 0.19,
+            "amount": 4.543,
+            "float_cap": 34.9,
+            "intensity": 10.578,
+            "main_ratio": 8.12,
+            "turnover": 13.04
+          },
+          {
+            "code": "sz002719",
+            "name": "ST麦趣",
+            "price": 3.66,
+            "change": 2.81,
+            "main_net": 0.059,
+            "net": 0.111,
+            "amount": 0.624,
+            "float_cap": 5.9,
+            "intensity": 9.898,
+            "main_ratio": 9.39,
+            "turnover": 10.8
+          },
+          {
+            "code": "sz002702",
+            "name": "海欣食品",
+            "price": 4.55,
+            "change": 0.66,
+            "main_net": 0.142,
+            "net": 0.045,
+            "amount": 1.481,
+            "float_cap": 20.9,
+            "intensity": 6.815,
+            "main_ratio": 9.6,
+            "turnover": 7.0
+          },
+          {
+            "code": "sh600693",
+            "name": "东百集团",
+            "price": 8.19,
+            "change": 1.61,
+            "main_net": 0.404,
+            "net": 0.357,
+            "amount": 4.73,
+            "float_cap": 71.2,
+            "intensity": 5.676,
+            "main_ratio": 8.54,
+            "turnover": 6.7
+          },
+          {
+            "code": "sz000560",
+            "name": "我爱我家",
+            "price": 2.64,
+            "change": -0.75,
+            "main_net": 0.344,
+            "net": 0.051,
+            "amount": 4.547,
+            "float_cap": 61.8,
+            "intensity": 5.564,
+            "main_ratio": 7.57,
+            "turnover": 7.28
+          },
+          {
+            "code": "sh600712",
+            "name": "南宁百货",
+            "price": 5.1,
+            "change": 4.08,
+            "main_net": 0.14,
+            "net": 0.503,
+            "amount": 3.992,
+            "float_cap": 27.5,
+            "intensity": 5.09,
+            "main_ratio": 3.5,
+            "turnover": 14.95
+          },
+          {
+            "code": "sz002570",
+            "name": "贝因美",
+            "price": 4.91,
+            "change": 3.37,
+            "main_net": 0.257,
+            "net": 0.302,
+            "amount": 2.501,
+            "float_cap": 53.0,
+            "intensity": 4.847,
+            "main_ratio": 10.28,
+            "turnover": 4.77
+          },
+          {
+            "code": "sh600327",
+            "name": "大东方",
+            "price": 3.95,
+            "change": 0.77,
+            "main_net": 0.16,
+            "net": 0.128,
+            "amount": 1.846,
+            "float_cap": 34.9,
+            "intensity": 4.565,
+            "main_ratio": 8.64,
+            "turnover": 5.3
+          }
+        ]
+      }
+    },
+    {
+      "key": "sh512200",
+      "name": "房地产",
+      "date": "2026-12-18",
+      "change": -1.22,
+      "today_net": -0.235,
+      "today_main": -0.066,
+      "d3": {
+        "recent": -1.604,
+        "previous": -0.063,
+        "trend": "减弱",
+        "delta_pct": -2450.2
+      },
+      "d5": {
+        "recent": -1.733,
+        "previous": 1.147,
+        "trend": "减弱",
+        "delta_pct": -251.1
+      },
+      "trend": "持续减弱",
+      "history_5d": [
+        {
+          "date": "2026-12-18",
+          "net": -0.235
+        },
+        {
+          "date": "2026-12-17",
+          "net": -0.714
+        },
+        {
+          "date": "2026-12-16",
+          "net": -0.655
+        },
+        {
+          "date": "2026-12-15",
+          "net": -0.059
+        },
+        {
+          "date": "2026-12-14",
+          "net": -0.07
+        }
+      ],
+      "stocks": {
+        "updated_at": "2026-12-19 12:00:17",
+        "count": 67,
+        "method": "资金强度=主力净额/流通市值×1000‰（已剔除市值大小影响）",
+        "top": [
+          {
+            "code": "sh600376",
+            "name": "首开股份",
+            "price": 3.72,
+            "change": 6.59,
+            "main_net": 7.113,
+            "net": 8.342,
+            "amount": 18.722,
+            "float_cap": 96.0,
+            "intensity": 74.122,
+            "main_ratio": 37.99,
+            "turnover": 19.66
+          },
+          {
+            "code": "sz000573",
+            "name": "粤宏远Ａ",
+            "price": 5.07,
+            "change": 9.98,
+            "main_net": 2.034,
+            "net": 2.685,
+            "amount": 4.039,
+            "float_cap": 32.1,
+            "intensity": 63.417,
+            "main_ratio": 50.35,
+            "turnover": 12.63
+          },
+          {
+            "code": "sz000567",
+            "name": "海德股份",
+            "price": 4.23,
+            "change": 4.96,
+            "main_net": 0.284,
+            "net": 0.449,
+            "amount": 1.778,
+            "float_cap": 82.4,
+            "intensity": 3.447,
+            "main_ratio": 15.99,
+            "turnover": 2.17
+          },
+          {
+            "code": "sz000505",
+            "name": "京粮控股",
+            "price": 5.27,
+            "change": 1.35,
+            "main_net": 0.08,
+            "net": 0.024,
+            "amount": 1.3,
+            "float_cap": 34.9,
+            "intensity": 2.294,
+            "main_ratio": 6.16,
+            "turnover": 3.68
+          },
+          {
+            "code": "sz000056",
+            "name": "*ST皇庭",
+            "price": 2.2,
+            "change": 5.26,
+            "main_net": 0.036,
+            "net": 0.033,
+            "amount": 0.74,
+            "float_cap": 19.9,
+            "intensity": 1.818,
+            "main_ratio": 4.88,
+            "turnover": 3.74
+          },
+          {
+            "code": "sh600185",
+            "name": "珠免集团",
+            "price": 4.76,
+            "change": 1.71,
+            "main_net": 0.132,
+            "net": 0.289,
+            "amount": 2.704,
+            "float_cap": 89.7,
+            "intensity": 1.467,
+            "main_ratio": 4.87,
+            "turnover": 3.0
+          },
+          {
+            "code": "sh600048",
+            "name": "保利发展",
+            "price": 5.41,
+            "change": 0.0,
+            "main_net": 0.63,
+            "net": 0.409,
+            "amount": 5.698,
+            "float_cap": 647.6,
+            "intensity": 0.973,
+            "main_ratio": 11.05,
+            "turnover": 0.93
+          },
+          {
+            "code": "sh600665",
+            "name": "天地源",
+            "price": 2.35,
+            "change": -0.84,
+            "main_net": 0.019,
+            "net": 0.038,
+            "amount": 0.206,
             "float_cap": 20.3,
-            "intensity": 0.0,
-            "main_ratio": 0.0,
-            "turnover": 1.85
+            "intensity": 0.934,
+            "main_ratio": 9.21,
+            "turnover": 1.01
           },
           {
-            "code": "sz002345",
-            "name": "潮宏基",
-            "price": 7.89,
-            "change": -1.62,
-            "main_net": -0.007,
-            "net": -0.095,
-            "amount": 1.36,
-            "float_cap": 68.4,
-            "intensity": -0.098,
-            "main_ratio": -0.49,
-            "turnover": 1.98
+            "code": "sh600683",
+            "name": "京投发展",
+            "price": 6.46,
+            "change": -2.86,
+            "main_net": 0.042,
+            "net": -0.057,
+            "amount": 1.0,
+            "float_cap": 47.9,
+            "intensity": 0.886,
+            "main_ratio": 4.24,
+            "turnover": 2.06
           },
           {
-            "code": "sz000975",
-            "name": "山金国际",
-            "price": 23.3,
-            "change": 0.21,
-            "main_net": -0.214,
-            "net": -0.171,
-            "amount": 11.221,
-            "float_cap": 587.9,
-            "intensity": -0.364,
-            "main_ratio": -1.91,
-            "turnover": 1.89
+            "code": "sz000609",
+            "name": "*ST中迪",
+            "price": 6.6,
+            "change": -3.65,
+            "main_net": 0.013,
+            "net": -0.049,
+            "amount": 0.435,
+            "float_cap": 19.2,
+            "intensity": 0.702,
+            "main_ratio": 3.09,
+            "turnover": 2.26
+          }
+        ]
+      }
+    },
+    {
+      "key": "sh515790",
+      "name": "光伏",
+      "date": "2026-12-18",
+      "change": -1.54,
+      "today_net": -0.246,
+      "today_main": -0.169,
+      "d3": {
+        "recent": -0.16,
+        "previous": -0.148,
+        "trend": "持平",
+        "delta_pct": -8.0
+      },
+      "d5": {
+        "recent": -0.124,
+        "previous": -0.175,
+        "trend": "增强",
+        "delta_pct": 29.3
+      },
+      "trend": "转为增强",
+      "history_5d": [
+        {
+          "date": "2026-12-18",
+          "net": -0.246
+        },
+        {
+          "date": "2026-12-17",
+          "net": -0.087
+        },
+        {
+          "date": "2026-12-16",
+          "net": 0.173
+        },
+        {
+          "date": "2026-12-15",
+          "net": -0.053
+        },
+        {
+          "date": "2026-12-14",
+          "net": 0.09
+        }
+      ],
+      "stocks": {
+        "updated_at": "2026-12-19 12:00:22",
+        "count": 78,
+        "method": "资金强度=主力净额/流通市值×1000‰（已剔除市值大小影响）",
+        "top": [
+          {
+            "code": "sz002248",
+            "name": "华东数控",
+            "price": 10.37,
+            "change": 9.97,
+            "main_net": 1.974,
+            "net": 3.575,
+            "amount": 5.511,
+            "float_cap": 31.9,
+            "intensity": 61.896,
+            "main_ratio": 35.81,
+            "turnover": 17.61
           },
           {
-            "code": "sh600655",
-            "name": "豫园股份",
-            "price": 4.21,
-            "change": -2.55,
-            "main_net": -0.06,
-            "net": -0.178,
-            "amount": 0.652,
-            "float_cap": 163.8,
-            "intensity": -0.365,
-            "main_ratio": -9.17,
-            "turnover": 0.4
+            "code": "sz002255",
+            "name": "海陆重工",
+            "price": 7.08,
+            "change": 9.94,
+            "main_net": 1.133,
+            "net": 2.558,
+            "amount": 2.964,
+            "float_cap": 45.2,
+            "intensity": 25.087,
+            "main_ratio": 38.23,
+            "turnover": 6.62
           },
           {
-            "code": "sh600612",
-            "name": "老凤祥",
-            "price": 32.58,
-            "change": 0.56,
-            "main_net": -0.04,
-            "net": 0.174,
-            "amount": 0.667,
-            "float_cap": 103.3,
-            "intensity": -0.392,
-            "main_ratio": -6.07,
-            "turnover": 0.65
+            "code": "sz002139",
+            "name": "拓邦股份",
+            "price": 10.83,
+            "change": 7.44,
+            "main_net": 2.562,
+            "net": 2.436,
+            "amount": 10.029,
+            "float_cap": 115.3,
+            "intensity": 22.219,
+            "main_ratio": 25.55,
+            "turnover": 8.73
           },
           {
-            "code": "sh600531",
-            "name": "豫光金铅",
-            "price": 8.7,
-            "change": -5.64,
-            "main_net": -0.102,
-            "net": -0.479,
-            "amount": 2.573,
-            "float_cap": 105.2,
-            "intensity": -0.968,
-            "main_ratio": -3.96,
-            "turnover": 2.41
+            "code": "sz002163",
+            "name": "海南发展",
+            "price": 6.75,
+            "change": 9.94,
+            "main_net": 0.612,
+            "net": 1.258,
+            "amount": 2.335,
+            "float_cap": 54.2,
+            "intensity": 11.284,
+            "main_ratio": 26.21,
+            "turnover": 4.39
           },
           {
-            "code": "sh600807",
-            "name": "济高发展",
-            "price": 2.15,
-            "change": -4.87,
-            "main_net": -0.024,
-            "net": -0.076,
-            "amount": 0.345,
-            "float_cap": 16.9,
-            "intensity": -1.399,
-            "main_ratio": -6.87,
-            "turnover": 1.98
+            "code": "sz000815",
+            "name": "美利云",
+            "price": 14.45,
+            "change": 4.86,
+            "main_net": 1.082,
+            "net": 1.248,
+            "amount": 9.651,
+            "float_cap": 100.5,
+            "intensity": 10.77,
+            "main_ratio": 11.21,
+            "turnover": 9.79
           },
           {
-            "code": "sh601069",
-            "name": "西部黄金",
-            "price": 21.04,
-            "change": -2.95,
-            "main_net": -0.278,
-            "net": -0.517,
-            "amount": 4.5,
-            "float_cap": 186.7,
-            "intensity": -1.491,
-            "main_ratio": -6.19,
-            "turnover": 2.37
+            "code": "sz002256",
+            "name": "兆新股份",
+            "price": 2.44,
+            "change": 7.02,
+            "main_net": 0.476,
+            "net": 0.861,
+            "amount": 3.179,
+            "float_cap": 49.2,
+            "intensity": 9.661,
+            "main_ratio": 14.96,
+            "turnover": 6.46
+          },
+          {
+            "code": "sz002077",
+            "name": "大港股份",
+            "price": 14.63,
+            "change": 2.88,
+            "main_net": 0.793,
+            "net": 0.719,
+            "amount": 11.34,
+            "float_cap": 84.9,
+            "intensity": 9.342,
+            "main_ratio": 6.99,
+            "turnover": 13.46
+          },
+          {
+            "code": "sz002165",
+            "name": "红 宝 丽",
+            "price": 6.15,
+            "change": 2.16,
+            "main_net": 0.301,
+            "net": 0.285,
+            "amount": 4.069,
+            "float_cap": 44.8,
+            "intensity": 6.722,
+            "main_ratio": 7.39,
+            "turnover": 9.19
+          },
+          {
+            "code": "sh603278",
+            "name": "大业股份",
+            "price": 11.64,
+            "change": -1.85,
+            "main_net": 0.192,
+            "net": -0.051,
+            "amount": 6.246,
+            "float_cap": 39.8,
+            "intensity": 4.836,
+            "main_ratio": 3.08,
+            "turnover": 15.25
+          },
+          {
+            "code": "sh603366",
+            "name": "日出东方",
+            "price": 8.31,
+            "change": 1.09,
+            "main_net": 0.309,
+            "net": 0.327,
+            "amount": 4.029,
+            "float_cap": 67.6,
+            "intensity": 4.575,
+            "main_ratio": 7.67,
+            "turnover": 6.0
+          }
+        ]
+      }
+    },
+    {
+      "key": "sh512660",
+      "name": "军工",
+      "date": "2026-12-18",
+      "change": -0.63,
+      "today_net": -0.282,
+      "today_main": -0.069,
+      "d3": {
+        "recent": -1.472,
+        "previous": -0.713,
+        "trend": "减弱",
+        "delta_pct": -106.5
+      },
+      "d5": {
+        "recent": -1.944,
+        "previous": -0.626,
+        "trend": "减弱",
+        "delta_pct": -210.3
+      },
+      "trend": "持续减弱",
+      "history_5d": [
+        {
+          "date": "2026-12-18",
+          "net": -0.282
+        },
+        {
+          "date": "2026-12-17",
+          "net": -0.523
+        },
+        {
+          "date": "2026-12-16",
+          "net": -0.667
+        },
+        {
+          "date": "2026-12-15",
+          "net": -0.237
+        },
+        {
+          "date": "2026-12-14",
+          "net": -0.235
+        }
+      ],
+      "stocks": {
+        "updated_at": "2026-12-19 12:00:15",
+        "count": 76,
+        "method": "资金强度=主力净额/流通市值×1000‰（已剔除市值大小影响）",
+        "top": [
+          {
+            "code": "sz000955",
+            "name": "欣龙控股",
+            "price": 3.4,
+            "change": 10.03,
+            "main_net": 0.375,
+            "net": 1.035,
+            "amount": 1.762,
+            "float_cap": 18.3,
+            "intensity": 20.498,
+            "main_ratio": 21.29,
+            "turnover": 9.75
+          },
+          {
+            "code": "sh600877",
+            "name": "电科芯片",
+            "price": 14.16,
+            "change": 3.36,
+            "main_net": 2.427,
+            "net": 3.407,
+            "amount": 22.072,
+            "float_cap": 167.7,
+            "intensity": 14.476,
+            "main_ratio": 11.0,
+            "turnover": 13.09
+          },
+          {
+            "code": "sz000818",
+            "name": "航锦科技",
+            "price": 12.67,
+            "change": 6.03,
+            "main_net": 1.126,
+            "net": 1.188,
+            "amount": 15.011,
+            "float_cap": 83.4,
+            "intensity": 13.5,
+            "main_ratio": 7.5,
+            "turnover": 18.89
+          },
+          {
+            "code": "sz002077",
+            "name": "大港股份",
+            "price": 14.63,
+            "change": 2.88,
+            "main_net": 0.793,
+            "net": 0.719,
+            "amount": 11.34,
+            "float_cap": 84.9,
+            "intensity": 9.342,
+            "main_ratio": 6.99,
+            "turnover": 13.46
+          },
+          {
+            "code": "sh600592",
+            "name": "龙溪股份",
+            "price": 16.45,
+            "change": -3.91,
+            "main_net": 0.253,
+            "net": -0.257,
+            "amount": 6.934,
+            "float_cap": 65.7,
+            "intensity": 3.853,
+            "main_ratio": 3.65,
+            "turnover": 10.3
+          },
+          {
+            "code": "sz000777",
+            "name": "中核科技",
+            "price": 15.1,
+            "change": 5.45,
+            "main_net": 0.151,
+            "net": 0.332,
+            "amount": 3.062,
+            "float_cap": 57.9,
+            "intensity": 2.603,
+            "main_ratio": 4.92,
+            "turnover": 5.3
+          },
+          {
+            "code": "sh600850",
+            "name": "电科数字",
+            "price": 15.22,
+            "change": -1.3,
+            "main_net": 0.286,
+            "net": 0.563,
+            "amount": 12.409,
+            "float_cap": 124.2,
+            "intensity": 2.3,
+            "main_ratio": 2.3,
+            "turnover": 9.66
+          },
+          {
+            "code": "sh603712",
+            "name": "七一二",
+            "price": 11.42,
+            "change": 2.98,
+            "main_net": 0.198,
+            "net": 0.54,
+            "amount": 3.585,
+            "float_cap": 88.2,
+            "intensity": 2.243,
+            "main_ratio": 5.51,
+            "turnover": 4.11
+          },
+          {
+            "code": "sz002111",
+            "name": "威海广泰",
+            "price": 8.3,
+            "change": 0.73,
+            "main_net": 0.086,
+            "net": 0.026,
+            "amount": 0.79,
+            "float_cap": 40.6,
+            "intensity": 2.129,
+            "main_ratio": 10.93,
+            "turnover": 1.95
+          },
+          {
+            "code": "sh601611",
+            "name": "中国核建",
+            "price": 8.91,
+            "change": 0.23,
+            "main_net": 0.523,
+            "net": 0.255,
+            "amount": 2.567,
+            "float_cap": 268.5,
+            "intensity": 1.946,
+            "main_ratio": 20.35,
+            "turnover": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "key": "sh512690",
+      "name": "白酒",
+      "date": "2026-12-18",
+      "change": 0.65,
+      "today_net": -0.305,
+      "today_main": -0.174,
+      "d3": {
+        "recent": -1.533,
+        "previous": -0.689,
+        "trend": "减弱",
+        "delta_pct": -122.6
+      },
+      "d5": {
+        "recent": -2.953,
+        "previous": 3.29,
+        "trend": "减弱",
+        "delta_pct": -189.7
+      },
+      "trend": "持续减弱",
+      "history_5d": [
+        {
+          "date": "2026-12-18",
+          "net": -0.305
+        },
+        {
+          "date": "2026-12-17",
+          "net": -1.022
+        },
+        {
+          "date": "2026-12-16",
+          "net": -0.206
+        },
+        {
+          "date": "2026-12-15",
+          "net": -1.68
+        },
+        {
+          "date": "2026-12-14",
+          "net": 0.26
+        }
+      ],
+      "stocks": {
+        "updated_at": "2026-12-19 12:00:16",
+        "count": 35,
+        "method": "资金强度=主力净额/流通市值×1000‰（已剔除市值大小影响）",
+        "top": [
+          {
+            "code": "sz000721",
+            "name": "西安饮食",
+            "price": 10.43,
+            "change": 10.02,
+            "main_net": 8.308,
+            "net": 10.834,
+            "amount": 15.959,
+            "float_cap": 53.4,
+            "intensity": 155.475,
+            "main_ratio": 52.06,
+            "turnover": 31.0
+          },
+          {
+            "code": "sz000888",
+            "name": "峨眉山Ａ",
+            "price": 14.96,
+            "change": 10.0,
+            "main_net": 4.398,
+            "net": 5.827,
+            "amount": 8.001,
+            "float_cap": 78.8,
+            "intensity": 55.796,
+            "main_ratio": 54.97,
+            "turnover": 10.57
+          },
+          {
+            "code": "sz000995",
+            "name": "皇台酒业",
+            "price": 15.35,
+            "change": -0.52,
+            "main_net": 0.265,
+            "net": 0.155,
+            "amount": 3.853,
+            "float_cap": 27.2,
+            "intensity": 9.732,
+            "main_ratio": 6.88,
+            "turnover": 14.03
+          },
+          {
+            "code": "sh600381",
+            "name": "青海春天",
+            "price": 5.71,
+            "change": 3.63,
+            "main_net": 0.214,
+            "net": 0.308,
+            "amount": 3.169,
+            "float_cap": 33.5,
+            "intensity": 6.391,
+            "main_ratio": 6.76,
+            "turnover": 9.82
+          },
+          {
+            "code": "sz000860",
+            "name": "顺鑫农业",
+            "price": 11.6,
+            "change": -0.09,
+            "main_net": 0.193,
+            "net": 0.038,
+            "amount": 1.937,
+            "float_cap": 86.0,
+            "intensity": 2.24,
+            "main_ratio": 9.95,
+            "turnover": 2.22
+          },
+          {
+            "code": "sh603777",
+            "name": "来伊份",
+            "price": 11.99,
+            "change": 1.44,
+            "main_net": 0.054,
+            "net": 0.057,
+            "amount": 0.732,
+            "float_cap": 40.1,
+            "intensity": 1.338,
+            "main_ratio": 7.33,
+            "turnover": 1.83
+          },
+          {
+            "code": "sh600238",
+            "name": "ST椰岛",
+            "price": 3.95,
+            "change": -1.5,
+            "main_net": 0.022,
+            "net": 0.019,
+            "amount": 0.183,
+            "float_cap": 17.6,
+            "intensity": 1.26,
+            "main_ratio": 12.13,
+            "turnover": 1.04
+          },
+          {
+            "code": "sz002183",
+            "name": "怡 亚 通",
+            "price": 3.56,
+            "change": 0.28,
+            "main_net": 0.067,
+            "net": -0.031,
+            "amount": 1.274,
+            "float_cap": 92.5,
+            "intensity": 0.73,
+            "main_ratio": 5.3,
+            "turnover": 1.37
+          },
+          {
+            "code": "sh603919",
+            "name": "金徽酒",
+            "price": 17.58,
+            "change": -1.24,
+            "main_net": 0.046,
+            "net": -0.092,
+            "amount": 2.914,
+            "float_cap": 89.2,
+            "intensity": 0.521,
+            "main_ratio": 1.59,
+            "turnover": 3.31
+          },
+          {
+            "code": "sz000568",
+            "name": "泸州老窖",
+            "price": 87.5,
+            "change": -0.1,
+            "main_net": 0.654,
+            "net": 0.997,
+            "amount": 7.996,
+            "float_cap": 1287.3,
+            "intensity": 0.508,
+            "main_ratio": 8.18,
+            "turnover": 0.62
+          }
+        ]
+      }
+    },
+    {
+      "key": "sh512980",
+      "name": "传媒",
+      "date": "2026-12-18",
+      "change": -1.21,
+      "today_net": -0.47,
+      "today_main": 0.032,
+      "d3": {
+        "recent": -1.473,
+        "previous": -0.341,
+        "trend": "减弱",
+        "delta_pct": -332.6
+      },
+      "d5": {
+        "recent": -1.632,
+        "previous": -1.119,
+        "trend": "减弱",
+        "delta_pct": -45.9
+      },
+      "trend": "持续减弱",
+      "history_5d": [
+        {
+          "date": "2026-12-18",
+          "net": -0.47
+        },
+        {
+          "date": "2026-12-17",
+          "net": -0.355
+        },
+        {
+          "date": "2026-12-16",
+          "net": -0.648
+        },
+        {
+          "date": "2026-12-15",
+          "net": -0.017
+        },
+        {
+          "date": "2026-12-14",
+          "net": -0.142
+        }
+      ],
+      "stocks": {
+        "updated_at": "2026-12-19 12:00:21",
+        "count": 32,
+        "method": "资金强度=主力净额/流通市值×1000‰（已剔除市值大小影响）",
+        "top": [
+          {
+            "code": "sh600825",
+            "name": "新华传媒",
+            "price": 9.33,
+            "change": 1.08,
+            "main_net": 0.504,
+            "net": 0.534,
+            "amount": 8.444,
+            "float_cap": 97.5,
+            "intensity": 5.172,
+            "main_ratio": 5.97,
+            "turnover": 8.66
+          },
+          {
+            "code": "sh600637",
+            "name": "东方明珠",
+            "price": 8.12,
+            "change": 1.88,
+            "main_net": 0.854,
+            "net": 1.132,
+            "amount": 6.002,
+            "float_cap": 273.0,
+            "intensity": 3.129,
+            "main_ratio": 14.23,
+            "turnover": 2.23
+          },
+          {
+            "code": "sz300027",
+            "name": "ST华谊",
+            "price": 0.91,
+            "change": 3.41,
+            "main_net": 0.053,
+            "net": 0.149,
+            "amount": 1.414,
+            "float_cap": 23.9,
+            "intensity": 2.232,
+            "main_ratio": 3.78,
+            "turnover": 5.99
+          },
+          {
+            "code": "sz002712",
+            "name": "思美传媒",
+            "price": 4.24,
+            "change": 0.47,
+            "main_net": 0.048,
+            "net": -0.063,
+            "amount": 0.852,
+            "float_cap": 22.9,
+            "intensity": 2.095,
+            "main_ratio": 5.64,
+            "turnover": 3.67
+          },
+          {
+            "code": "sz300148",
+            "name": "天舟文化",
+            "price": 3.2,
+            "change": -0.31,
+            "main_net": 0.023,
+            "net": -0.108,
+            "amount": 0.479,
+            "float_cap": 27.1,
+            "intensity": 0.859,
+            "main_ratio": 4.86,
+            "turnover": 1.76
+          },
+          {
+            "code": "sz000607",
+            "name": "华媒控股",
+            "price": 3.19,
+            "change": -0.93,
+            "main_net": 0.017,
+            "net": -0.04,
+            "amount": 0.5,
+            "float_cap": 28.2,
+            "intensity": 0.605,
+            "main_ratio": 3.42,
+            "turnover": 1.75
+          },
+          {
+            "code": "sz000793",
+            "name": "ST华闻",
+            "price": 1.58,
+            "change": -0.63,
+            "main_net": 0.017,
+            "net": 0.028,
+            "amount": 0.164,
+            "float_cap": 42.1,
+            "intensity": 0.402,
+            "main_ratio": 10.35,
+            "turnover": 0.39
+          },
+          {
+            "code": "sh600551",
+            "name": "时代出版",
+            "price": 7.0,
+            "change": 0.29,
+            "main_net": 0.014,
+            "net": 0.016,
+            "amount": 0.261,
+            "float_cap": 47.5,
+            "intensity": 0.304,
+            "main_ratio": 5.53,
+            "turnover": 0.56
+          },
+          {
+            "code": "sz000156",
+            "name": "华数传媒",
+            "price": 7.13,
+            "change": -1.79,
+            "main_net": 0.03,
+            "net": -0.179,
+            "amount": 0.87,
+            "float_cap": 121.2,
+            "intensity": 0.25,
+            "main_ratio": 3.48,
+            "turnover": 0.71
+          },
+          {
+            "code": "sz000719",
+            "name": "中原传媒",
+            "price": 13.72,
+            "change": 2.16,
+            "main_net": 0.015,
+            "net": -0.06,
+            "amount": 1.002,
+            "float_cap": 91.5,
+            "intensity": 0.169,
+            "main_ratio": 1.54,
+            "turnover": 1.1
+          }
+        ]
+      }
+    },
+    {
+      "key": "sh512880",
+      "name": "证券",
+      "date": "2026-12-18",
+      "change": -0.21,
+      "today_net": -1.329,
+      "today_main": -0.902,
+      "d3": {
+        "recent": -3.055,
+        "previous": -1.99,
+        "trend": "减弱",
+        "delta_pct": -53.5
+      },
+      "d5": {
+        "recent": -4.377,
+        "previous": 2.391,
+        "trend": "减弱",
+        "delta_pct": -283.0
+      },
+      "trend": "持续减弱",
+      "history_5d": [
+        {
+          "date": "2026-12-18",
+          "net": -1.329
+        },
+        {
+          "date": "2026-12-17",
+          "net": -1.243
+        },
+        {
+          "date": "2026-12-16",
+          "net": -0.483
+        },
+        {
+          "date": "2026-12-15",
+          "net": -1.018
+        },
+        {
+          "date": "2026-12-14",
+          "net": -0.305
+        }
+      ],
+      "stocks": {
+        "updated_at": "2026-12-19 12:00:11",
+        "count": 35,
+        "method": "资金强度=主力净额/流通市值×1000‰（已剔除市值大小影响）",
+        "top": [
+          {
+            "code": "sh601939",
+            "name": "建设银行",
+            "price": 11.55,
+            "change": 1.14,
+            "main_net": 4.027,
+            "net": 4.471,
+            "amount": 16.391,
+            "float_cap": 1108.1,
+            "intensity": 3.634,
+            "main_ratio": 24.57,
+            "turnover": 1.53
+          },
+          {
+            "code": "sz000712",
+            "name": "锦龙股份",
+            "price": 7.59,
+            "change": 0.0,
+            "main_net": 0.153,
+            "net": 0.014,
+            "amount": 1.851,
+            "float_cap": 68.0,
+            "intensity": 2.256,
+            "main_ratio": 8.29,
+            "turnover": 2.69
+          },
+          {
+            "code": "sh601169",
+            "name": "北京银行",
+            "price": 6.15,
+            "change": 0.98,
+            "main_net": 1.556,
+            "net": 2.414,
+            "amount": 8.605,
+            "float_cap": 1300.3,
+            "intensity": 1.197,
+            "main_ratio": 18.08,
+            "turnover": 0.69
+          },
+          {
+            "code": "sz000728",
+            "name": "国元证券",
+            "price": 6.51,
+            "change": 0.77,
+            "main_net": 0.246,
+            "net": -0.001,
+            "amount": 1.909,
+            "float_cap": 284.1,
+            "intensity": 0.865,
+            "main_ratio": 12.88,
+            "turnover": 0.67
+          },
+          {
+            "code": "sh600036",
+            "name": "招商银行",
+            "price": 42.78,
+            "change": 1.28,
+            "main_net": 5.661,
+            "net": 5.303,
+            "amount": 30.686,
+            "float_cap": 8825.1,
+            "intensity": 0.641,
+            "main_ratio": 18.45,
+            "turnover": 0.37
+          },
+          {
+            "code": "sh600816",
+            "name": "建元信托",
+            "price": 2.21,
+            "change": -0.45,
+            "main_net": 0.057,
+            "net": -0.316,
+            "amount": 1.032,
+            "float_cap": 120.9,
+            "intensity": 0.475,
+            "main_ratio": 5.56,
+            "turnover": 0.86
+          },
+          {
+            "code": "sh601328",
+            "name": "交通银行",
+            "price": 8.61,
+            "change": 1.77,
+            "main_net": 0.97,
+            "net": 2.243,
+            "amount": 11.561,
+            "float_cap": 2244.8,
+            "intensity": 0.432,
+            "main_ratio": 8.39,
+            "turnover": 0.55
+          },
+          {
+            "code": "sz002142",
+            "name": "宁波银行",
+            "price": 34.2,
+            "change": -1.1,
+            "main_net": 0.931,
+            "net": 0.91,
+            "amount": 13.594,
+            "float_cap": 2258.3,
+            "intensity": 0.412,
+            "main_ratio": 6.85,
+            "turnover": 0.6
+          },
+          {
+            "code": "sz000776",
+            "name": "广发证券",
+            "price": 19.05,
+            "change": 0.42,
+            "main_net": 0.441,
+            "net": 0.407,
+            "amount": 4.926,
+            "float_cap": 1124.7,
+            "intensity": 0.392,
+            "main_ratio": 8.96,
+            "turnover": 0.44
+          },
+          {
+            "code": "sh600015",
+            "name": "华夏银行",
+            "price": 6.78,
+            "change": 1.19,
+            "main_net": 0.338,
+            "net": 0.586,
+            "amount": 3.308,
+            "float_cap": 1043.3,
+            "intensity": 0.324,
+            "main_ratio": 10.23,
+            "turnover": 0.34
           }
         ]
       }
@@ -2885,43 +2885,43 @@
     {
       "key": "sh513130",
       "name": "恒生科技",
-      "date": "2026-12-04",
-      "change": -2.3,
-      "today_net": -2.453,
-      "today_main": -2.845,
+      "date": "2026-12-18",
+      "change": -0.9,
+      "today_net": -3.17,
+      "today_main": -3.228,
       "d3": {
-        "recent": -2.087,
-        "previous": 5.305,
+        "recent": -0.871,
+        "previous": 3.824,
         "trend": "减弱",
-        "delta_pct": -139.3
+        "delta_pct": -122.8
       },
       "d5": {
-        "recent": 0.155,
-        "previous": 0.021,
-        "trend": "增强",
-        "delta_pct": 628.9
+        "recent": 0.717,
+        "previous": 10.032,
+        "trend": "减弱",
+        "delta_pct": -92.9
       },
-      "trend": "转为增强",
+      "trend": "持续减弱",
       "history_5d": [
         {
-          "date": "2026-12-04",
-          "net": -2.453
+          "date": "2026-12-18",
+          "net": -3.17
         },
         {
-          "date": "2026-12-03",
-          "net": 0.013
+          "date": "2026-12-17",
+          "net": 1.078
         },
         {
-          "date": "2026-12-02",
-          "net": 0.352
+          "date": "2026-12-16",
+          "net": 1.221
         },
         {
-          "date": "2026-12-01",
-          "net": -0.491
+          "date": "2026-12-15",
+          "net": 0.679
         },
         {
-          "date": "2026-11-30",
-          "net": 2.733
+          "date": "2026-12-14",
+          "net": 0.909
         }
       ],
       "stocks": null
