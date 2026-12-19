@@ -134,10 +134,12 @@ def analyze_one(stock, quote, market_pct, btc_pct=0):
 
     # 四周期：从 data-infra 本地库读历史 + 最新报价合成 live bar，
     # 研判与报价同一时刻，不再各自拉取导致时间错位。
+    # 窗口按「至少近一个月」：15m 480 根≈30 交易日、5m 480 根≈15 交易日、
+    # 60m 240 根≈60 交易日、日线 120 根≈半年（本地库不足时自动用现有全部）。
     daily = history_store.series(key, "1D", 120, quote=q)
-    m60 = history_store.series(key, "60m", 120, quote=q)
-    intra = history_store.series(key, "15m", 120, quote=q)
-    m5 = history_store.series(key, "5m", 120, quote=q)
+    m60 = history_store.series(key, "60m", 240, quote=q)
+    intra = history_store.series(key, "15m", 480, quote=q)
+    m5 = history_store.series(key, "5m", 480, quote=q)
 
     if is_okx:
         inst = key[4:]
@@ -254,6 +256,20 @@ def refresh_view(verbose=False):
         for s in stocks:
             if s["key"] in views and not views[s["key"]]["name"]:
                 views[s["key"]]["name"] = s.get("name") or s["key"]
+
+        # 持仓动作建议（大白话）：给页面卡片和推送共用同一份结论
+        try:
+            import cost_store
+            import position_advice
+            _holdings = cost_store.load()
+            _capital = cost_store.load_capital()
+            for _k, _v in views.items():
+                try:
+                    _v["advice"] = position_advice.advise(_v, _holdings.get(_k), _capital)
+                except Exception as _e:
+                    print(f"[持仓建议] {_k} 失败: {type(_e).__name__} {_e}")
+        except Exception as _e:
+            print(f"[持仓建议] 生成失败: {type(_e).__name__} {_e}")
 
         # 时间戳取报价快照的时间——研判正是基于这份报价算的，保证语义一致
         ql_quotes = watchlist.load_quotes() or {}

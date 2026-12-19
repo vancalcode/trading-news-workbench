@@ -617,7 +617,7 @@
     "intraday": {
       "enabled": true,
       "tf": 15,
-      "bars": 120,
+      "bars": 480,
       "zone_tolerance_pct": 0.35
     },
     "ma": {
@@ -626,7 +626,7 @@
       "slow": 20,
       "entry_fast": 5,
       "entry_slow": 10,
-      "range_lookback": 20
+      "range_lookback": 80
     }
   },
   "watchlist_alerts": {

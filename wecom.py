@@ -385,10 +385,99 @@ def send_card_image(blk):
         return None
 
 
+def _pnum(x):
+    try:
+        f = float(x)
+    except (TypeError, ValueError):
+        return "—"
+    s = f"{f:.3f}" if abs(f) < 10 else f"{f:.2f}"
+    return s.rstrip("0").rstrip(".") if "." in s else s
+
+
+def build_position_markdown(report):
+    """持仓盯盘：把「动作建议」渲染成大白话 markdown（一条一个标的）。"""
+    lines = []
+    blocks = report.get("blocks") or []
+    for blk in blocks:
+        pos = blk.get("position") or {}
+        tone = pos.get("tone") or "comment"
+        name = pos.get("name") or _plain(blk.get("name"))
+        code = _code_label(pos.get("key") or "")
+        lines.append(f"### {name}{(' ' + code) if code else ''} · "
+                     f"{_font(pos.get('label', ''), tone)}")
+        lines.append(f"> **一句话** {pos.get('headline', '')}")
+
+        # 持仓行：现价 / 成本 / 浮盈亏 / 今日 / 仓位
+        bits = []
+        if pos.get("price"):
+            px = f"现价 {_pnum(pos['price'])}"
+            if pos.get("today_pct") is not None:
+                px += f"（{pos['today_pct']:+.2f}%）"
+            bits.append(px)
+        if pos.get("cost"):
+            bits.append(f"成本 {_pnum(pos['cost'])}")
+        if pos.get("pnl_pct") is not None:
+            s = f"{pos['pnl_pct']:+.2f}%"
+            if pos.get("pnl_amt") is not None:
+                s += f"（{pos['pnl_amt']:+,.0f} 元）"
+            bits.append(("浮盈 " if pos["pnl_pct"] >= 0 else "浮亏 ") + s)
+        if pos.get("shares"):
+            bits.append(f"{_pnum(pos['shares'])} 股")
+        if pos.get("today_pct") is not None:
+            t = f"今日 {pos['today_pct']:+.2f}%"
+            if pos.get("today_amt") is not None:
+                t += f"（{pos['today_amt']:+,.0f} 元）"
+            bits.append(t)
+        if pos.get("position_pct") is not None:
+            bits.append(f"仓位 {pos['position_pct']:.1f}%")
+        if not bits:
+            bits.append(f"现价 {_pnum(pos.get('price'))}（{pos.get('today_pct', 0):+.2f}%）")
+        lines.append(f"> **持仓** {' ｜ '.join(bits)}")
+
+        # 关键价
+        lv = pos.get("levels") or {}
+        ks = []
+        if lv.get("stop"):
+            ks.append(f"止损 {_pnum(lv['stop'])}")
+        if lv.get("add"):
+            ks.append(f"加仓 {_pnum(lv['add'])}")
+        if lv.get("target"):
+            ks.append(f"目标 {_pnum(lv['target'])}")
+        if pos.get("action") == "t":
+            if lv.get("t_high"):
+                ks.append(f"高抛 {_pnum(lv['t_high'])}")
+            if lv.get("t_low"):
+                ks.append(f"低吸 {_pnum(lv['t_low'])}")
+        if ks:
+            lines.append(f"> **关键价** {' ｜ '.join(ks)}")
+
+        why = pos.get("why") or []
+        if why:
+            lines.append(f"> **为什么** {' · '.join(str(x) for x in why)}")
+        if pos.get("risk"):
+            lines.append(f"> **提醒** {pos['risk']}")
+        lines.append("")
+    return "\n".join(lines).strip()
+
+
+def send_position(report):
+    """持仓动作推送（markdown，一条消息一个标的）。"""
+    blocks = report.get("blocks") or []
+    results = []
+    for blk in blocks:
+        sub = {**report, "blocks": [blk]}
+        results.append(send_markdown(build_position_markdown(sub)))
+    return {"ok": bool(results) and all(r.get("ok") for r in results),
+            "mode": "markdown", "count": len(results),
+            "reason": "; ".join(str(r.get("reason") or "") for r in results)}
+
+
 def send(report):
-    """个股预警发原生模板卡片（每标的一张）；巡检报告仍走 markdown。"""
+    """持仓盯盘走大白话 markdown；旧版个股预警走原生模板卡片；巡检报告走 markdown。"""
     if not is_configured():
         return {"ok": False, "mode": "skipped", "reason": "企业微信未配置"}
+    if str(report.get("mode") or "") == "持仓盯盘":
+        return send_position(report)
     blocks = report.get("blocks") or []
     is_alert = str(report.get("mode") or "").endswith("预警") and any(b.get("events") for b in blocks)
     if is_alert:

@@ -29,6 +29,10 @@ _lock = threading.RLock()
 
 PERIODS = ("1D", "60m", "15m", "5m")
 
+# 首次 backfill 拉多少根：15m 480 根≈30 个交易日（近 1.5 个月），5m 900 根≈19 个交易日，
+# 60m 240 根≈60 个交易日，1D 120 根≈半年。研判窗口按「至少近一个月」取数。
+BACKFILL_DATALEN = {"1D": 120, "60m": 240, "15m": 480, "5m": 900}
+
 
 def resolve_data_dir():
     global DATA_DIR, DB_PATH
@@ -176,10 +180,11 @@ def backfill(symbol, quote_key=None, force=False):
                 src = "okx"
             else:
                 if period == "1D":
-                    bars = technical.fetch_kline(key, datalen=120)
+                    bars = technical.fetch_kline(key, datalen=BACKFILL_DATALEN["1D"])
                 else:
                     bars = technical.fetch_intraday_kline(
-                        key, scale={"60m": 60, "15m": 15, "5m": 5}[period], datalen=120)
+                        key, scale={"60m": 60, "15m": 15, "5m": 5}[period],
+                        datalen=BACKFILL_DATALEN[period])
                 src = "sina"
             out[period] = upsert_bars(symbol, period, bars, src)
         except Exception as e:

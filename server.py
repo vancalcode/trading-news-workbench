@@ -326,6 +326,7 @@ def api_watchlist_get():
             "quote_stale": quotes.get("stale", False),
             "subs": subs.load(),
             "costs": cost_store.load(),
+            "capital": cost_store.load_capital(),
             "ai_enabled": bool(ai_advice.load_config().get("enabled", True)),
             "ai": (ai_advice.load_cache().get("items") or {}),
         })
@@ -335,13 +336,25 @@ def api_watchlist_get():
 
 @app.route("/api/watchlist/cost", methods=["POST"])
 def api_watchlist_cost():
-    """设置/清除自选股成本。body: {key, cost}（cost 为空则清除）"""
+    """设置/清除持仓记录。body: {key, cost, shares?, side?}（cost 为空则清除）"""
     try:
         import cost_store
         d = request.get_json(silent=True) or {}
-        ok, msg = cost_store.set_cost(d.get("key"), d.get("cost"), d.get("side"))
+        ok, msg = cost_store.set_cost(d.get("key"), d.get("cost"), d.get("side"), d.get("shares"))
         return jsonify({"ok": ok, "message": msg, "key": d.get("key"),
                         "cost": cost_store.load().get(str(d.get("key") or ""))})
+    except Exception as e:
+        return jsonify({"ok": False, "error": f"{type(e).__name__}: {e}"}), 500
+
+
+@app.route("/api/portfolio/capital", methods=["POST"])
+def api_portfolio_capital():
+    """设置总资金。body: {total_capital}（<=0 清除）"""
+    try:
+        import cost_store
+        d = request.get_json(silent=True) or {}
+        ok, msg = cost_store.set_capital(d.get("total_capital"))
+        return jsonify({"ok": ok, "message": msg, "total_capital": cost_store.load_capital()})
     except Exception as e:
         return jsonify({"ok": False, "error": f"{type(e).__name__}: {e}"}), 500
 

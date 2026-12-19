@@ -140,6 +140,16 @@ def run_day(date, keys, verbose=True):
         alerts.evaluate(payload)
         for rep in captured[n0:]:
             for blk in rep.get("blocks") or []:
+                pos = blk.get("position")
+                if pos:
+                    pushes.append({
+                        "time": t[11:16], "date": date,
+                        "key": pos.get("key"), "name": pos.get("name"),
+                        "events": [{"level": "动作", "label": pos.get("label", ""),
+                                    "text": pos.get("headline", "")}],
+                        "block": blk, "position": pos,
+                    })
+                    continue
                 pushes.append({
                     "time": t[11:16], "date": date,
                     "key": blk.get("code"), "name": blk.get("stock_name") or blk.get("name"),
@@ -167,7 +177,7 @@ def build_report(results):
         for (key, name), items in by_key.items():
             lines.append(f"· {name} {key}：{len(items)} 条")
             for it in items:
-                evs = " / ".join(f"{e['level']}-{e['label']}" for e in it["events"])
+                evs = " / ".join((e["label"] if e.get("level") == "动作" else f"{e['level']}-{e['label']}") for e in it["events"])
                 lines.append(f"  {it['time']}  {evs}")
                 for e in it["events"]:
                     lines.append(f"    {e['text']}")
@@ -233,7 +243,7 @@ def send_wecom(results):
             lines = [f"## 预警回测 · {d[5:]} {name}",
                      f"全天轮询 {r['slots']} 次 · 推送 {len(items)} 条", ""]
             for it in items:
-                evs = " / ".join(f"{e['level']}-{e['label']}" for e in it["events"])
+                evs = " / ".join((e["label"] if e.get("level") == "动作" else f"{e['level']}-{e['label']}") for e in it["events"])
                 lines.append(f"> **{it['time']}** {evs}")
                 for e in it["events"]:
                     lines.append(f"> · {_clip(e['text'], 90)}")

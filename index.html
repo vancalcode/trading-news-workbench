@@ -260,7 +260,7 @@
   .focus li small{display:block;color:var(--gray);font-size:10px;margin-top:2px}
   .empty{text-align:center;color:var(--gray);font-size:12px;padding:40px 0}
 
-  /* ===== 通用面板头（盯盘中心 / 个股盯盘） ===== */
+  /* ===== 通用面板头（盯盘中心 / 持仓盯盘） ===== */
   .mon-panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);margin-bottom:16px;overflow:hidden}
   .mon-head{display:flex;align-items:center;justify-content:space-between;padding:13px 18px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,#f7f9fc,transparent);gap:10px;flex-wrap:wrap}
   .mon-head h2{font-size:15px;color:var(--primary);display:flex;align-items:center;gap:8px;margin:0;flex-wrap:wrap}
@@ -411,10 +411,6 @@
 
   /* ===== 标的研判卡片 ===== */
   .ta-body{padding:2px 18px 16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
-  .ta-group{grid-column:1/-1;display:flex;align-items:center;gap:9px;margin-top:4px}
-  .ta-group:first-child{margin-top:0}
-  .ta-group span{font-size:11px;font-weight:700;color:var(--primary);letter-spacing:.3px}
-  .ta-group::after{content:"";flex:1;height:1px;background:var(--line)}
   .ta-card{border:1px solid var(--line);border-left:3px solid var(--gray);border-radius:12px;overflow:hidden;background:var(--surface);transition:box-shadow .15s,border-color .15s;cursor:pointer}
   .ta-card:hover{box-shadow:var(--shadow);border-color:var(--accent)}
   .ta-card:has(.ta-stance.bull){border-left-color:var(--red)}
@@ -452,9 +448,8 @@
   .ta-action.bear{background:var(--green-bg);border-left-color:var(--green)}
   .ta-action .lbl{font-size:9px;font-weight:700;color:var(--muted);letter-spacing:.3px}
   .ta-action .txt{font-size:10.5px;color:var(--text);line-height:1.6;margin-top:2px}
-  .ta-group.off span{color:var(--muted)}
 
-  /* ===== 个股盯盘 ===== */
+  /* ===== 持仓盯盘 ===== */
   .wl-addbar{display:flex;gap:8px;align-items:center;padding:12px 18px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
   .wl-addbar input{background:var(--surface);border:1px solid var(--line);border-radius:7px;color:var(--text);font-size:12px;padding:7px 10px;outline:none;font-family:inherit}
   .wl-addbar input:first-child{width:260px}
@@ -480,6 +475,22 @@
   .wl-cost .cv{font-variant-numeric:tabular-nums;padding:2px 7px;border-radius:4px;background:var(--surface-2)}
   .wl-cost .cv.pos{background:var(--red-bg);color:var(--red)}
   .wl-cost .cv.neg{background:var(--green-bg);color:var(--green)}
+  .wl-shares{display:inline-flex;align-items:center;gap:4px}
+  .wl-cap{display:inline-flex;align-items:center;gap:4px;font-size:10px;color:var(--muted)}
+  .wl-cap input{width:86px;background:var(--surface);border:1px solid var(--line);border-radius:5px;color:var(--text);font-size:10px;font-family:inherit;padding:3px 6px}
+  .pos-advice{border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;padding:8px 10px;margin:6px 0 8px;background:var(--surface)}
+  .pos-advice.stop,.pos-advice.panic,.pos-advice.trim{border-left-color:var(--green)}
+  .pos-advice.add,.pos-advice.t{border-left-color:var(--red)}
+  .pos-advice.hold{border-left-color:var(--line)}
+  .pos-advice .pa-top{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+  .pos-advice .pa-tag{font-size:11px;font-weight:500;padding:1px 8px;border-radius:4px;background:var(--surface-2);color:var(--text)}
+  .pos-advice.stop .pa-tag,.pos-advice.panic .pa-tag,.pos-advice.trim .pa-tag{background:var(--green-bg);color:var(--green)}
+  .pos-advice.add .pa-tag,.pos-advice.t .pa-tag{background:var(--red-bg);color:var(--red)}
+  .pos-advice .pa-time{font-size:10px;color:var(--muted);margin-left:auto}
+  .pos-advice .pa-head{font-size:13px;line-height:1.6;color:var(--text);font-weight:500}
+  .pos-advice .pa-why{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+  .pos-advice .pa-why span{font-size:10px;padding:1px 6px;border-radius:4px;background:var(--surface-2);color:var(--muted)}
+  .pos-advice .pa-risk{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5}
   .cost-side{border:1px solid var(--line);background:var(--red-bg);color:var(--red);font-size:9px;font-family:inherit;padding:1px 6px;border-radius:4px;cursor:pointer;line-height:1.6}
   .cost-side.short{background:var(--green-bg);color:var(--green);border-color:var(--green)}
   .wl-del{border:0;background:transparent;color:var(--muted);font-size:11px;cursor:pointer;padding:2px 5px;border-radius:4px}
@@ -707,9 +718,9 @@
         <span class="ic"><svg viewBox="0 0 24 24"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg></span>
         <span class="sb-label">盯盘中心</span>
       </a>
-      <a class="sb-item" data-tab="stock" data-tip="个股盯盘">
+      <a class="sb-item" data-tab="stock" data-tip="持仓盯盘">
         <span class="ic"><svg viewBox="0 0 24 24"><path d="M7 3v3M7 18v3M17 5v3M17 15v3"/><rect x="5" y="6" width="4" height="12" rx="1"/><rect x="15" y="8" width="4" height="7" rx="1"/></svg></span>
-        <span class="sb-label">个股盯盘</span>
+        <span class="sb-label">持仓盯盘</span>
       </a>
       <div class="sb-group">资金</div>
       <a class="sb-item" data-tab="fund" data-tip="资金流动">
@@ -895,10 +906,10 @@
         </div>
       </section><!-- /pane-monitor -->
 
-      <!-- ===== 个股盯盘 ===== -->
+      <!-- ===== 持仓盯盘 ===== -->
       <section class="tab-pane" id="pane-stock">
         <div class="pane-bar mon-pane-bar">
-          <p class="pane-title"><span class="live-dot"></span>自选个股 · 每 5 分钟同步（数据/研判/预警/AI 同一时点）</p>
+          <p class="pane-title"><span class="live-dot"></span>我的持仓 · 每 5 分钟同步（行情/研判/动作建议/AI 同一时点）</p>
           <div class="refresh-box">
             <div class="rt"><span class="rt-label">更新</span><b id="wlUpd">加载中…</b></div>
             <button class="btn" id="wlRefreshBtn">↻ 刷新</button>
@@ -907,9 +918,10 @@
 
         <div class="mon-panel">
           <div class="mon-head">
-            <h2><span class="dot"></span>个股盯盘 <span style="font-size:10px;color:var(--muted);font-weight:400">自己添加 · 支撑压力/结构 + 四周期 MA/EMA + 量价强弱</span></h2>
+            <h2><span class="dot"></span>持仓盯盘 <span style="font-size:10px;color:var(--muted);font-weight:400">填成本/股数 · 自动给动作：继续持有 / 可加仓 / 可做T / 减仓 / 止损 / 恐慌警惕</span></h2>
             <div class="mon-actions">
-              <span class="sub-count" id="wlSub">邮件预警 —</span>
+              <span class="wl-cap">总资金 <input type="number" id="wlCapital" placeholder="如 100000" title="填了总资金才能算仓位占比（留空则不显示）"></span>
+              <span class="sub-count" id="wlSub">持仓预警 —</span>
               <span class="wl-count" id="wlCount">0 / 30</span>
             </div>
           </div>
@@ -921,7 +933,7 @@
             </div>
             <input type="text" id="wlName" placeholder="备注名称（可选）" maxlength="16" autocomplete="off">
             <button class="btn-scan" id="wlAddBtn">＋ 添加</button>
-            <span class="wl-hint">支持 A股 + OKX（BTC/ETH/NVDA 等），中文名也能搜 · 点击卡片看 K 线</span>
+            <span class="wl-hint">填了成本才算持仓（才会收到动作推送）· 股数可选，填了可算浮亏金额与仓位 · 点击卡片看 K 线</span>
           </div>
           <div class="wl-msg" id="wlMsg"></div>
 
@@ -1083,7 +1095,7 @@ loadNotifyConfig();
 const TABS={
   news:{title:"消息工作台",sub:"A股 / 科技 / BTC 三线的消息聚合与资金流动性监控"},
   monitor:{title:"盯盘中心",sub:"全市场脉搏 + 标的研判"},
-  stock:{title:"个股盯盘",sub:"自选个股 · 数据 / 研判 / 预警 / AI 同一时点"},
+  stock:{title:"持仓盯盘",sub:"我的持仓 · 动作建议 / 盈亏 / 仓位 同一时点"},
   fund:{title:"资金流动",sub:"热门板块主力净流入 · 近3日/5日趋势 · 成分股资金强度"},
   premarket:{title:"盘前简报",sub:"盘前 3 分钟：关注板块 / 异动个股 / 风险提示"}
 };
@@ -1386,16 +1398,13 @@ function fmtLvl(v){ return (v===null||v===undefined)?"—":(Number(v)>=100?v.toF
 function fmtPct(p){ const v=Number(p||0); return (v>=0?"+":"")+v.toFixed(2)+"%"; }
 function pctColor(p){ return Number(p||0)>=0?"var(--red)":"var(--green)"; }
 
-const VIEW_GROUP={"sh000001":0,"sh000688":0,"sz399006":0,"sh512480":1,"sz159928":2,"sh512800":3};
-const GROUP_NAME=["A股大盘","半导体","消费","银行"];
-function viewGroup(v){
-  const k=v.key||"";
-  return VIEW_GROUP[k]!==undefined?VIEW_GROUP[k]:4;
-}
+// 6 个固定标的同屏平铺，不分组：指数在前、ETF 在后，其余标的按振幅排在后面
+const VIEW_ORDER={"sh000001":0,"sh000688":1,"sz399006":2,"sh512480":3,"sz159928":4,"sh512800":5};
 function sortViews(list){
   return [...list].sort((a,b)=>{
-    const ga=viewGroup(a),gb=viewGroup(b);
-    if(ga!==gb) return ga-gb;
+    const ia=VIEW_ORDER[a.key]!==undefined?VIEW_ORDER[a.key]:99;
+    const ib=VIEW_ORDER[b.key]!==undefined?VIEW_ORDER[b.key]:99;
+    if(ia!==ib) return ia-ib;
     const pa=Math.abs(a.pct||0),pb=Math.abs(b.pct||0);
     if(pa!==pb) return pb-pa;
     return String(a.name||"").localeCompare(String(b.name||""));
@@ -1482,7 +1491,7 @@ const HELP_DOCS={
       <li>研判引擎：ictpa.py + technical.py</li>
     </ul>
     <h4>刷新</h4><p>报价落盘后重算，另有每日 11 个定时巡检点（09:25~14:55）；前端每 30 秒拉取。</p>
-    <p>分组：A股大盘 / 半导体 / 消费 / 银行。卡片右上角「预警」只控制是否发邮件，不影响页面展示。</p>
+    <p>6 个标的卡片同屏平铺展示，不分组。卡片右上角「预警」只控制是否发邮件，不影响页面展示。</p>
     <div class="note">研判是概率语言，不构成投资建议。</div>`},
   card:{title:"研判卡片字段",html:`
     <h4>字段说明</h4><ul>
@@ -1635,7 +1644,7 @@ function renderAlertStrip(){
   box.innerHTML=lbl+items+more;
 }
 
-/* ============ 预警邮件订阅（盯盘中心 + 个股盯盘共用） ============ */
+/* ============ 预警邮件订阅（盯盘中心 + 持仓盯盘共用） ============ */
 // 未记录过的标的默认开启；后端 alert_subscriptions.json 为准
 let subCache={monitor:{},watchlist:{}};
 function subSetCache(s){ if(s) subCache={monitor:s.monitor||{},watchlist:s.watchlist||{}}; }
@@ -1692,7 +1701,6 @@ function renderTech(d){
     box.innerHTML='<div class="mon-empty" style="grid-column:1/-1">暂无标的</div>'; return;
   }
 
-  let lastGroup=-1;
   const cards=list.map(v=>{
     const vw=v.view||{};
     const stance=vw.stance||"中性";
@@ -1734,13 +1742,7 @@ function renderTech(d){
     }
     const actBlock=`<div class="ta-action ${actCls}"><div class="lbl">操作提示</div><div class="txt">${escHtml(actTxt)}</div></div>`;
 
-    const g=viewGroup(v);
-    let head="";
-    if(g!==lastGroup){
-      lastGroup=g;
-      head+=`<div class="ta-group"><span>${GROUP_NAME[g]||"其他"}</span></div>`;
-    }
-    return head+`<div class="ta-card" data-key="${escHtml(v.key)}">
+    return `<div class="ta-card" data-key="${escHtml(v.key)}">
       <div class="ta-card-h">
         <span class="tn">${escHtml(v.name)}</span>
         <span class="tpx"><span class="tv-px">${fmtLvl(v.price)}</span> <b class="tv-pct" style="color:${pctColor(v.pct)}">${fmtPct(v.pct)}</b></span>
@@ -1851,7 +1853,7 @@ setTimeout(()=>{ loadTech(); setInterval(loadTech, 30000); }, 4000);
 setInterval(loadPulse, 60000);    // 盘面脉搏 60 秒拉取（后端 3 分钟刷新）
 setInterval(loadPulseHist, 300000); // 日频回看 5 分钟拉取（data-infra 日频数据，变化慢）
 
-/* ============ 个股盯盘 ============ */
+/* ============ 持仓盯盘 ============ */
 let wlCache=null;
 function fmtMa(v){ return (v==null)?"—":(Number(v)>=100?v.toFixed(1):v.toFixed(v<10?3:2)); }
 function wlMsg(txt,cls){
@@ -1863,6 +1865,8 @@ function wlMsg(txt,cls){
 function renderWatchlist(d){
   wlCache=d;
   subSetCache(d.subs);
+  const capEl=document.getElementById("wlCapital");
+  if(capEl && document.activeElement!==capEl) capEl.value=d.capital?Number(d.capital):"";
   const box=document.getElementById("wlBody");
   const stocks=d.stocks||[], views=d.views||{}, costs=d.costs||{};
   document.getElementById("wlCount").textContent=stocks.length+" / 30";
@@ -1930,9 +1934,11 @@ function renderWatchlist(d){
     const aiTxt=(d.ai_enabled!==false)?(((d.ai||{})[k]||{}).text||""):"";
     const actBlock=`<div class="ta-action ${actCls}"><div class="lbl">${aiTxt?"AI 操作建议（每5分钟更新·非投资建议）":"操作提示（概率推演·非投资建议）"}</div><div class="txt">${escHtml(aiTxt||actTxt)}</div></div>`;
     const costRec=costs[k]||{}, cost=Number(costRec.cost||0), side=costRec.side==="short"?"short":"long";
-    const dir=side==="short"?-1:1;                 // 按持仓方向，不按研判方向
-    const sideBtn=`<button class="cost-side${side==="short"?" short":""}" data-side="${escHtml(k)}" title="${side==="long"?"当前按做多计算，点击切换做空":"当前按做空计算，点击切换做多"}">${side==="long"?"多":"空"}</button>`;
-    let costRow=`<div class="wl-cost">成本 <input type="number" step="0.001" data-cost="${escHtml(k)}" placeholder="填写成本" title="填写成本价后计算盈亏比">${sideBtn}</div>`;
+    const shares=Number(costRec.shares||0), dir=side==="short"?-1:1;
+    const cap=Number(d.capital||0);
+    const sideBtn=(v.market==="OKX")?`<button class="cost-side${side==="short"?" short":""}" data-side="${escHtml(k)}" title="${side==="long"?"当前按做多计算，点击切换做空":"当前按做空计算，点击切换做多"}">${side==="long"?"多":"空"}</button>`:"";
+    const sharesInput=`<span class="wl-shares">股数 <input type="number" step="1" min="0" data-shares="${escHtml(k)}" placeholder="可选" value="${shares||""}" title="持仓股数：填了可算浮亏金额、做T收益与仓位占比"></span>`;
+    let costRow=`<div class="wl-cost">成本 <input type="number" step="0.001" data-cost="${escHtml(k)}" placeholder="填写成本" title="填写成本价后算盈亏、生成动作建议">${sideBtn}${sharesInput}</div>`;
     if(cost>0&&v.price>0){
       const pnl=(v.price-cost)/cost*100*dir;
       const pnlCls=pnl>=0?"pos":"neg";
@@ -1942,9 +1948,19 @@ function renderWatchlist(d){
         const reward=dir*(tgt-cost), risk=dir*(cost-inv);
         rr=reward<=0?"到目标":(risk<=0?"破失效":(reward/risk).toFixed(2));
       }
-      costRow=`<div class="wl-cost">成本 <input type="number" step="0.001" data-cost="${escHtml(k)}" value="${cost}" title="修改成本价">${sideBtn}
-        <span class="cv ${pnlCls}">${pnl>=0?"+":""}${pnl.toFixed(2)}%</span><span class="cv">盈亏比 ${rr}</span></div>`;
+      const amtVal=(v.price-cost)*shares*dir;
+      const amt=shares>0?`<span class="cv ${amtVal>=0?"pos":"neg"}">${amtVal>=0?"+":""}${amtVal.toFixed(0)} 元</span>`:"";
+      const wgt=(shares>0&&cap>0)?`<span class="cv">仓位 ${(shares*v.price/cap*100).toFixed(1)}%</span>`:"";
+      costRow=`<div class="wl-cost">成本 <input type="number" step="0.001" data-cost="${escHtml(k)}" value="${cost}" title="修改成本价">${sideBtn}${sharesInput}
+        <span class="cv ${pnlCls}">${pnl>=0?"+":""}${pnl.toFixed(2)}%</span>${amt}${wgt}<span class="cv">盈亏比 ${rr}</span></div>`;
     }
+    const adv=v.advice||{};
+    const advBlock=adv.headline?`<div class="pos-advice ${escHtml(adv.action||"")}">
+      <div class="pa-top"><span class="pa-tag">${escHtml(adv.label||"")}</span><span class="pa-time">${escHtml(String(adv.asof||"").slice(5,16))}</span></div>
+      <div class="pa-head">${escHtml(adv.headline)}</div>
+      ${(adv.why&&adv.why.length)?`<div class="pa-why">${adv.why.map(w=>`<span>${escHtml(w)}</span>`).join("")}</div>`:""}
+      ${adv.risk?`<div class="pa-risk">${escHtml(adv.risk)}</div>`:""}
+    </div>`:"";
     return `<div class="ta-card" data-key="${escHtml(k)}">
       <div class="ta-card-h">
         <span class="tn">${escHtml(v.name)}<span class="ta-tag">${v.market==="OKX"?"OKX":"A股"}</span> <button class="wl-del" data-del="${escHtml(k)}" title="删除自选股">✕</button></span>
@@ -1953,6 +1969,7 @@ function renderWatchlist(d){
         ${subBtn("watchlist",k)}
       </div>
       <div class="ta-card-b">
+        ${advBlock}
         <div class="ta-headline">${escHtml(vw.headline||"")}<span class="tv-tf">${escHtml(v.tf_label||"")}</span></div>
         ${costRow}
         <div class="wl-metrics">${maChips}${turn}${pe}</div>
@@ -2072,6 +2089,18 @@ async function saveCost(el){
   }catch(e){ console.error("成本保存失败:",e); }
   finally{ el.disabled=false; }
 }
+async function saveShares(el){
+  const key=el.dataset.shares, rec=((wlCache&&wlCache.costs)||{})[key]||{};
+  if(!rec.cost){ wlMsg("请先填成本价，再填股数","err"); el.value=""; return; }
+  el.disabled=true;
+  try{
+    const r=await fetch("/api/watchlist/cost",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({key,cost:rec.cost,shares:el.value.trim()})});
+    const d=await r.json();
+    if(d.ok) loadWatchlist(); else console.error("股数保存失败:",d.error);
+  }catch(e){ console.error("股数保存失败:",e); }
+  finally{ el.disabled=false; }
+}
 async function toggleSide(btn){
   const key=btn.dataset.side, rec=((wlCache&&wlCache.costs)||{})[key]||{};
   if(!rec.cost){ wlMsg("请先填写成本价","err"); return; }
@@ -2087,7 +2116,19 @@ async function toggleSide(btn){
 }
 document.getElementById("wlBody").addEventListener("change",e=>{
   const el=e.target.closest("[data-cost]");
-  if(el) saveCost(el);
+  if(el){ saveCost(el); return; }
+  const sh=e.target.closest("[data-shares]");
+  if(sh) saveShares(sh);
+});
+const wlCapEl=document.getElementById("wlCapital");
+if(wlCapEl) wlCapEl.addEventListener("change",async function(){
+  const v=this.value.trim();
+  try{
+    const r=await fetch("/api/portfolio/capital",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({total_capital:v})});
+    const d=await r.json();
+    if(d.ok){ wlMsg(d.message||"总资金已保存"); loadWatchlist(); }
+  }catch(e){}
 });
 document.getElementById("taBody").addEventListener("click",e=>{
   const sub=e.target.closest("[data-sub]");

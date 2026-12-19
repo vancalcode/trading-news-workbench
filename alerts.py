@@ -27,6 +27,7 @@ from datetime import datetime
 
 import subs
 import cost_store
+import position_advice
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 VIEW_PATH = os.path.join(BASE, "watchlist_view.json")
@@ -519,13 +520,22 @@ def _make_alert(v, rule, level, text):
 
 
 def evaluate(payload):
-    """评估一轮研判，返回本轮触发的 alerts；有触发时异步发邮件。"""
+    """评估一轮研判，返回本轮触发的 alerts；持仓动作变化时异步推送。
+
+    推送口径（持仓盯盘）：
+      · 只有记录了成本（持仓）的标的才推；
+      · 每轮把技术面翻译成 6 档动作（止损/恐慌/减仓/加仓/做T/持有），
+        **只有动作档位相对上一轮发生变化时才推**；
+      · 动作变化后 10 分钟内再次变化，非 stop/panic 的会被节流；
+      · 开盘第一轮只记基线，不推「继续持有」。
+    """
     if not CFG.get("enabled", True):
         return []
     views = (payload or {}).get("views") or {}
     if not views:
         return []
 
+    reports = []
     with _lock:
         state = _load_json(STATE_PATH, {"symbols": {}})
         if state.get("last_view_updated_at") == payload.get("updated_at"):
@@ -534,6 +544,8 @@ def evaluate(payload):
         quotes = _load_json(QUOTES_PATH, {})
         a_stale = bool(quotes.get("a_stale"))
         sub_data = subs.load()          # 订阅开关：未订阅的标的只推进状态，不评估不发邮件
+        holdings = cost_store.load()    # 持仓记录（成本/股数/方向）
+        capital = cost_store.load_capital()
         now = time.time()
         alerts = []
         symbols = state.setdefault("symbols", {})
@@ -550,6 +562,7 @@ def evaluate(payload):
                     "score": (v.get("view") or {}).get("score", 0),
                     "last_levels": v.get("levels") or {}, "fired": {},
                     "last_vol_ratio": _vol_ratio_of(v),
+                    "last_action": None, "last_action_push": 0, "pending_action": None,
                 }
                 continue
 
@@ -562,10 +575,11 @@ def evaluate(payload):
                     "score": (v.get("view") or {}).get("score", 0),
                     "last_levels": v.get("levels") or {}, "fired": {},
                     "last_vol_ratio": _vol_ratio_of(v),
+                    "last_action": None, "last_action_push": 0, "pending_action": None,
                 })
                 continue
 
-            # 未订阅邮件：状态照常推进（价格/时间戳/点位/量比基线），但不评估规则、不发邮件。
+            # 未订阅：状态照常推进（价格/时间戳/点位/量比基线），但不评估规则、不发通知。
             # 这样重新打开订阅时不会因为 prev 价格过期而误报。
             if not subs.is_on("watchlist", key, sub_data):
                 st.update({
@@ -583,7 +597,7 @@ def evaluate(payload):
             # 用上一轮的点位判断"穿越"：突破后原压力会从当前 zones 消失，
             # 只看当前点位会永远漏掉压力突破。
             prev_levels = st.get("last_levels") or (v.get("levels") or {})
-            # 按优先级评估；同一轮可多条
+            events = []
             for rule, level, fn in (
                 ("invalidation", "P0", lambda vv, ss: _invalidation(vv, ss, prev_levels)),
                 ("zone_break", "P1", lambda vv, ss: _zone_break(vv, ss, prev_levels)),
@@ -596,12 +610,64 @@ def evaluate(payload):
             ):
                 text = fn(v, st)
                 if text:
-                    alerts.append(_make_alert(v, rule, level, text))
+                    events.append(_make_alert(v, rule, level, text))
             for which, label, rule in (("m15", "15分EMA10", "ma_break_m15"),
                                        ("m60", "60分MA20", "ma_break_m60")):
                 text = _ma_break(v, st, which, label)
                 if text:
-                    alerts.append(_make_alert(v, rule, "P2", text))
+                    events.append(_make_alert(v, rule, "P2", text))
+
+            # ---------- 持仓动作：翻译成大白话 + 动作变化才推 ----------
+            holding = holdings.get(key)
+            adv = position_advice.advise(v, holding, capital, events)
+            # 恐慌有粘性：一旦进入恐慌档，只要当日跌幅仍深（<= -3%），
+            # 不因为某一轮量比回落就切回「减仓」，避免恐慌/减仓来回跳
+            if st.get("last_action") == "panic" and adv["action"] == "trim" and adv["pct"] <= -3:
+                adv.update({
+                    "action": "panic", "label": position_advice.ACTION_LABEL["panic"],
+                    "tone": position_advice.ACTION_TONE["panic"],
+                    "headline": f"仍在恐慌下跌中（今日 {adv['pct']:+.1f}%），别追杀、别补仓，等反抽再处理",
+                    "risk": "这种位置割肉容易割在最低点；反抽无力再减",
+                })
+            # 刚止损 30 分钟内不提示加仓（防止止损后立刻又喊抄底）
+            if adv["action"] == "add" and now - float(st.get("last_stop_ts") or 0) < 1800:
+                adv.update({"action": "hold", "label": position_advice.ACTION_LABEL["hold"],
+                            "tone": position_advice.ACTION_TONE["hold"],
+                            "headline": "刚止损过，先观察，别急着加回来",
+                            "risk": "等重新站稳失效位上方、研判转多再说"})
+            st["last_advice"] = {"action": adv["action"], "label": adv["label"],
+                                 "headline": adv["headline"]}
+            if holding and holding.get("cost"):
+                prev_action = st.get("last_action") or "hold"
+                if prev_action != adv["action"]:
+                    severe = adv["action"] in ("stop", "panic")
+                    # 非紧急动作要连续 2 轮确认，避免价格在阈值附近抖动导致来回推送
+                    if severe:
+                        confirmed = True
+                    elif st.get("pending_action") == adv["action"]:
+                        confirmed = True
+                    else:
+                        st["pending_action"] = adv["action"]
+                        confirmed = False
+                    if confirmed:
+                        last_push = float(st.get("last_action_push") or 0)
+                        if severe or now - last_push >= 600:
+                            reports.append(position_advice.to_report(adv))
+                            st["last_action"] = adv["action"]
+                            st["last_action_push"] = now
+                            st["pending_action"] = None
+                            if adv["action"] == "stop":
+                                st["last_stop_ts"] = now
+                            alerts.append({
+                                "key": key, "name": adv["name"], "market": adv["market"],
+                                "rule": "action_" + adv["action"], "label": adv["label"],
+                                "level": {"stop": "P0", "panic": "P1", "trim": "P1",
+                                          "add": "P1", "t": "P2", "hold": "P2"}[adv["action"]],
+                                "text": adv["headline"], "price": adv["price"], "pct": adv["pct"],
+                                "stance": adv["stance"], "score": adv["score"],
+                            })
+                else:
+                    st["pending_action"] = None
 
             st.update({
                 "last_price": price, "last_ts": now,
@@ -617,8 +683,9 @@ def evaluate(payload):
 
     if alerts:
         _append_history(alerts)
-        if CFG.get("email", True):
-            _enqueue(_report(alerts))
+    if reports and CFG.get("email", True):
+        for rep in reports:
+            _enqueue(rep)
     return alerts
 
 
