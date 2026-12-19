@@ -182,6 +182,24 @@ def find_related_news(anomalies, ref_time=None, event_driven=True):
 
 # ---------- 影响面与买卖参考 ----------
 
+def load_pulse():
+    """读盘面脉搏信号；stale（收盘定格）或缺失时返回 None，不参与盘中打分。"""
+    try:
+        with open(os.path.join(BASE, "market_pulse.json"), encoding="utf-8") as f:
+            d = json.load(f)
+        if d.get("stale"):
+            return None
+        # 数据超过 15 分钟视为过期，不参与判断
+        ts = d.get("updated_at")
+        if ts:
+            age = (datetime.now() - datetime.strptime(ts, "%Y-%m-%d %H:%M:%S")).total_seconds()
+            if age > 900:
+                return None
+        return d
+    except Exception:
+        return None
+
+
 def judge_impact(anomalies, related_news, liquidity, us_anomalies=None):
     """四维影响面判断 + 买卖参考（A股与美股方向合并）"""
     us_anomalies = us_anomalies or []
@@ -221,14 +239,28 @@ def judge_impact(anomalies, related_news, liquidity, us_anomalies=None):
     news_score = 50 + (news_bull - news_bear) * 12
     liq_score = (liq_a + liq_sox) / 2
 
+    # ★ 盘面脉搏（全市场资金/量能/宽度）作为第四维度并入打分。
+    #   stale（收盘定格数据）不参与盘中判断，权重回退到原三维，避免把昨天的资金流当实时。
+    pulse = load_pulse()
+    pulse_score, pulse_signal = None, ""
+    if pulse:
+        ps = float((pulse.get("signal") or {}).get("score") or 0)
+        pulse_score = max(0, min(100, 50 + ps * 16))  # 信号分 -3~+3 → 0~100
+        pulse_signal = (pulse.get("signal") or {}).get("signal", "")
+
     w = RULES.get("judgement", {}).get("weights", {}) or {}
     w_tech = float(w.get("tech", 0.55))
     w_news = float(w.get("news", 0.35))
     w_liq = float(w.get("liq", 0.10))
-    wsum = (w_tech + w_news + w_liq) or 1.0
-    w_tech, w_news, w_liq = w_tech / wsum, w_news / wsum, w_liq / wsum
+    base_sum = (w_tech + w_news + w_liq) or 1.0
+    # 脉搏权重从配置读；其余三维按 (1 - 脉搏权重) 缩放，保证总和为 1
+    w_pulse = float(RULES.get("market_pulse", {}).get("weight_in_judgement", 0.15)) if pulse else 0.0
+    scale = (1.0 - w_pulse) / base_sum
+    w_tech, w_news, w_liq = w_tech * scale, w_news * scale, w_liq * scale
 
     total = tech_score * w_tech + news_score * w_news + liq_score * w_liq
+    if pulse_score is not None:
+        total += pulse_score * w_pulse
     total = max(0, min(100, total))
 
     w = RULES.get("judgement", {})
@@ -257,8 +289,11 @@ def judge_impact(anomalies, related_news, liquidity, us_anomalies=None):
         "signal": signal, "tone": tone, "action": action,
         "score": round(total), "scope": scope, "timing": timing,
         "tech_score": round(tech_score), "news_score": round(news_score), "liq_score": round(liq_score),
+        "pulse_score": round(pulse_score) if pulse_score is not None else None,
+        "pulse_signal": pulse_signal,
         "liq_a": liq_a, "liq_sox": liq_sox,
-        "weights": {"tech": round(w_tech, 2), "news": round(w_news, 2), "liq": round(w_liq, 2)},
+        "weights": {"tech": round(w_tech, 2), "news": round(w_news, 2), "liq": round(w_liq, 2),
+                    "pulse": round(w_pulse, 2)},
         "s_news": [m.get("title") for m in s_news],
     }
 
@@ -448,13 +483,26 @@ def build_report(result, anomalies, related, judgement, trigger, us_anomalies=No
     blocks.append({"name": "影响面", "text": f"方向信号：{judgement['signal']}<br>范围：{judgement['scope']}<br>时效：{judgement['timing']}",
                    "tone": judgement["tone"]})
 
-    # 大盘环境
+    # 大盘环境（含盘面脉搏：全市场资金/量能/宽度）
     wj = judgement.get("weights", {})
-    blocks.append({"name": "大盘环境", "text": f"流动性评分 A股 {judgement['liq_a']} / 半导体 {judgement['liq_sox']}（12 小时背景分，盘中权重已降至 {int(wj.get('liq',0.1)*100)}%）",
-                   "tone": "blue"})
+    pulse = load_pulse()
+    env = f"流动性评分 A股 {judgement['liq_a']} / 半导体 {judgement['liq_sox']}（12 小时背景分，盘中权重 {int(wj.get('liq',0.1)*100)}%）"
+    if pulse:
+        sg = pulse.get("signal") or {}
+        env += (f"<br>盘面脉搏：<b>{sg.get('signal','')}</b> · 量能{pulse.get('volume_temp')}× · "
+                f"增量{pulse.get('main_delta_yi')}亿 · 涨跌 {pulse.get('up')}/{pulse.get('down')}"
+                f"（{' · '.join(sg.get('reasons',[])[:3])}）")
+    blocks.append({"name": "大盘环境", "text": env, "tone": "blue"})
 
     # 买卖参考
-    blocks.append({"name": "买卖参考", "text": f"<b>{judgement['signal']}</b> — {judgement['action']}<br><span style='color:#94a3b8'>依据：技术面{judgement['tech_score']} + 消息面{judgement['news_score']} + 流动性{judgement['liq_score']}（{int(wj.get('tech',0.55)*100)}%/{int(wj.get('news',0.35)*100)}%/{int(wj.get('liq',0.1)*100)}%）</span>",
+    score_parts = [f"技术面{judgement['tech_score']}", f"消息面{judgement['news_score']}",
+                   f"流动性{judgement['liq_score']}"]
+    weight_parts = [int(wj.get('tech',0.55)*100), int(wj.get('news',0.35)*100), int(wj.get('liq',0.1)*100)]
+    if judgement.get("pulse_score") is not None:
+        score_parts.append(f"盘面脉搏{judgement['pulse_score']}")
+        weight_parts.append(int(wj.get('pulse',0.15)*100))
+    basis = " + ".join(score_parts) + f"（{'/'.join(str(x) for x in weight_parts)}%）"
+    blocks.append({"name": "买卖参考", "text": f"<b>{judgement['signal']}</b> — {judgement['action']}<br><span style='color:#94a3b8'>依据：{basis}</span>",
                    "tone": judgement["tone"]})
 
     return {

@@ -312,17 +312,6 @@
         "组件"
       ],
       "fund_flow": true
-    },
-    {
-      "key": "sh513130",
-      "name": "恒生科技",
-      "type": "sector",
-      "keywords": [
-        "恒生科技",
-        "港股",
-        "互联网"
-      ],
-      "fund_flow": true
     }
   ],
   "symbols": [
@@ -591,7 +580,24 @@
     "source": "sina",
     "history_days": 10,
     "trend_up_pct": 10,
-    "trend_down_pct": -10
+    "trend_down_pct": -10,
+    "keep_days": 60,
+    "min_trend_amount": 10000000,
+    "min_move_pct": 5,
+    "premarket": {
+      "enabled": true,
+      "focus_sectors": 3,
+      "focus_stocks": 5,
+      "min_main_yi": 0.3,
+      "min_stock_intensity": 3,
+      "min_risk_main_yi": 1.0,
+      "push": {
+        "enabled": false,
+        "channel": "wecom",
+        "time": "08:30"
+      }
+    },
+    "backfill_workers": 8
   },
   "stock_rank": {
     "enabled": true,
@@ -599,9 +605,12 @@
     "min_amount": 10000000,
     "intensity_scale": 1000,
     "nodes": {
-      "sh512800": [
-        "new_jrhy"
-      ],
+      "sh512800": {
+        "nodes": [
+          "new_jrhy"
+        ],
+        "name_filter": "银行"
+      },
       "sz159928": [
         "new_sphy",
         "new_sybh"
@@ -609,9 +618,12 @@
       "sh512480": [
         "new_dzqj"
       ],
-      "sh512880": [
-        "new_jrhy"
-      ],
+      "sh512880": {
+        "nodes": [
+          "new_jrhy"
+        ],
+        "name_filter": "证券"
+      },
       "sz159819": [
         "gn_gcrj"
       ],
@@ -647,8 +659,7 @@
       ],
       "sh515790": [
         "gn_gfgn"
-      ],
-      "sh513130": []
+      ]
     }
   },
   "mail": {
@@ -811,5 +822,15 @@
       "min_score_delta": 3,
       "cooldown_seconds": 1800
     }
+  },
+  "market_pulse": {
+    "enabled": true,
+    "interval_seconds": 180,
+    "delta_window_minutes": 5,
+    "delta_yi_threshold": 3.0,
+    "breadth_ratio_ok": 1.0,
+    "breadth_ratio_bad": 0.6,
+    "sector_top_n": 5,
+    "weight_in_judgement": 0.15
   }
 }

@@ -177,6 +177,28 @@ def api_refresh():
 
 # ---------- 盘中盯盘 API ----------
 
+@app.route("/api/market/pulse")
+def api_market_pulse():
+    """盘面脉搏：全市场资金/量能/宽度准实时快照（前端 60 秒轮询）"""
+    try:
+        with open(os.path.join(BASE, "market_pulse.json"), "r", encoding="utf-8") as f:
+            return jsonify(json.load(f))
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 503
+
+
+@app.route("/api/market/pulse/refresh", methods=["POST"])
+def api_market_pulse_refresh():
+    """手动刷新盘面脉搏"""
+    try:
+        import market_pulse
+        d = market_pulse.build(verbose=True)
+        return jsonify({"ok": True, "updated_at": d.get("updated_at"),
+                        "signal": d.get("signal", {}).get("signal")})
+    except Exception as e:
+        return jsonify({"ok": False, "error": f"{type(e).__name__}: {e}"}), 500
+
+
 @app.route("/api/fundflow")
 def api_fundflow():
     try:
@@ -207,6 +229,34 @@ def api_fundflow_refresh():
         data = fund_flow.build(force=True)  # 手动刷新穿透缓存，真正重拉
         return jsonify({"ok": True, "updated_at": data["updated_at"],
                         "count": len(data["sectors"])})
+    except Exception as e:
+        return jsonify({"ok": False, "error": f"{type(e).__name__}: {e}"}), 500
+
+
+@app.route("/api/fundflow/premarket/push", methods=["POST"])
+def api_premarket_push():
+    """手动推送盘前简报。body: {force: bool, channel: wecom|mail|both}"""
+    try:
+        import premarket_push
+        d = request.get_json(silent=True) or {}
+        r = premarket_push.push(force=bool(d.get("force", True)),
+                                channel=d.get("channel") or None)
+        code = 200 if r.get("ok") else (409 if r.get("skipped") else 500)
+        return jsonify(r), code
+    except Exception as e:
+        return jsonify({"ok": False, "error": f"{type(e).__name__}: {e}"}), 500
+
+
+@app.route("/api/fundflow/premarket/config")
+def api_premarket_config():
+    """盘前简报配置（公开部分，不含凭据）"""
+    try:
+        import premarket_push
+        cfg = premarket_push.FF_CFG.get("premarket", {})
+        state = premarket_push._load_state()
+        return jsonify({"ok": True, "config": cfg,
+                        "last_push_date": state.get("last_push_date"),
+                        "last_push_at": state.get("last_push_at")})
     except Exception as e:
         return jsonify({"ok": False, "error": f"{type(e).__name__}: {e}"}), 500
 
@@ -510,6 +560,15 @@ def main():
     n = threading.Thread(target=background_news_scheduler, daemon=True)
     n.start()
 
+    # 盘面脉搏线程（全市场资金/量能/宽度，盘中每3分钟）
+    try:
+        import market_pulse
+        if market_pulse.CFG.get("enabled", True):
+            market_pulse.start_scheduler()
+            print("[盘面脉搏] 全市场资金流监测已启动")
+    except Exception as e:
+        print(f"[盘面脉搏] 启动失败: {type(e).__name__} {e}")
+
     # 后台盘中盯盘线程（时点巡检；研判由报价线程落盘后同步触发）
     monitor_mod = None
     if CONFIG.get("monitor_enabled"):
@@ -536,6 +595,16 @@ def main():
         print("[个股] 个股盯盘线程已启动（5 分钟，报价/研判/预警/AI 同步）")
     except Exception as e:
         print(f"[个股] 启动失败: {type(e).__name__} {e}")
+
+    # 盘前简报定时推送（默认 08:30，可在 monitor_rules.json 配置）
+    try:
+        import premarket_push
+        if premarket_push.PUSH_CFG.get("enabled", False):
+            p = threading.Thread(target=premarket_push.scheduler_loop, daemon=True)
+            p.start()
+            print(f"[盘前] 简报推送已启动（{premarket_push.PUSH_CFG.get('time', '08:30')}）")
+    except Exception as e:
+        print(f"[盘前] 推送线程启动失败: {type(e).__name__} {e}")
 
     # AI 建议不再单独起线程：每轮个股数据落盘后（5 分钟）由 watchlist_view 触发，
     # 保证行情快照与 AI 判断是同一时点。
