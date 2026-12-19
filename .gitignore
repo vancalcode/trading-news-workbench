@@ -22,3 +22,15 @@ ai_advice_cache.json
 pulse_history.json
 pulse_signals.json
 portfolio.json
+
+# 运行期数据快照（保留本地文件，不进版本库）
+.monitor_snapshot.json
+.server.pid
+fund_flow.json
+liquidity_history.json
+market_pulse.json
+monitor_log.json
+news.json
+technical_view.json
+.workbuddy/
+.workbuddy-ai/

@@ -7,8 +7,8 @@
     "sh512800": false
   },
   "watchlist": {
-    "okx_NVDA-USDT-SWAP": false,
-    "okx_BTC-USDT": false,
+    "okx_NVDA-USDT-SWAP": true,
+    "okx_BTC-USDT": true,
     "okx_ETH-USDT": false,
     "okx_SOXL-USDT-SWAP": false,
     "sh603236": false,
@@ -19,5 +19,5 @@
     "sh688018": false,
     "sz300613": false
   },
-  "updated_at": "2026-12-19 16:59:42"
+  "updated_at": "2026-12-19 22:47:17"
 }
