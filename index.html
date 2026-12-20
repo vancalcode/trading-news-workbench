@@ -394,29 +394,46 @@
   .ff-pos-label{cursor:pointer;border-bottom:1px dotted currentColor}
   .ff-pos-label:hover{filter:brightness(.92)}
   .ff-pos-label.expanded{box-shadow:0 0 0 1px currentColor}
-  /* 研判展开详情 */
-  .ff-pos-detail-row>td{padding:0!important;background:#faf8f3;border-bottom:1px solid var(--line)}
-  .pd-wrap{padding:12px 16px;font-size:10.5px}
-  .pd-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
-  .pd-title{font-size:11px;color:var(--primary);font-weight:700}
-  .pd-meta{font-size:9.5px;color:var(--muted)}
-  .pd-grid{display:grid;grid-template-columns:1fr 1.2fr;gap:16px}
-  @media(max-width:900px){.pd-grid{grid-template-columns:1fr}}
-  .pd-sec-t{font-size:10px;color:var(--primary);font-weight:700;margin-bottom:6px;padding-bottom:3px;border-bottom:1px solid var(--line)}
-  .pd-emas{display:flex;flex-direction:column;gap:4px}
-  .pd-ema{display:flex;align-items:center;gap:8px;padding:4px 7px;background:var(--surface);border:1px solid var(--line);border-radius:5px}
-  .pd-ema-k{color:var(--muted);font-weight:700;width:44px}
-  .pd-ema-v{color:var(--primary);font-variant-numeric:tabular-nums;min-width:52px}
-  .pd-ema-rel{font-size:9.5px;margin-left:auto;font-variant-numeric:tabular-nums}
-  .pd-ema-rel.up{color:var(--red)} .pd-ema-rel.down{color:var(--green)}
-  .pd-levels{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:8px;font-size:9.5px;color:var(--muted)}
-  .pd-levels b{color:var(--primary);font-variant-numeric:tabular-nums}
-  .pd-plays{display:flex;flex-direction:column;gap:5px}
-  .pd-play{position:relative;padding:5px 8px 5px 26px;background:var(--surface);border:1px solid var(--line);border-radius:5px;line-height:1.5}
-  .pd-play-n{position:absolute;left:7px;top:5px;width:14px;height:14px;line-height:14px;text-align:center;border-radius:50%;background:var(--primary);color:#fff;font-size:8px;font-weight:700}
-  .pd-why{margin:4px 0 0;padding-left:18px;color:var(--muted);line-height:1.6;font-size:9.5px}
+  /* 研判展开详情：左K线 + 右大白话建议（对齐盯盘弹窗风格） */
+  .ff-pos-detail-row>td{padding:0!important;background:#f6f2ea;border-bottom:1px solid var(--line)}
+  .pd-wrap{padding:12px 14px;font-size:11px;background:var(--surface-2)}
+  .pd-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+  .pd-title{font-size:12px;color:var(--primary);font-weight:700}
+  .pd-title .pd-sub{font-weight:400;color:var(--muted);font-size:10px;margin-left:6px}
+  .pd-pills{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+  .pd-pill{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:3px 10px;font-size:10px;color:var(--muted)}
+  .pd-pill b{color:var(--primary);font-variant-numeric:tabular-nums;margin-left:3px}
+  .pd-grid{display:grid;grid-template-columns:1.15fr 1fr;gap:12px}
+  @media(max-width:980px){.pd-grid{grid-template-columns:1fr}}
+  .pd-card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+  .pd-sec-t{font-size:10px;color:var(--primary);font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+  .pd-sec-t::before{content:"";width:3px;height:11px;background:var(--primary);border-radius:2px}
+  /* 左：K线 */
+  .pd-chart{height:270px;width:100%;border-radius:6px;overflow:hidden;background:#fbf8f2}
+  .pd-chart-empty{display:flex;align-items:center;justify-content:center;height:270px;color:var(--muted);font-size:10px}
+  .pd-legend{display:flex;flex-wrap:wrap;gap:5px 12px;margin-top:8px;font-size:9.5px;color:var(--muted)}
+  .pd-legend i{display:inline-block;width:14px;height:2px;vertical-align:middle;margin-right:4px}
+  .pd-keyrow{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .pd-key{flex:1;min-width:80px;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+  .pd-key span{display:block;font-size:9px;color:var(--muted)}
+  .pd-key b{font-size:11px;color:var(--primary);font-variant-numeric:tabular-nums}
+  .pd-key b.up{color:var(--red)} .pd-key b.down{color:var(--green)}
+  /* 右：大白话建议 */
+  .pd-verdict{border-radius:8px;padding:11px 12px;margin-bottom:10px;border:1px solid var(--line)}
+  .pd-verdict.bull{background:rgba(163,43,30,.07);border-color:rgba(163,43,30,.28)}
+  .pd-verdict.bear{background:rgba(27,102,71,.07);border-color:rgba(27,102,71,.28)}
+  .pd-verdict.neutral{background:rgba(120,110,95,.07)}
+  .pd-verdict .pd-vt{font-size:10px;color:var(--muted);margin-bottom:3px}
+  .pd-verdict .pd-vmain{font-size:15px;font-weight:800;color:var(--primary)}
+  .pd-verdict.bull .pd-vmain{color:var(--red)}
+  .pd-verdict.bear .pd-vmain{color:var(--green)}
+  .pd-verdict .pd-vdesc{font-size:10.5px;color:var(--muted);line-height:1.55;margin-top:5px}
+  .pd-plays{display:flex;flex-direction:column;gap:6px}
+  .pd-play{position:relative;padding:7px 9px 7px 30px;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;line-height:1.55;font-size:10.5px}
+  .pd-play-n{position:absolute;left:8px;top:8px;width:16px;height:16px;line-height:16px;text-align:center;border-radius:50%;background:var(--primary);color:#fff;font-size:9px;font-weight:700}
+  .pd-why{margin:6px 0 0;padding-left:16px;color:var(--muted);line-height:1.6;font-size:9.5px;max-height:92px;overflow:auto}
   .pd-empty{color:var(--muted);font-size:10px;padding:6px}
-  .pd-foot{margin-top:10px;padding-top:7px;border-top:1px dashed var(--line);font-size:9px;color:var(--muted)}
+  .pd-foot{margin-top:9px;padding-top:7px;border-top:1px dashed var(--line);font-size:9px;color:var(--muted)}
   .stk-name-click{cursor:pointer;color:var(--primary)}
   .stk-name-click:hover{color:var(--accent);text-decoration:underline}
   .ff-spark{display:inline-flex;align-items:flex-end;gap:2px;height:26px;vertical-align:middle}
@@ -2399,40 +2416,63 @@ function sparkline(days){
     return `<i class="${cls}" style="height:${h}px" title="${d.date} ${d.net>=0?'+':''}${d.net}亿"></i>`;
   }).join("")+'</span>';
 }
-// 位置研判展开详情：EMA 明细 + 支撑压力 + 条件式操作建议
+// 位置研判展开详情：左 K 线图 + 右大白话建议（对齐盯盘弹窗）
 function renderPositionDetail(s){
   const p=s.position||{}, d=p.detail||{};
-  const ema=d.ema||[];
+  const ema=d.ema||[], chart=d.chart||{};
   const tf=p.tf_used==="合成日K"?"成分股等权合成日K":(p.tf_used==="1D"?"日K":"60分钟");
-  const emaHtml=ema.length
-    ? `<div class="pd-emas">${ema.map(x=>`<div class="pd-ema">
-        <span class="pd-ema-k">${escHtml(x.label)}</span>
-        <b class="pd-ema-v">${Number(x.val).toFixed(3)}</b>
-        <span class="pd-ema-rel ${x.rel==='上方'?'up':'down'}">现价${escHtml(x.rel)} ${x.dev>=0?'+':''}${Number(x.dev).toFixed(1)}%</span>
-      </div>`).join("")}</div>`
-    : '<div class="pd-empty">EMA 数据不足</div>';
   const sup=d.support||{}, res=d.resistance||{}, rng=d.range||{};
+  const stanceCls=p.stance==="偏多"?"bull":(p.stance==="偏空"?"bear":"neutral");
+  const action=p.action||"—";
+  // 一句话大白话结论
+  const verdictDesc={
+    "可低吸":"资金在进、位置不高、均线多头，回踩支撑不破可以小仓试。",
+    "不追高·等回踩":"位置偏高或超买，现在追性价比低，等回踩短线均线企稳再说。",
+    "减仓警惕":"资金在撤、位置又高，持仓的逢高减，别恋战。",
+    "规避":"均线空头、资金持续流出，站上短线均线之前别碰。",
+    "观望":"方向没走出来，均线纠缠，先看着，等信号明确。",
+  }[action]||"信号不明确，谨慎为主。";
   const play=(d.playbook||[]).map((x,i)=>`<div class="pd-play"><span class="pd-play-n">${i+1}</span>${escHtml(x)}</div>`).join("");
   const why=(p.reasons||[]).map(x=>`<li>${escHtml(x)}</li>`).join("");
-  const stanceCls=p.stance==="偏多"?"bull":(p.stance==="偏空"?"bear":"neutral");
-  return `<div class="pd-wrap">
+  // 均线数值胶囊
+  const emaPills=ema.map(x=>`<span class="pd-pill">${escHtml(x.label)}<b>${Number(x.val).toFixed(3)}</b></span>`).join("");
+  const hasChart=(chart.bars&&chart.bars.length>0);
+  return `<div class="pd-wrap" data-pd-name="${escHtml(s.name)}" data-pd-chart-idx="${s._pdIdx}">
     <div class="pd-bar">
-      <span class="pd-title">▸ ${escHtml(s.name)} · 位置研判详解</span>
-      <span class="pd-meta">${escHtml(tf)} · 截至 ${escHtml(p.asof||'—')} · <span class="ff-pos-label ${stanceCls}">${escHtml(p.action||'—')}</span></span>
+      <span class="pd-title">▸ ${escHtml(s.name)}<span class="pd-sub">位置研判详解 · ${escHtml(tf)} · 截至 ${escHtml(p.asof||'—')}</span></span>
+      <span class="pd-pills">
+        <span class="pd-pill">位置分位<b>${p.pos_pct!=null?Number(p.pos_pct).toFixed(0):'—'}</b></span>
+        <span class="pd-pill">RSI<b>${p.rsi!=null?Number(p.rsi).toFixed(0):'—'}</b></span>
+        <span class="pd-pill">均线<b>${escHtml(p.ma_align||'—')}</b></span>
+        ${emaPills}
+      </span>
     </div>
     <div class="pd-grid">
-      <div class="pd-col">
-        <div class="pd-sec-t">EMA 结构（${escHtml(p.ma_align||'—')}）</div>
-        ${emaHtml}
-        <div class="pd-levels">
-          <span>现价 <b>${Number(d.price||0).toFixed(3)}</b></span>
-          <span>支撑 <b>${escHtml(sup.label||'—')} ${sup.val!=null?Number(sup.val).toFixed(3):''}</b></span>
-          <span>压力 <b>${escHtml(res.label||'—')} ${res.val!=null?Number(res.val).toFixed(3):''}</b></span>
-          <span>区间 <b>${rng.low!=null?Number(rng.low).toFixed(3):'—'} ~ ${rng.high!=null?Number(rng.high).toFixed(3):'—'}</b></span>
+      <div class="pd-card">
+        <div class="pd-sec-t">日 K 走势（成分股等权合成）</div>
+        ${hasChart?`<div class="pd-chart" data-pd-chart>加载中…</div>`:'<div class="pd-chart-empty">合成 K 线数据不足</div>'}
+        <div class="pd-legend">
+          <span><i style="background:#c9902a"></i>EMA20</span>
+          <span><i style="background:#7a5fb5"></i>EMA50</span>
+          <span><i style="background:#3f7d9e"></i>EMA60</span>
+          <span><i style="background:var(--green);height:0;border-top:1px dashed var(--green)"></i>支撑 ${escHtml(sup.label||'—')}</span>
+          <span><i style="background:var(--red);height:0;border-top:1px dashed var(--red)"></i>压力 ${escHtml(res.label||'—')}</span>
+        </div>
+        <div class="pd-keyrow">
+          <div class="pd-key"><span>现价</span><b>${Number(d.price||0).toFixed(3)}</b></div>
+          <div class="pd-key"><span>支撑 ${escHtml(sup.label||'')}</span><b class="down">${sup.val!=null?Number(sup.val).toFixed(3):'—'}</b></div>
+          <div class="pd-key"><span>压力 ${escHtml(res.label||'')}</span><b class="up">${res.val!=null?Number(res.val).toFixed(3):'—'}</b></div>
+          <div class="pd-key"><span>近段动能</span><b class="${p.mom>=0?'up':'down'}">${p.mom!=null?(p.mom>=0?'+':'')+Number(p.mom).toFixed(1)+'%':'—'}</b></div>
         </div>
       </div>
-      <div class="pd-col">
-        <div class="pd-sec-t">具体操作（若…则…，次日执行）</div>
+      <div class="pd-card">
+        <div class="pd-sec-t">大白话结论</div>
+        <div class="pd-verdict ${stanceCls}">
+          <div class="pd-vt">当前动作</div>
+          <div class="pd-vmain">${escHtml(action)}</div>
+          <div class="pd-vdesc">${escHtml(verdictDesc)}</div>
+        </div>
+        <div class="pd-sec-t">具体操作（若…则…，收盘确认 · 次日执行）</div>
         <div class="pd-plays">${play||'<div class="pd-empty">暂无操作建议</div>'}</div>
         <div class="pd-sec-t" style="margin-top:10px">判断依据</div>
         <ul class="pd-why">${why}</ul>
@@ -2440,6 +2480,44 @@ function renderPositionDetail(s){
     </div>
     <div class="pd-foot">收盘后确认、次日开盘执行，不打板、不追盘中异动 · 辅助参考，不构成投资建议，不承诺收益</div>
   </div>`;
+}
+// 研判面板内绘制合成日 K（复用盯盘配色：涨红跌绿）
+function pdDrawChart(host, chart){
+  const LC=window.LightweightCharts;
+  if(!LC||!chart||!chart.bars||!chart.bars.length){ host.textContent="图表库未加载或数据不足"; return; }
+  host.innerHTML="";
+  const rows=chart.bars.map(b=>({time:b.d,open:b.o,high:b.h,low:b.l,close:b.c}));
+  const ch=LC.createChart(host,{
+    autoSize:true,
+    layout:{background:{type:LC.ColorType.Solid,color:"#fbf8f2"},textColor:"#5f574e",
+      fontFamily:'"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif',fontSize:10,attributionLogo:false},
+    grid:{vertLines:{color:"#e8e0d3"},horzLines:{color:"#e8e0d3"}},
+    rightPriceScale:{borderColor:"#ddd3c4",minimumWidth:56},
+    timeScale:{borderColor:"#ddd3c4",timeVisible:false,secondsVisible:false},
+    crosshair:{mode:LC.CrosshairMode.Normal},
+    localization:{priceFormatter:p=>Number(p).toFixed(3)},
+  });
+  const series=ch.addSeries(LC.CandlestickSeries,{
+    upColor:"#a32b1e",downColor:"#1b6647",borderUpColor:"#a32b1e",borderDownColor:"#1b6647",
+    wickUpColor:"#a32b1e",wickDownColor:"#1b6647",priceLineVisible:false,lastValueVisible:true});
+  series.setData(rows);
+  const emaC={e20:"#c9902a",e50:"#7a5fb5",e60:"#3f7d9e"};
+  for(const k of ["e20","e50","e60"]){
+    const vals=(chart.ema&&chart.ema[k])||[];
+    const line=ch.addSeries(LC.LineSeries,{color:emaC[k],lineWidth:1,priceLineVisible:false,
+      lastValueVisible:false,crosshairMarkerVisible:false});
+    line.setData(rows.map((r,i)=>({time:r.time,value:vals[i]})).filter(x=>Number.isFinite(x.value)));
+  }
+  // 支撑/压力虚线
+  const mk=(v,color,title)=>{
+    const n=Number(v); if(!n||!isFinite(n)) return;
+    series.createPriceLine({price:n,color:color,lineWidth:1,lineStyle:LC.LineStyle.Dashed,
+      axisLabelVisible:false,title:title});
+  };
+  mk(chart.support&&chart.support.val,"#1b6647","支撑");
+  mk(chart.resistance&&chart.resistance.val,"#a32b1e","压力");
+  ch.timeScale().fitContent();
+  host._pdChart=ch;
 }
 // 成分股明细表：按当前口径排序渲染
 function renderStockTable(s){
@@ -2617,7 +2695,7 @@ function renderFundFlow(d){
       <td>${sparkline(s.history_5d)}</td>
     </tr>`;
     if(posOpen){
-      rows+=`<tr class="ff-pos-detail-row" data-posdetail="${idx}"><td colspan="9">${renderPositionDetail(s)}</td></tr>`;
+      rows+=`<tr class="ff-pos-detail-row" data-posdetail="${idx}"><td colspan="9">${renderPositionDetail(Object.assign({},s,{_pdIdx:idx}))}</td></tr>`;
     }
     if(isOpen){
       rows+=`<tr class="ff-detail-row" data-detail="${idx}"><td colspan="9">${renderStockTable(s)}</td></tr>`;
@@ -2634,7 +2712,19 @@ function renderFundFlow(d){
   body.innerHTML=`<table class="ff-table">
     <thead><tr>${headHtml}</tr></thead>
     <tbody>${rows}</tbody></table>
-    <div class="ff-legend"><span><b style="color:var(--red)">红柱/红字</b> = 资金净流入</span><span><b style="color:var(--green)">绿柱/绿字</b> = 资金净流出</span><span><b>点表头</b> 排序 · <b>点板块名</b> 看成分股 · <b>点个股</b> 看日 K</span><span><b>位置研判</b> = 成分股等权合成行业日 K（与涨跌幅同口径、本地计算）看位置分位/EMA20·50·60/RSI，结合资金给"可低吸 / 不追高 / 减仓 / 观望"，<b>点击展开 EMA 明细</b>；收盘确认、次日执行，辅助参考非投资建议</span><span><b>口径</b> = 板块成分=本地申万行业分类，主力净额为成分股 r0_net 加总，涨跌幅=成分股等权（前复权含分红） · <b>趋势</b> = 近3/5日主力净额 vs 前3/5日（带量级门槛，过滤小基数噪音）</span></div>`;
+    <div class="ff-legend"><span><b style="color:var(--red)">红柱/红字</b> = 资金净流入</span><span><b style="color:var(--green)">绿柱/绿字</b> = 资金净流出</span><span><b>点表头</b> 排序 · <b>点板块名</b> 看成分股 · <b>点个股</b> 看日 K</span><span><b>位置研判</b> = 成分股等权合成行业日 K（与涨跌幅同口径、本地计算）看位置分位/EMA20·50·60/RSI，结合资金给"可低吸 / 不追高 / 减仓 / 观望"，<b>点击展开看 K 线 + 大白话建议</b>；收盘确认、次日执行，辅助参考非投资建议</span><span><b>口径</b> = 板块成分=本地申万行业分类，主力净额为成分股 r0_net 加总，涨跌幅=成分股等权（前复权含分红） · <b>趋势</b> = 近3/5日主力净额 vs 前3/5日（带量级门槛，过滤小基数噪音）</span></div>`;
+  // 绘制展开的研判 K 线（DOM 挂载后）
+  requestAnimationFrame(()=>{
+    const sorted=sortedSectors(d);
+    body.querySelectorAll("[data-pd-chart]").forEach(host=>{
+      const wrap=host.closest("[data-pd-chart-idx]");
+      const idx=wrap?Number(wrap.getAttribute("data-pd-chart-idx")):-1;
+      const s=sorted[idx];
+      if(s&&s.position&&s.position.detail&&s.position.detail.chart){
+        try{ pdDrawChart(host,s.position.detail.chart); }catch(e){ host.textContent="K 线绘制失败"; }
+      }
+    });
+  });
 }
 // 事件委托：点表头排序 / 点板块名展开 / 点成分股口径切换
 document.addEventListener("click",function(e){

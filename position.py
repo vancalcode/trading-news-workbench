@@ -140,6 +140,20 @@ def _ema(vals, period):
     return e
 
 
+def _ema_series(vals, period):
+    """返回与 vals 等长的 EMA 序列，前 period-1 项为 None（供前端画均线）。"""
+    out = [None] * len(vals)
+    if len(vals) < period:
+        return out
+    k = 2.0 / (period + 1)
+    e = sum(vals[:period]) / period
+    out[period - 1] = e
+    for i, v in enumerate(vals[period:], start=period):
+        e = v * k + e * (1 - k)
+        out[i] = e
+    return out
+
+
 def _rsi(closes, period=14):
     if len(closes) < period + 1:
         return None
@@ -335,6 +349,7 @@ def _judge(sector, tech):
             "resistance": res,
             "range": {"high": round(tech["hi"], 4), "low": round(tech["lo"], 4)},
             "playbook": _playbook(action, sup, res, emas, align),
+            "chart": tech.get("chart"),
         },
     }
 
@@ -366,7 +381,22 @@ def analyze_sector(key, sector):
 
     emas = _emas(closes)
     sup, res = _support_resist(emas, last, hi, lo)
+    # 图表数据：最近 60 根合成日 K + 三条 EMA 序列（供前端 LightweightCharts 绘制）
+    chart_n = 60
+    cb = bars[-chart_n:]
+    cc = closes[-chart_n:]
+    chart = {
+        "bars": [{"d": b["day"], "o": round(b["open"], 4), "h": round(b["high"], 4),
+                  "l": round(b["low"], 4), "c": round(b["close"], 4)} for b in cb],
+        "ema": {
+            "e20": [round(v, 4) if v is not None else None for v in _ema_series(closes, CFG["ema_fast"])][-chart_n:],
+            "e50": [round(v, 4) if v is not None else None for v in _ema_series(closes, CFG["ema_mid"])][-chart_n:],
+            "e60": [round(v, 4) if v is not None else None for v in _ema_series(closes, CFG["ema_slow"])][-chart_n:],
+        },
+        "support": sup, "resistance": res,
+    }
     tech = {
+        "chart": chart,
         "pos_pct": _position_pct(highs, lows, last, win),
         "ma_align": _ma_align(closes, emas),
         "rsi": _rsi(closes, CFG["rsi_period"]),
