@@ -219,6 +219,16 @@ def api_fundflow():
         return jsonify({"ok": False, "error": str(e)}), 500
 
 
+@app.route("/api/short-term")
+def api_short_term():
+    """短线情绪候选（只读 data-infra 快照与板块观察结果）。"""
+    try:
+        import short_term
+        return jsonify(short_term.build(force=request.args.get("refresh") == "1"))
+    except Exception as e:
+        return jsonify({"ok": False, "error": f"{type(e).__name__}: {e}"}), 500
+
+
 @app.route("/api/quotes")
 def api_quotes():
     """高频报价（默认 30 秒一刷）。前端用它做局部价格更新，不重建卡片。"""

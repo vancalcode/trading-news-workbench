@@ -449,6 +449,85 @@ def _combined_trend(d3, d5):
     return "震荡"
 
 
+def _rank_0_100(rows, key):
+    ordered = sorted(range(len(rows)), key=lambda i: float(rows[i].get(key) or 0))
+    out = [50.0] * len(rows)
+    if len(rows) <= 1:
+        return out
+    for rank, index in enumerate(ordered):
+        out[index] = rank / (len(rows) - 1) * 100
+    return out
+
+
+def _apply_opportunity_scores(sectors, stale=False):
+    """板块观察优先级：资金持续性为主，叠加价格确认与位置，避免只按净流入追高。"""
+    if not sectors:
+        return
+    flow_ranks = _rank_0_100(sectors, "today_main")
+    for i, item in enumerate(sectors):
+        d3, d5 = item.get("d3") or {}, item.get("d5") or {}
+        trend = item.get("trend") or "震荡"
+        if trend == "持续增强":
+            persistence = 100
+        elif trend in ("转为增强", "增强"):
+            persistence = 82
+        elif trend == "震荡":
+            persistence = 52
+        elif trend in ("转为减弱", "减弱"):
+            persistence = 28
+        elif trend == "持续减弱":
+            persistence = 8
+        else:
+            persistence = 45
+        recent_flow = float(d3.get("recent") or 0) + float(d5.get("recent") or 0)
+        if recent_flow > 0:
+            persistence = min(100, persistence + 8)
+        elif recent_flow < 0:
+            persistence = max(0, persistence - 12)
+
+        change = float(item.get("change") or 0)
+        # 板块微涨且资金正流入是较好的观察形态；大幅急涨会因追高风险扣分。
+        price_confirm = max(0, min(100, 58 + change * 7))
+        if change > 4:
+            price_confirm -= min(35, (change - 4) * 7)
+        if change < -3:
+            price_confirm -= min(30, (-change - 3) * 6)
+        pos = item.get("position") or {}
+        pos_pct = pos.get("pos_pct")
+        if pos_pct is None:
+            location = 50
+        else:
+            pos_pct = float(pos_pct)
+            location = max(0, 100 - max(0, pos_pct - 65) * 2.2 - max(0, 18 - pos_pct) * 1.2)
+        score = round(0.38 * flow_ranks[i] + 0.27 * persistence + 0.18 * price_confirm + 0.17 * location)
+
+        action = pos.get("action") or "观望"
+        reasons = [f"主力净流入 {float(item.get('today_main') or 0):+.2f} 亿",
+                   f"资金趋势 {trend}", f"板块涨跌 {change:+.2f}%"]
+        if pos_pct is not None:
+            reasons.append(f"行业位置 {float(pos_pct):.0f}/100")
+        if action in ("规避", "减仓警惕") or (trend == "持续减弱" and float(item.get("today_main") or 0) < 0):
+            label = "风险规避"
+        elif stale:
+            label = "数据延迟"
+        elif score >= 70 and change <= 4 and (pos_pct is None or float(pos_pct) < 82):
+            label = "重点观察"
+        elif score >= 55:
+            label = "等待确认"
+        else:
+            label = "暂不关注"
+        risk = ""
+        if change > 4 or (pos_pct is not None and float(pos_pct) >= 75):
+            risk = "短线涨幅或位置偏高，等回踩确认"
+        elif trend in ("减弱", "转为减弱", "持续减弱"):
+            risk = "资金趋势走弱，等待重新转强"
+        elif stale:
+            risk = "数据源未齐，当前只看历史快照"
+        item["opportunity_score"] = score
+        item["opportunity"] = {"status": label, "reasons": reasons[:4], "risk": risk,
+                               "position_action": action, "position_pct": pos_pct}
+
+
 # ---------- 成分股排名 ----------
 
 def build_stock_rank(sector, flow_map, quotes, force=False):
@@ -706,6 +785,14 @@ def build(force=False):
             # _members 仅供研判合成 K 线，不落盘（避免 JSON 膨胀数倍）
             for s in result["sectors"]:
                 s.pop("_members", None)
+
+        _apply_opportunity_scores(result["sectors"], stale=result.get("stale", False))
+        result["sectors"].sort(key=lambda x: x.get("opportunity_score", 0), reverse=True)
+        result["opportunity_summary"] = {
+            "focus": [s["name"] for s in result["sectors"][:5]],
+            "method": "资金强度与持续性 65% · 价格确认 18% · 板块位置 17%",
+            "notice": "观察优先级不等同于买入信号；请结合盘中承接、指数环境与个人风控确认",
+        }
 
         result["premarket"] = build_premarket_brief(result["sectors"])
 
