@@ -2403,7 +2403,7 @@ function sparkline(days){
 function renderPositionDetail(s){
   const p=s.position||{}, d=p.detail||{};
   const ema=d.ema||[];
-  const tf=p.tf_used==="1D"?"日K":"60分钟";
+  const tf=p.tf_used==="合成日K"?"成分股等权合成日K":(p.tf_used==="1D"?"日K":"60分钟");
   const emaHtml=ema.length
     ? `<div class="pd-emas">${ema.map(x=>`<div class="pd-ema">
         <span class="pd-ema-k">${escHtml(x.label)}</span>
@@ -2418,7 +2418,7 @@ function renderPositionDetail(s){
   return `<div class="pd-wrap">
     <div class="pd-bar">
       <span class="pd-title">▸ ${escHtml(s.name)} · 位置研判详解</span>
-      <span class="pd-meta">${escHtml(tf)} K 线 · 截至 ${escHtml(p.asof||'—')} · <span class="ff-pos-label ${stanceCls}">${escHtml(p.action||'—')}</span></span>
+      <span class="pd-meta">${escHtml(tf)} · 截至 ${escHtml(p.asof||'—')} · <span class="ff-pos-label ${stanceCls}">${escHtml(p.action||'—')}</span></span>
     </div>
     <div class="pd-grid">
       <div class="pd-col">
@@ -2603,7 +2603,7 @@ function renderFundFlow(d){
     const stanceCls=p.stance==="偏多"?"bull":(p.stance==="偏空"?"bear":"neutral");
     const posOpen=expandedPos.has(s.key);
     const posHtml=p.action&&p.action!=="数据不足"
-      ? `<span class="ff-pos-label ${stanceCls} ${posOpen?'expanded':''}" data-pos="${idx}" title="点击查看 EMA 详细研判">${escHtml(p.action)}<span class="tf">${p.tf_used==="1D"?"日K":"60m"}</span> ⓘ</span>`
+      ? `<span class="ff-pos-label ${stanceCls} ${posOpen?'expanded':''}" data-pos="${idx}" title="点击查看 EMA 详细研判">${escHtml(p.action)}<span class="tf">合成日K</span> ⓘ</span>`
       : `<span class="ff-pos-label neutral" data-pos="${idx}" title="点击查看研判">${escHtml(p.action||"—")} ⓘ</span>`;
     rows+=`<tr class="ff-row" data-idx="${idx}">
       <td class="ff-name ${s.stocks?'clickable':''} ${isOpen?'open':''}" data-toggle="${idx}"><span class="caret">▸</span>${escHtml(s.name)}</td>
@@ -2634,7 +2634,7 @@ function renderFundFlow(d){
   body.innerHTML=`<table class="ff-table">
     <thead><tr>${headHtml}</tr></thead>
     <tbody>${rows}</tbody></table>
-    <div class="ff-legend"><span><b style="color:var(--red)">红柱/红字</b> = 资金净流入</span><span><b style="color:var(--green)">绿柱/绿字</b> = 资金净流出</span><span><b>点表头</b> 排序 · <b>点板块名</b> 看成分股 · <b>点个股</b> 看日 K</span><span><b>位置研判</b> = 60 分钟 K 线（缺失自动降日 K）看位置分位/均线/RSI，结合资金给"可低吸 / 不追高 / 减仓 / 观望"，<b>悬停看依据</b>；收盘确认、次日执行，辅助参考非投资建议</span><span><b>口径</b> = 板块成分=本地申万行业分类，主力净额为成分股 r0_net 加总，涨跌幅=成分股等权（前复权含分红） · <b>趋势</b> = 近3/5日主力净额 vs 前3/5日（带量级门槛，过滤小基数噪音）</span></div>`;
+    <div class="ff-legend"><span><b style="color:var(--red)">红柱/红字</b> = 资金净流入</span><span><b style="color:var(--green)">绿柱/绿字</b> = 资金净流出</span><span><b>点表头</b> 排序 · <b>点板块名</b> 看成分股 · <b>点个股</b> 看日 K</span><span><b>位置研判</b> = 成分股等权合成行业日 K（与涨跌幅同口径、本地计算）看位置分位/EMA20·50·60/RSI，结合资金给"可低吸 / 不追高 / 减仓 / 观望"，<b>点击展开 EMA 明细</b>；收盘确认、次日执行，辅助参考非投资建议</span><span><b>口径</b> = 板块成分=本地申万行业分类，主力净额为成分股 r0_net 加总，涨跌幅=成分股等权（前复权含分红） · <b>趋势</b> = 近3/5日主力净额 vs 前3/5日（带量级门槛，过滤小基数噪音）</span></div>`;
 }
 // 事件委托：点表头排序 / 点板块名展开 / 点成分股口径切换
 document.addEventListener("click",function(e){

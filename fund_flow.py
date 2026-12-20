@@ -674,6 +674,7 @@ def build(force=False):
             item = {
                 "key": s["key"],
                 "name": s["name"],
+                "_members": s["_members"],  # 供位置研判合成行业日K，落盘前端忽略
                 "date": today["date"],
                 "change": changes.get(s["key"], 0.0),
                 "today_net": round(today["net"] / 1e8, 3),
@@ -695,12 +696,16 @@ def build(force=False):
 
         result["sectors"].sort(key=lambda x: x["today_main"], reverse=True)
 
-        # 板块位置研判：60 分钟 K 线判断能不能追/要不要减仓，缺失自动降级日 K
+        # 行业位置研判：成分股等权合成行业日 K，判断能不能追/要不要减仓
         try:
             import position
             position.build_positions(result["sectors"])
         except Exception as e:
             print(f"  [位置] 研判模块失败（不影响资金流主数据）: {type(e).__name__} {e}")
+        finally:
+            # _members 仅供研判合成 K 线，不落盘（避免 JSON 膨胀数倍）
+            for s in result["sectors"]:
+                s.pop("_members", None)
 
         result["premarket"] = build_premarket_brief(result["sectors"])
 

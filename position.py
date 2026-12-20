@@ -2,12 +2,13 @@
 """
 板块位置研判模块（盘后确认 → 次日执行）
 
-对资金流看板的每个板块，用其代理 ETF 的 60 分钟 K 线判断"当前位置能不能追、
-要不要减仓"；60 分钟 K 线缺失或不足时自动降级用日 K，并在结果里标注实际周期。
+对资金流看板的每个行业，用**成分股等权合成的行业日 K**判断"当前位置能不能追、
+要不要减仓"。合成口径与涨跌幅一致（成分股逐日收益率等权），与东财行业板块
+涨跌幅对标误差 0.024pp，行业覆盖 100%，且完全本地计算、零网络依赖。
 
 数据源：
-  - 板块代理 = monitor_rules.json 里 sectors[].key（ETF 代码，如 sh512800）
-  - 60 分钟 / 日 K：新浪（technical.fetch_intraday_cached / fetch_kline_cached）
+  - 行业成分 = sector["_members"]（来自 fund_flow 的申万映射，sw_l1 一级行业）
+  - 合成日 K = 本地 stock_daily 的 qfq_close，成分股逐日收益率等权累成净值曲线
   - 资金面：复用 fund_flow.json 每板块的 today_main / d3 / d5 / trend / change
 
 研判维度（通俗口径，不暴露原始字段）：
@@ -37,9 +38,8 @@ import os
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 
-# 窗口参数：60 分钟 K 一根 = 1 小时，约 4 根/日；分位窗口取 60 根 ≈ 15 个交易日
+# 窗口参数：合成日 K 一根 = 1 个交易日；分位窗口取 20 根 ≈ 1 个月
 CFG = {
-    "pos_window_60m": 60,
     "pos_window_1d": 20,
     "ema_fast": 20,      # 短线均线
     "ema_mid": 50,       # 中期均线
@@ -48,8 +48,86 @@ CFG = {
     "mom_bars": 5,
     "vol_window": 20,
     "min_bars": 62,      # 需 >=60 根才能算 EMA60，留 2 根余量
+    "kline_days": 120,   # 合成日 K 取最近 N 个交易日（覆盖 EMA60 + 分位窗口）
 }
+HISTORY_DB = "/Users/yans67/Documents/小盘量化/data/a_share_history.sqlite3"
 EMA_LABEL = {"e20": "EMA20", "e50": "EMA50", "e60": "EMA60"}
+
+
+_KLINE_CACHE = {}  # {(frozenset(codes), days): bars} 避免 31 个行业重复读库
+
+
+def build_sector_daily(members, days=None):
+    """用成分股等权收益率合成行业日 K（本地 stock_daily，零网络）。
+
+    口径与涨跌幅一致：每日取成分股 qfq_close 相对前一日的收益率，等权平均得到
+    行业当日收益率，再累成净值曲线（起点 100）。开高低用成分股 qfq_open/high/low
+    相对前收的等权收益累成，量能用成分股 volume 加总（衡量板块活跃度）。
+
+    返回按日期升序的 bars：[{day, open, high, low, close, volume}, ...]
+    """
+    days = days or CFG["kline_days"]
+    # members 的 key 是带前缀 symbol（sh600036），stock_daily 存纯 6 位 code
+    codes = sorted(k[2:] for k in (members or {}) if k and k[:2] in ("sh", "sz", "bj") and len(k) == 8)
+    if not codes:
+        return []
+    key = (tuple(codes), days)
+    if key in _KLINE_CACHE:
+        return _KLINE_CACHE[key]
+
+    import sqlite3
+    try:
+        conn = sqlite3.connect(f"file:{HISTORY_DB}?mode=ro", uri=True)
+        ph = ",".join("?" * len(codes))
+        rows = conn.execute(
+            f"SELECT code,trade_date,qfq_open,qfq_high,qfq_low,qfq_close,volume "
+            f"FROM stock_daily WHERE code IN ({ph}) "
+            f"AND trade_date >= date((SELECT MAX(trade_date) FROM stock_daily), '-{days * 2} day') "
+            f"ORDER BY trade_date,code", codes
+        ).fetchall()
+        conn.close()
+    except Exception:
+        return []
+
+    from collections import defaultdict
+    byday = defaultdict(list)
+    for code, d, o, h, l, c, v in rows:
+        if c and c > 0:
+            byday[d].append((code, o, h, l, c, v or 0))
+    dates = sorted(byday)
+    if len(dates) < 2:
+        return []
+
+    bars = []
+    nav = 100.0
+    prev = {c: (cl, o, h, l) for c, o, h, l, cl, v in byday[dates[0]]}
+    for d in dates[1:]:
+        today = {c: (cl, o, h, l, v) for c, o, h, l, cl, v in byday[d]}
+        common = [c for c in today if c in prev and prev[c][0] > 0]
+        if not common:
+            continue
+        rets = [today[c][0] / prev[c][0] - 1 for c in common]
+        r = sum(rets) / len(rets)
+        nav *= (1 + r)
+        # 开高低：用成分股开/高/低相对前收的等权收益，累到前收净值上
+        prev_nav = nav / (1 + r)
+        o_r = sum(today[c][1] / prev[c][0] - 1 for c in common if today[c][1]) / len(common)
+        h_r = sum(today[c][2] / prev[c][0] - 1 for c in common if today[c][2]) / len(common)
+        l_r = sum(today[c][3] / prev[c][0] - 1 for c in common if today[c][3]) / len(common)
+        vol = sum(today[c][4] for c in common)
+        bars.append({
+            "day": d,
+            "open": round(prev_nav * (1 + o_r), 4),
+            "high": round(prev_nav * (1 + h_r), 4),
+            "low": round(prev_nav * (1 + l_r), 4),
+            "close": round(nav, 4),
+            "volume": vol,
+        })
+        prev = {c: (today[c][0], today[c][1], today[c][2], today[c][3]) for c in common}
+
+    bars = bars[-CFG["kline_days"]:]
+    _KLINE_CACHE[key] = bars
+    return bars
 
 
 def _ema(vals, period):
@@ -162,7 +240,7 @@ def _playbook(action, sup, res, emas, ma_align):
     if action == "规避":
         return [
             f"均线{ma_align}，站上 {e20} 之前不参与",
-            f"若连续两根 60 分钟站稳 {e50} 且资金转正 → 才重新评估",
+            f"若连续两根日 K 站稳 {e50} 且资金转正 → 才重新评估",
             "持仓者反弹至短线均线附近 → 降低仓位，不恋战",
         ]
     return [
@@ -262,31 +340,22 @@ def _judge(sector, tech):
 
 
 def analyze_sector(key, sector):
-    """单板块研判：优先 60 分钟，缺失降级日 K。"""
-    import technical
-    bars, tf = [], "60m"
-    try:
-        bars = technical.fetch_intraday_cached(key, 60, datalen=90) or []
-    except Exception:
-        bars = []
-    if len(bars) < CFG["min_bars"]:
-        try:
-            bars = technical.fetch_kline_cached(key, datalen=90) or []
-        except Exception:
-            bars = []
-        tf = "1D"
+    """单行业研判：用成分股等权合成的行业日 K（本地，零网络）。"""
+    tf = "合成日K"
+    bars = build_sector_daily(sector.get("_members") or {})
 
     if len(bars) < CFG["min_bars"]:
         return {"stance": "中性", "action": "数据不足", "pos_pct": None,
                 "ma_align": "—", "rsi": None, "mom": None, "vol_ratio": None,
-                "tf_used": tf, "asof": "", "reasons": ["K 线数据不足，无法研判"],
+                "tf_used": tf, "asof": str(bars[-1].get("day") or "") if bars else "",
+                "reasons": ["合成日 K 数据不足，无法研判"],
                 "detail": {"playbook": ["数据不足，暂无操作建议"]}}
 
     closes = [float(b["close"]) for b in bars]
     highs = [float(b["high"]) for b in bars]
     lows = [float(b["low"]) for b in bars]
     vols = [float(b.get("volume") or 0) for b in bars]
-    win = CFG["pos_window_60m"] if tf == "60m" else CFG["pos_window_1d"]
+    win = CFG["pos_window_1d"]
     last = closes[-1]
     hi, lo = max(highs[-win:]), min(lows[-win:])
     mom_bars = CFG["mom_bars"]
