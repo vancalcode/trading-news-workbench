@@ -391,6 +391,32 @@
   .ff-pos-label.bear{background:var(--green-bg);color:var(--green)}
   .ff-pos-label.neutral{background:var(--gray-bg);color:var(--muted)}
   .ff-pos-label .tf{font-size:8px;font-weight:400;opacity:.7;margin-left:3px}
+  .ff-pos-label{cursor:pointer;border-bottom:1px dotted currentColor}
+  .ff-pos-label:hover{filter:brightness(.92)}
+  .ff-pos-label.expanded{box-shadow:0 0 0 1px currentColor}
+  /* 研判展开详情 */
+  .ff-pos-detail-row>td{padding:0!important;background:#faf8f3;border-bottom:1px solid var(--line)}
+  .pd-wrap{padding:12px 16px;font-size:10.5px}
+  .pd-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+  .pd-title{font-size:11px;color:var(--primary);font-weight:700}
+  .pd-meta{font-size:9.5px;color:var(--muted)}
+  .pd-grid{display:grid;grid-template-columns:1fr 1.2fr;gap:16px}
+  @media(max-width:900px){.pd-grid{grid-template-columns:1fr}}
+  .pd-sec-t{font-size:10px;color:var(--primary);font-weight:700;margin-bottom:6px;padding-bottom:3px;border-bottom:1px solid var(--line)}
+  .pd-emas{display:flex;flex-direction:column;gap:4px}
+  .pd-ema{display:flex;align-items:center;gap:8px;padding:4px 7px;background:var(--surface);border:1px solid var(--line);border-radius:5px}
+  .pd-ema-k{color:var(--muted);font-weight:700;width:44px}
+  .pd-ema-v{color:var(--primary);font-variant-numeric:tabular-nums;min-width:52px}
+  .pd-ema-rel{font-size:9.5px;margin-left:auto;font-variant-numeric:tabular-nums}
+  .pd-ema-rel.up{color:var(--red)} .pd-ema-rel.down{color:var(--green)}
+  .pd-levels{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:8px;font-size:9.5px;color:var(--muted)}
+  .pd-levels b{color:var(--primary);font-variant-numeric:tabular-nums}
+  .pd-plays{display:flex;flex-direction:column;gap:5px}
+  .pd-play{position:relative;padding:5px 8px 5px 26px;background:var(--surface);border:1px solid var(--line);border-radius:5px;line-height:1.5}
+  .pd-play-n{position:absolute;left:7px;top:5px;width:14px;height:14px;line-height:14px;text-align:center;border-radius:50%;background:var(--primary);color:#fff;font-size:8px;font-weight:700}
+  .pd-why{margin:4px 0 0;padding-left:18px;color:var(--muted);line-height:1.6;font-size:9.5px}
+  .pd-empty{color:var(--muted);font-size:10px;padding:6px}
+  .pd-foot{margin-top:10px;padding-top:7px;border-top:1px dashed var(--line);font-size:9px;color:var(--muted)}
   .stk-name-click{cursor:pointer;color:var(--primary)}
   .stk-name-click:hover{color:var(--accent);text-decoration:underline}
   .ff-spark{display:inline-flex;align-items:flex-end;gap:2px;height:26px;vertical-align:middle}
@@ -2359,7 +2385,8 @@ const TREND_CLS={"持续增强":"strong-up","转为增强":"up","增强":"up","�
 let fundFlowCache=null;          // 缓存完整资金流数据（含成分股）
 let stockSortKey="intensity";    // 成分股排序口径：intensity=资金强度(相对市值) / main_ratio=净占比 / main_net=绝对额
 let ffSort={key:"today_main",dir:-1}; // 板块表排序：默认按主力净额降序（新口径）
-const expandedSectors=new Set(); // 当前展开的板块 key
+const expandedSectors=new Set(); // 当前展开的板块 key（成分股）
+const expandedPos=new Set();     // 当前展开研判详情的板块 key
 function fmtYi(v){ const n=Number(v||0); return (n>=0?"+":"")+n.toFixed(2)+"亿"; }
 function clsOf(v){ return Number(v||0)>=0?"ff-pos":"ff-neg"; }
 function sparkline(days){
@@ -2371,6 +2398,48 @@ function sparkline(days){
     const cls=d.net>=0?"pos":"neg";
     return `<i class="${cls}" style="height:${h}px" title="${d.date} ${d.net>=0?'+':''}${d.net}亿"></i>`;
   }).join("")+'</span>';
+}
+// 位置研判展开详情：EMA 明细 + 支撑压力 + 条件式操作建议
+function renderPositionDetail(s){
+  const p=s.position||{}, d=p.detail||{};
+  const ema=d.ema||[];
+  const tf=p.tf_used==="1D"?"日K":"60分钟";
+  const emaHtml=ema.length
+    ? `<div class="pd-emas">${ema.map(x=>`<div class="pd-ema">
+        <span class="pd-ema-k">${escHtml(x.label)}</span>
+        <b class="pd-ema-v">${Number(x.val).toFixed(3)}</b>
+        <span class="pd-ema-rel ${x.rel==='上方'?'up':'down'}">现价${escHtml(x.rel)} ${x.dev>=0?'+':''}${Number(x.dev).toFixed(1)}%</span>
+      </div>`).join("")}</div>`
+    : '<div class="pd-empty">EMA 数据不足</div>';
+  const sup=d.support||{}, res=d.resistance||{}, rng=d.range||{};
+  const play=(d.playbook||[]).map((x,i)=>`<div class="pd-play"><span class="pd-play-n">${i+1}</span>${escHtml(x)}</div>`).join("");
+  const why=(p.reasons||[]).map(x=>`<li>${escHtml(x)}</li>`).join("");
+  const stanceCls=p.stance==="偏多"?"bull":(p.stance==="偏空"?"bear":"neutral");
+  return `<div class="pd-wrap">
+    <div class="pd-bar">
+      <span class="pd-title">▸ ${escHtml(s.name)} · 位置研判详解</span>
+      <span class="pd-meta">${escHtml(tf)} K 线 · 截至 ${escHtml(p.asof||'—')} · <span class="ff-pos-label ${stanceCls}">${escHtml(p.action||'—')}</span></span>
+    </div>
+    <div class="pd-grid">
+      <div class="pd-col">
+        <div class="pd-sec-t">EMA 结构（${escHtml(p.ma_align||'—')}）</div>
+        ${emaHtml}
+        <div class="pd-levels">
+          <span>现价 <b>${Number(d.price||0).toFixed(3)}</b></span>
+          <span>支撑 <b>${escHtml(sup.label||'—')} ${sup.val!=null?Number(sup.val).toFixed(3):''}</b></span>
+          <span>压力 <b>${escHtml(res.label||'—')} ${res.val!=null?Number(res.val).toFixed(3):''}</b></span>
+          <span>区间 <b>${rng.low!=null?Number(rng.low).toFixed(3):'—'} ~ ${rng.high!=null?Number(rng.high).toFixed(3):'—'}</b></span>
+        </div>
+      </div>
+      <div class="pd-col">
+        <div class="pd-sec-t">具体操作（若…则…，次日执行）</div>
+        <div class="pd-plays">${play||'<div class="pd-empty">暂无操作建议</div>'}</div>
+        <div class="pd-sec-t" style="margin-top:10px">判断依据</div>
+        <ul class="pd-why">${why}</ul>
+      </div>
+    </div>
+    <div class="pd-foot">收盘后确认、次日开盘执行，不打板、不追盘中异动 · 辅助参考，不构成投资建议，不承诺收益</div>
+  </div>`;
 }
 // 成分股明细表：按当前口径排序渲染
 function renderStockTable(s){
@@ -2410,13 +2479,13 @@ function renderStockTable(s){
 // 表头定义：key=排序字段, label=显示, sortable=可点击
 const FF_COLS=[
   {key:"name",label:"板块",sortable:false},
+  {key:"position",label:"位置研判",sortable:"_stanceRank"},
+  {key:"trend",label:"趋势",sortable:"_trendRank"},
   {key:"change",label:"今日涨跌",sortable:true},
   {key:"today_net",label:"今日净流入",sortable:true},
   {key:"today_main",label:"主力净额",sortable:true},
   {key:"d3",label:"近3日(对比前3日)",sortable:"d3.recent"},
   {key:"d5",label:"近5日(对比前5日)",sortable:"d5.recent"},
-  {key:"trend",label:"趋势",sortable:"_trendRank"},
-  {key:"position",label:"位置研判",sortable:"_stanceRank"},
   {key:"spark",label:"近5日走势",sortable:false},
 ];
 function getSortVal(s,key){
@@ -2532,20 +2601,24 @@ function renderFundFlow(d){
     const isOpen=expandedSectors.has(s.key);
     const p=s.position||{};
     const stanceCls=p.stance==="偏多"?"bull":(p.stance==="偏空"?"bear":"neutral");
+    const posOpen=expandedPos.has(s.key);
     const posHtml=p.action&&p.action!=="数据不足"
-      ? `<span class="ff-pos-label ${stanceCls}" title="${escHtml((p.reasons||[]).join("\n"))}">${escHtml(p.action)}<span class="tf">${p.tf_used==="1D"?"日K":"60m"}</span></span>`
-      : `<span class="ff-pos-label neutral" title="${escHtml((p.reasons||[]).join("\n"))}">${escHtml(p.action||"—")}</span>`;
+      ? `<span class="ff-pos-label ${stanceCls} ${posOpen?'expanded':''}" data-pos="${idx}" title="点击查看 EMA 详细研判">${escHtml(p.action)}<span class="tf">${p.tf_used==="1D"?"日K":"60m"}</span> ⓘ</span>`
+      : `<span class="ff-pos-label neutral" data-pos="${idx}" title="点击查看研判">${escHtml(p.action||"—")} ⓘ</span>`;
     rows+=`<tr class="ff-row" data-idx="${idx}">
       <td class="ff-name ${s.stocks?'clickable':''} ${isOpen?'open':''}" data-toggle="${idx}"><span class="caret">▸</span>${escHtml(s.name)}</td>
+      <td>${posHtml}</td>
+      <td><span class="ff-trend ${trCls}">${escHtml(s.trend)}</span></td>
       <td><span class="ff-chg ${chgCls}">${s.change>=0?"+":""}${Number(s.change).toFixed(2)}%</span></td>
       <td class="${clsOf(s.today_net)}">${fmtYi(s.today_net)}</td>
       <td class="${clsOf(s.today_main)}">${fmtYi(s.today_main)}</td>
       <td>${d3}</td>
       <td>${d5}</td>
-      <td><span class="ff-trend ${trCls}">${escHtml(s.trend)}</span></td>
-      <td>${posHtml}</td>
       <td>${sparkline(s.history_5d)}</td>
     </tr>`;
+    if(posOpen){
+      rows+=`<tr class="ff-pos-detail-row" data-posdetail="${idx}"><td colspan="9">${renderPositionDetail(s)}</td></tr>`;
+    }
     if(isOpen){
       rows+=`<tr class="ff-detail-row" data-detail="${idx}"><td colspan="9">${renderStockTable(s)}</td></tr>`;
     }
@@ -2566,6 +2639,18 @@ function renderFundFlow(d){
 // 事件委托：点表头排序 / 点板块名展开 / 点成分股口径切换
 document.addEventListener("click",function(e){
   const t=e.target;
+  // 0. 位置研判点击展开/收起详情（按排序后索引取）
+  const posTag=t.closest("[data-pos]");
+  if(posTag && fundFlowCache){
+    const idx=Number(posTag.getAttribute("data-pos"));
+    const s=sortedSectors(fundFlowCache)[idx];
+    if(s){
+      const key=s.key;
+      if(expandedPos.has(key)) expandedPos.delete(key); else expandedPos.add(key);
+      renderFundFlow(fundFlowCache);
+    }
+    return;
+  }
   // 1. 板块表头排序
   const th=t.closest("[data-ffsort]");
   if(th && fundFlowCache){

@@ -12,7 +12,7 @@
 
 研判维度（通俗口径，不暴露原始字段）：
   1. 位置分位：现价在近 N 根 K 的高低区间中所处位置（0=最低，100=最高）
-  2. 均线结构：短/中/长三条均线的多头 / 空头 / 纠缠排列
+  2. EMA 结构：EMA20 / EMA50 / EMA60 数值 + 现价相对位置（多头/空头/纠缠）
   3. 强弱指标 RSI：>70 偏超买，<30 偏超卖
   4. 近段动能：最近 5 根 K 的累计涨跌
   5. 量能：最后一根成交量 / 近 20 根均量
@@ -28,8 +28,10 @@
   tf_used  实际使用周期：60m / 1D
   asof     数据时间
   reasons  通俗依据列表
+  detail   展开详情：ema 明细 / 支撑压力 / 条件式操作建议 playbook
 
 铁律：只用收盘后已定稿的 K 线，信号次日开盘执行；不依赖盘中时点优势。
+不构成投资建议，不承诺收益。
 """
 import os
 
@@ -39,15 +41,15 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 CFG = {
     "pos_window_60m": 60,
     "pos_window_1d": 20,
-    "ema_short": 5,
-    "ema_mid": 20,
-    "ema_long": 60,
+    "ema_fast": 20,      # 短线均线
+    "ema_mid": 50,       # 中期均线
+    "ema_slow": 60,      # 长期均线
     "rsi_period": 14,
     "mom_bars": 5,
     "vol_window": 20,
-    "min_bars_60m": 30,   # 60 分钟少于此根数视为缺失，降级日 K
-    "min_bars_1d": 25,
+    "min_bars": 62,      # 需 >=60 根才能算 EMA60，留 2 根余量
 }
+EMA_LABEL = {"e20": "EMA20", "e50": "EMA50", "e60": "EMA60"}
 
 
 def _ema(vals, period):
@@ -88,27 +90,97 @@ def _position_pct(highs, lows, last, window):
     return round((last - lo) / (hi - lo) * 100, 1)
 
 
-def _ma_align(closes):
-    e5 = _ema(closes, CFG["ema_short"])
-    e20 = _ema(closes, CFG["ema_mid"])
-    e60 = _ema(closes, CFG["ema_long"])
-    if e5 is None or e20 is None:
-        return "纠缠", None
+def _emas(closes):
+    return {
+        "e20": _ema(closes, CFG["ema_fast"]),
+        "e50": _ema(closes, CFG["ema_mid"]),
+        "e60": _ema(closes, CFG["ema_slow"]),
+    }
+
+
+def _ma_align(closes, emas):
+    e20, e50, e60 = emas["e20"], emas["e50"], emas["e60"]
     last = closes[-1]
-    if e60 is not None and e5 > e20 > e60 and last >= e5:
-        return "多头", e5
-    if e60 is not None and e5 < e20 < e60 and last <= e5:
-        return "空头", e5
-    return "纠缠", e5
+    if None in (e20, e50, e60):
+        return "纠缠"
+    if e20 > e50 > e60 and last >= e20:
+        return "多头"
+    if e20 < e50 < e60 and last <= e20:
+        return "空头"
+    return "纠缠"
+
+
+def _ema_lines(emas, last):
+    """每条 EMA 的数值 + 现价相对位置/偏离，供展开详情与理由复用。"""
+    out = []
+    for k in ("e20", "e50", "e60"):
+        v = emas.get(k)
+        if v is None:
+            continue
+        dev = (last / v - 1) * 100
+        out.append({"key": k, "label": EMA_LABEL[k], "val": round(v, 4),
+                    "rel": "上方" if last >= v else "下方", "dev": round(dev, 2)})
+    return out
+
+
+def _support_resist(emas, last, hi, lo):
+    """EMA 作动态支撑/压力：现价下方最近的一条=支撑，上方最近的一条=压力。"""
+    below = [(k, v) for k, v in emas.items() if v and v < last]
+    above = [(k, v) for k, v in emas.items() if v and v > last]
+    sup = max(below, key=lambda x: x[1]) if below else None
+    res = min(above, key=lambda x: x[1]) if above else None
+    return (
+        {"label": EMA_LABEL[sup[0]], "val": round(sup[1], 4)} if sup else {"label": "区间低点", "val": round(lo, 4)},
+        {"label": EMA_LABEL[res[0]], "val": round(res[1], 4)} if res else {"label": "区间高点", "val": round(hi, 4)},
+    )
+
+
+def _playbook(action, sup, res, emas, ma_align):
+    """条件式操作建议：若…则…否则…。只用已收盘数据，次日执行。"""
+    s = f"{sup['label']} {sup['val']:.3f}" if sup else "关键支撑"
+    r = f"{res['label']} {res['val']:.3f}" if res else "关键压力"
+    e50 = f"EMA50 {emas['e50']:.3f}" if emas.get("e50") else "中期均线"
+    e20 = f"EMA20 {emas['e20']:.3f}" if emas.get("e20") else "短线均线"
+    if action == "可低吸":
+        return [
+            f"若次日回踩 {s} 不破、且主力资金延续净流入 → 可低吸，先小仓试探",
+            f"若直接高开冲高 → 不追，等回踩 {e20} 企稳再看",
+            f"若跌破 {e50} → 逻辑失效，放弃或减仓",
+        ]
+    if action == "不追高·等回踩":
+        return [
+            f"现价已近区间上沿，若回踩 {e20} 企稳 → 再评估低吸",
+            f"若继续冲高但量能萎缩 → 量价背离，规避追高",
+            f"若放量突破 {r} → 不追当日，等次日站稳确认",
+        ]
+    if action == "减仓警惕":
+        return [
+            f"若次日跌破 {e20} → 减仓/止盈，落袋为安",
+            f"若守住 {e20} 且主力资金回流 → 持有观察，不新增",
+            f"若反弹至 {e50} 附近滞涨 → 优先减仓",
+        ]
+    if action == "规避":
+        return [
+            f"均线{ma_align}，站上 {e20} 之前不参与",
+            f"若连续两根 60 分钟站稳 {e50} 且资金转正 → 才重新评估",
+            "持仓者反弹至短线均线附近 → 降低仓位，不恋战",
+        ]
+    return [
+        "方向未明，等待均线由纠缠转多头 + 资金转正",
+        f"若站上 {e20} 且回踩不破 → 列入关注",
+        "若跌破区间低点 → 转为规避",
+    ]
 
 
 def _judge(sector, tech):
-    """把技术位置 + 资金面合成为方向/动作/依据。"""
+    """把技术位置 + 资金面合成为方向/动作/依据/详情。"""
     pos = tech["pos_pct"]
     align = tech["ma_align"]
     rsi = tech["rsi"]
     mom = tech["mom"]
     vol = tech["vol_ratio"]
+    emas = tech["emas"]
+    last = tech["last"]
 
     main = float(sector.get("today_main") or 0)
     trend = sector.get("trend") or ""
@@ -126,11 +198,13 @@ def _judge(sector, tech):
         reasons.append(f"位置居中（近段分位 {pos:.0f}）")
     # 均线
     if align == "多头":
-        reasons.append("短中长期均线多头排列，趋势向上")
+        reasons.append("EMA20/50/60 多头排列，趋势向上")
     elif align == "空头":
-        reasons.append("均线空头排列，趋势向下")
+        reasons.append("EMA20/50/60 空头排列，趋势向下")
     else:
-        reasons.append("均线纠缠，方向未明")
+        reasons.append("EMA20/50/60 纠缠，方向未明")
+    for ln in tech["ema_lines"]:
+        reasons.append(f"现价在 {ln['label']}({ln['val']:.3f}) {ln['rel']} {ln['dev']:+.1f}%")
     # RSI
     if rsi is not None:
         if rsi >= 70:
@@ -164,6 +238,7 @@ def _judge(sector, tech):
     else:
         stance, action = "中性", "观望"
 
+    sup, res = tech["support"], tech["resistance"]
     return {
         "stance": stance,
         "action": action,
@@ -175,6 +250,14 @@ def _judge(sector, tech):
         "tf_used": tech["tf"],
         "asof": tech["asof"],
         "reasons": reasons,
+        "detail": {
+            "price": round(last, 4),
+            "ema": tech["ema_lines"],
+            "support": sup,
+            "resistance": res,
+            "range": {"high": round(tech["hi"], 4), "low": round(tech["lo"], 4)},
+            "playbook": _playbook(action, sup, res, emas, align),
+        },
     }
 
 
@@ -183,42 +266,52 @@ def analyze_sector(key, sector):
     import technical
     bars, tf = [], "60m"
     try:
-        bars = technical.fetch_intraday_cached(key, 60, datalen=80) or []
+        bars = technical.fetch_intraday_cached(key, 60, datalen=90) or []
     except Exception:
         bars = []
-    if len(bars) < CFG["min_bars_60m"]:
+    if len(bars) < CFG["min_bars"]:
         try:
-            bars = technical.fetch_kline_cached(key, datalen=80) or []
+            bars = technical.fetch_kline_cached(key, datalen=90) or []
         except Exception:
             bars = []
         tf = "1D"
 
-    if len(bars) < CFG["min_bars_1d"]:
+    if len(bars) < CFG["min_bars"]:
         return {"stance": "中性", "action": "数据不足", "pos_pct": None,
                 "ma_align": "—", "rsi": None, "mom": None, "vol_ratio": None,
-                "tf_used": tf, "asof": "", "reasons": ["K 线数据不足，无法研判"]}
+                "tf_used": tf, "asof": "", "reasons": ["K 线数据不足，无法研判"],
+                "detail": {"playbook": ["数据不足，暂无操作建议"]}}
 
     closes = [float(b["close"]) for b in bars]
     highs = [float(b["high"]) for b in bars]
     lows = [float(b["low"]) for b in bars]
     vols = [float(b.get("volume") or 0) for b in bars]
     win = CFG["pos_window_60m"] if tf == "60m" else CFG["pos_window_1d"]
-
     last = closes[-1]
+    hi, lo = max(highs[-win:]), min(lows[-win:])
     mom_bars = CFG["mom_bars"]
     mom = (last / closes[-1 - mom_bars] - 1) * 100 if len(closes) > mom_bars else 0.0
     vol_win = CFG["vol_window"]
     avg_vol = sum(vols[-vol_win:]) / min(len(vols), vol_win) if vols else 0
     vol_ratio = (vols[-1] / avg_vol) if avg_vol > 0 else 1.0
 
+    emas = _emas(closes)
+    sup, res = _support_resist(emas, last, hi, lo)
     tech = {
         "pos_pct": _position_pct(highs, lows, last, win),
-        "ma_align": _ma_align(closes)[0],
+        "ma_align": _ma_align(closes, emas),
         "rsi": _rsi(closes, CFG["rsi_period"]),
         "mom": mom,
         "vol_ratio": vol_ratio,
         "tf": tf,
         "asof": str(bars[-1].get("day") or ""),
+        "emas": emas,
+        "ema_lines": _ema_lines(emas, last),
+        "support": sup,
+        "resistance": res,
+        "last": last,
+        "hi": hi,
+        "lo": lo,
     }
     return _judge(sector, tech)
 
@@ -233,7 +326,8 @@ def build_positions(sectors):
             s["position"] = analyze_sector(key, s)
         except Exception as e:
             s["position"] = {"stance": "中性", "action": "研判失败",
-                             "reasons": [f"{type(e).__name__}"]}
+                             "reasons": [f"{type(e).__name__}"],
+                             "detail": {"playbook": ["研判失败，暂无操作建议"]}}
         p = s["position"]
         print(f"  [位置] {s['name']:<8} {p['stance']:<3} {p['action']:<10} "
               f"分位{p.get('pos_pct')} {p.get('tf_used')}")
@@ -250,3 +344,6 @@ if __name__ == "__main__":
         print(f"\n{s['name']} [{p['stance']}/{p['action']}] {p['tf_used']} {p['asof']}")
         for r in p["reasons"]:
             print("   -", r)
+        print("   [操作]")
+        for x in p.get("detail", {}).get("playbook", []):
+            print("     *", x)
