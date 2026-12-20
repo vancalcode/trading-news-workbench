@@ -433,7 +433,6 @@
   .pd-play-n{position:absolute;left:8px;top:8px;width:16px;height:16px;line-height:16px;text-align:center;border-radius:50%;background:var(--primary);color:#fff;font-size:9px;font-weight:700}
   .pd-why{margin:6px 0 0;padding-left:16px;color:var(--muted);line-height:1.6;font-size:9.5px;max-height:92px;overflow:auto}
   .pd-empty{color:var(--muted);font-size:10px;padding:6px}
-  .pd-foot{margin-top:9px;padding-top:7px;border-top:1px dashed var(--line);font-size:9px;color:var(--muted)}
   .stk-name-click{cursor:pointer;color:var(--primary)}
   .stk-name-click:hover{color:var(--accent);text-decoration:underline}
   .ff-spark{display:inline-flex;align-items:flex-end;gap:2px;height:26px;vertical-align:middle}
@@ -1527,8 +1526,7 @@ const HELP_DOCS={
       <li>研判引擎：ictpa.py + technical.py</li>
     </ul>
     <h4>刷新</h4><p>报价落盘后重算，另有每日 11 个定时巡检点（09:25~14:55）；前端每 30 秒拉取。</p>
-    <p>6 个标的卡片同屏平铺展示，不分组。卡片右上角「预警」只控制是否发邮件，不影响页面展示。</p>
-    <div class="note">研判是概率语言，不构成投资建议。</div>`},
+    <p>6 个标的卡片同屏平铺展示，不分组。卡片右上角「预警」只控制是否发邮件，不影响页面展示。</p>`},
   card:{title:"研判卡片字段",html:`
     <h4>字段说明</h4><ul>
       <li><b>立场</b>：偏多 / 中性 / 偏空，综合结构、均线、动量得出</li>
@@ -1540,8 +1538,7 @@ const HELP_DOCS={
       <li><b>机会 / 风险提示</b>：偏多时称「机会」，偏空时改称「风险提示」</li>
       <li><b>目标 / 失效</b>：预期到达位与逻辑失效位</li>
       <li><b>操作提示</b>：按立场生成的模板化推演</li>
-    </ul>
-    <div class="note">所有研判均为概率推演，不构成投资建议。</div>`},
+    </ul>`},
   hist:{title:"日频复盘 · 近 10 日",html:`
     <h4>作用</h4><p>回看近 10 个交易日的全市场量能、宽度、涨停、两融与当日信号，并对照次日表现，检验信号方向是否靠谱。</p>
     <h4>数据来源（只读 data-infra SQLite，不发网络请求）</h4><ul>
@@ -2472,13 +2469,12 @@ function renderPositionDetail(s){
           <div class="pd-vmain">${escHtml(action)}</div>
           <div class="pd-vdesc">${escHtml(verdictDesc)}</div>
         </div>
-        <div class="pd-sec-t">具体操作（若…则…，收盘确认 · 次日执行）</div>
+        <div class="pd-sec-t">具体操作</div>
         <div class="pd-plays">${play||'<div class="pd-empty">暂无操作建议</div>'}</div>
         <div class="pd-sec-t" style="margin-top:10px">判断依据</div>
         <ul class="pd-why">${why}</ul>
       </div>
     </div>
-    <div class="pd-foot">收盘后确认、次日开盘执行，不打板、不追盘中异动 · 辅助参考，不构成投资建议，不承诺收益</div>
   </div>`;
 }
 // 研判面板内绘制合成日 K（复用盯盘配色：涨红跌绿）
@@ -2712,7 +2708,7 @@ function renderFundFlow(d){
   body.innerHTML=`<table class="ff-table">
     <thead><tr>${headHtml}</tr></thead>
     <tbody>${rows}</tbody></table>
-    <div class="ff-legend"><span><b style="color:var(--red)">红柱/红字</b> = 资金净流入</span><span><b style="color:var(--green)">绿柱/绿字</b> = 资金净流出</span><span><b>点表头</b> 排序 · <b>点板块名</b> 看成分股 · <b>点个股</b> 看日 K</span><span><b>位置研判</b> = 成分股等权合成行业日 K（与涨跌幅同口径、本地计算）看位置分位/EMA20·50·60/RSI，结合资金给"可低吸 / 不追高 / 减仓 / 观望"，<b>点击展开看 K 线 + 大白话建议</b>；收盘确认、次日执行，辅助参考非投资建议</span><span><b>口径</b> = 板块成分=本地申万行业分类，主力净额为成分股 r0_net 加总，涨跌幅=成分股等权（前复权含分红） · <b>趋势</b> = 近3/5日主力净额 vs 前3/5日（带量级门槛，过滤小基数噪音）</span></div>`;
+    <div class="ff-legend"><span><b style="color:var(--red)">红</b> = 净流入 / <b style="color:var(--green)">绿</b> = 净流出</span><span><b>点表头</b> 排序 · <b>点板块</b> 看成分股 · <b>点个股</b> 看 K 线 · <b>点研判</b> 看详解</span></div>`;
   // 绘制展开的研判 K 线（DOM 挂载后）
   requestAnimationFrame(()=>{
     const sorted=sortedSectors(d);
