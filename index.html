@@ -385,17 +385,18 @@
   .ff-trend.strong-down{background:var(--green-bg);color:var(--green)}
   .ff-trend.down{background:#e0f2ea;color:#0f7a4d}
   .ff-trend.flat{background:var(--gray-bg);color:var(--muted)}
-  /* 位置研判：偏多红 / 中性灰 / 偏空绿（A股习惯），动作标签带周期角标 */
-  .ff-pos-label{font-size:10px;font-weight:700;padding:3px 7px;border-radius:5px;display:inline-block;white-space:nowrap;cursor:help;border-bottom:1px dotted transparent}
-  .ff-pos-label.bull{background:var(--red-bg);color:var(--red)}
-  .ff-pos-label.bear{background:var(--green-bg);color:var(--green)}
-  .ff-pos-label.neutral{background:var(--gray-bg);color:var(--muted)}
-  .ff-pos-label .tf{font-size:8px;font-weight:400;opacity:.7;margin-left:3px}
-  .ff-pos-label{cursor:pointer;border-bottom:1px dotted currentColor}
-  .ff-pos-label:hover{filter:brightness(.92)}
-  .ff-pos-label.expanded{box-shadow:0 0 0 1px currentColor}
-  /* 研判展开详情：左K线 + 右大白话建议（对齐盯盘弹窗风格） */
-  .ff-pos-detail-row>td{padding:0!important;background:#f6f2ea;border-bottom:1px solid var(--line)}
+  /* 位置研判：偏多红 / 中性灰 / 偏空绿（A股习惯），点击弹窗 */
+  .ff-pos-label{font-size:10px;font-weight:700;padding:3px 8px;border-radius:5px;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;cursor:pointer;border:1px solid transparent;line-height:1.5}
+  .ff-pos-label.bull{background:var(--red-bg);color:var(--red);border-color:var(--red-bg)}
+  .ff-pos-label.bear{background:var(--green-bg);color:var(--green);border-color:var(--green-bg)}
+  .ff-pos-label.neutral{background:var(--gray-bg);color:var(--muted);border-color:var(--gray-bg)}
+  .ff-pos-label::after{content:"›";font-size:13px;font-weight:400;line-height:1;opacity:.55}
+  .ff-pos-label:hover{filter:brightness(.95);border-color:currentColor}
+  /* 研判弹窗：复用盯盘风格，左K线 + 右大白话建议 */
+  .pd-mask{display:none;position:fixed;inset:0;z-index:91;background:rgba(10,22,38,.48);align-items:center;justify-content:center;padding:22px;backdrop-filter:blur(2px)}
+  .pd-mask.show{display:flex}
+  .pd-modal{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 24px 64px rgba(10,22,38,.28);width:min(1120px,96vw);max-height:92vh;display:flex;flex-direction:column;overflow:hidden}
+  .pd-modal .pd-wrap{overflow:auto;background:var(--surface)}
   .pd-wrap{padding:12px 14px;font-size:11px;background:var(--surface-2)}
   .pd-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
   .pd-title{font-size:12px;color:var(--primary);font-weight:700}
@@ -2400,7 +2401,7 @@ let fundFlowCache=null;          // 缓存完整资金流数据（含成分股�
 let stockSortKey="intensity";    // 成分股排序口径：intensity=资金强度(相对市值) / main_ratio=净占比 / main_net=绝对额
 let ffSort={key:"today_main",dir:-1}; // 板块表排序：默认按主力净额降序（新口径）
 const expandedSectors=new Set(); // 当前展开的板块 key（成分股）
-const expandedPos=new Set();     // 当前展开研判详情的板块 key
+let pdModalChart=null;           // 研判弹窗当前 K 线实例（关闭时销毁）
 function fmtYi(v){ const n=Number(v||0); return (n>=0?"+":"")+n.toFixed(2)+"亿"; }
 function clsOf(v){ return Number(v||0)>=0?"ff-pos":"ff-neg"; }
 function sparkline(days){
@@ -2434,9 +2435,9 @@ function renderPositionDetail(s){
   // 均线数值胶囊
   const emaPills=ema.map(x=>`<span class="pd-pill">${escHtml(x.label)}<b>${Number(x.val).toFixed(3)}</b></span>`).join("");
   const hasChart=(chart.bars&&chart.bars.length>0);
-  return `<div class="pd-wrap" data-pd-name="${escHtml(s.name)}" data-pd-chart-idx="${s._pdIdx}">
+  return `<div class="pd-wrap" data-pd-name="${escHtml(s.name)}">
     <div class="pd-bar">
-      <span class="pd-title">▸ ${escHtml(s.name)}<span class="pd-sub">位置研判详解 · ${escHtml(tf)} · 截至 ${escHtml(p.asof||'—')}</span></span>
+      <span class="pd-title">${escHtml(s.name)}<span class="pd-sub">位置研判 · ${escHtml(tf)} · 截至 ${escHtml(p.asof||'—')}</span></span>
       <span class="pd-pills">
         <span class="pd-pill">位置分位<b>${p.pos_pct!=null?Number(p.pos_pct).toFixed(0):'—'}</b></span>
         <span class="pd-pill">RSI<b>${p.rsi!=null?Number(p.rsi).toFixed(0):'—'}</b></span>
@@ -2515,6 +2516,44 @@ function pdDrawChart(host, chart){
   ch.timeScale().fitContent();
   host._pdChart=ch;
 }
+// 研判弹窗：点研判标签弹出，左K线+右建议，点遮罩/关闭/Esc 收起
+function pdEnsureDom(){
+  if(document.getElementById("pdMask")) return;
+  const el=document.createElement("div");
+  el.id="pdMask"; el.className="pd-mask";
+  el.innerHTML=`<div class="pd-modal" role="dialog" aria-label="研判详情">
+      <div class="kl-head"><div class="kl-title" id="pdModalTitle">研判详情</div>
+        <button class="kl-close" id="pdClose" title="关闭（Esc）">✕</button></div>
+      <div id="pdModalBody"></div>
+    </div>`;
+  document.body.appendChild(el);
+  document.getElementById("pdClose").addEventListener("click",closePositionModal);
+  el.addEventListener("click",e=>{ if(e.target===el) closePositionModal(); });
+}
+function openPositionModal(s){
+  pdEnsureDom();
+  const mask=document.getElementById("pdMask");
+  document.getElementById("pdModalTitle").textContent=s.name+" · 位置研判";
+  const body=document.getElementById("pdModalBody");
+  body.innerHTML=renderPositionDetail(s);
+  mask.classList.add("show");
+  requestAnimationFrame(()=>{
+    const host=body.querySelector("[data-pd-chart]");
+    if(host&&s.position&&s.position.detail&&s.position.detail.chart){
+      try{ pdDrawChart(host,s.position.detail.chart); }catch(e){ host.textContent="K 线绘制失败"; }
+    }
+  });
+}
+function closePositionModal(){
+  const mask=document.getElementById("pdMask");
+  if(!mask) return;
+  mask.classList.remove("show");
+  const host=mask.querySelector("[data-pd-chart]");
+  if(host&&host._pdChart){ try{host._pdChart.remove();}catch(e){} host._pdChart=null; }
+  const body=document.getElementById("pdModalBody");
+  if(body) body.innerHTML="";
+}
+document.addEventListener("keydown",e=>{ if(e.key==="Escape") closePositionModal(); });
 // 成分股明细表：按当前口径排序渲染
 function renderStockTable(s){
   const st=s.stocks;
@@ -2675,10 +2714,9 @@ function renderFundFlow(d){
     const isOpen=expandedSectors.has(s.key);
     const p=s.position||{};
     const stanceCls=p.stance==="偏多"?"bull":(p.stance==="偏空"?"bear":"neutral");
-    const posOpen=expandedPos.has(s.key);
     const posHtml=p.action&&p.action!=="数据不足"
-      ? `<span class="ff-pos-label ${stanceCls} ${posOpen?'expanded':''}" data-pos="${idx}" title="点击查看 EMA 详细研判">${escHtml(p.action)}<span class="tf">合成日K</span> ⓘ</span>`
-      : `<span class="ff-pos-label neutral" data-pos="${idx}" title="点击查看研判">${escHtml(p.action||"—")} ⓘ</span>`;
+      ? `<span class="ff-pos-label ${stanceCls}" data-pos="${idx}" title="点击查看研判详情">${escHtml(p.action)}</span>`
+      : `<span class="ff-pos-label neutral" data-pos="${idx}" title="点击查看研判">${escHtml(p.action||"—")}</span>`;
     rows+=`<tr class="ff-row" data-idx="${idx}">
       <td class="ff-name ${s.stocks?'clickable':''} ${isOpen?'open':''}" data-toggle="${idx}"><span class="caret">▸</span>${escHtml(s.name)}</td>
       <td>${posHtml}</td>
@@ -2690,9 +2728,6 @@ function renderFundFlow(d){
       <td>${d5}</td>
       <td>${sparkline(s.history_5d)}</td>
     </tr>`;
-    if(posOpen){
-      rows+=`<tr class="ff-pos-detail-row" data-posdetail="${idx}"><td colspan="9">${renderPositionDetail(Object.assign({},s,{_pdIdx:idx}))}</td></tr>`;
-    }
     if(isOpen){
       rows+=`<tr class="ff-detail-row" data-detail="${idx}"><td colspan="9">${renderStockTable(s)}</td></tr>`;
     }
@@ -2709,32 +2744,16 @@ function renderFundFlow(d){
     <thead><tr>${headHtml}</tr></thead>
     <tbody>${rows}</tbody></table>
     <div class="ff-legend"><span><b style="color:var(--red)">红</b> = 净流入 / <b style="color:var(--green)">绿</b> = 净流出</span><span><b>点表头</b> 排序 · <b>点板块</b> 看成分股 · <b>点个股</b> 看 K 线 · <b>点研判</b> 看详解</span></div>`;
-  // 绘制展开的研判 K 线（DOM 挂载后）
-  requestAnimationFrame(()=>{
-    const sorted=sortedSectors(d);
-    body.querySelectorAll("[data-pd-chart]").forEach(host=>{
-      const wrap=host.closest("[data-pd-chart-idx]");
-      const idx=wrap?Number(wrap.getAttribute("data-pd-chart-idx")):-1;
-      const s=sorted[idx];
-      if(s&&s.position&&s.position.detail&&s.position.detail.chart){
-        try{ pdDrawChart(host,s.position.detail.chart); }catch(e){ host.textContent="K 线绘制失败"; }
-      }
-    });
-  });
 }
 // 事件委托：点表头排序 / 点板块名展开 / 点成分股口径切换
 document.addEventListener("click",function(e){
   const t=e.target;
-  // 0. 位置研判点击展开/收起详情（按排序后索引取）
+  // 0. 位置研判点击弹窗（按排序后索引取）
   const posTag=t.closest("[data-pos]");
   if(posTag && fundFlowCache){
     const idx=Number(posTag.getAttribute("data-pos"));
     const s=sortedSectors(fundFlowCache)[idx];
-    if(s){
-      const key=s.key;
-      if(expandedPos.has(key)) expandedPos.delete(key); else expandedPos.add(key);
-      renderFundFlow(fundFlowCache);
-    }
+    if(s) openPositionModal(s);
     return;
   }
   // 1. 板块表头排序
