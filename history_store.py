@@ -161,11 +161,12 @@ def backfill(symbol, quote_key=None, force=False):
     quote_key: watchlist 的 key；OKX 标的形如 okx_BTC-USDT。
     返回 {period: count}。
     """
-    import technical
-    import okx
+    import markets
     key = quote_key or symbol
-    is_okx = key.startswith("okx_")
-    inst = key[4:] if is_okx else key
+    adapter = markets.for_key(key)
+    if adapter is None:
+        print(f"[历史库] 无法识别的市场标的 {symbol}")
+        return {}
     out = {}
     for period in PERIODS:
         # 按当前周期判断数据是否足够：不能因为日线有数据就跳过缺失的 5m/15m
@@ -173,20 +174,8 @@ def backfill(symbol, quote_key=None, force=False):
             out[period] = len(read_bars(symbol, period, 120))
             continue
         try:
-            if is_okx:
-                # OKX 的 60 分钟周期名是 1H，不是 60m
-                okx_bar = "1H" if period == "60m" else period
-                bars = okx.fetch_kline(inst, bar=okx_bar, limit=120)
-                src = "okx"
-            else:
-                if period == "1D":
-                    bars = technical.fetch_kline(key, datalen=BACKFILL_DATALEN["1D"])
-                else:
-                    bars = technical.fetch_intraday_kline(
-                        key, scale={"60m": 60, "15m": 15, "5m": 5}[period],
-                        datalen=BACKFILL_DATALEN[period])
-                src = "sina"
-            out[period] = upsert_bars(symbol, period, bars, src)
+            bars = adapter.fetch_kline(key, period, limit=BACKFILL_DATALEN[period], cached=False)
+            out[period] = upsert_bars(symbol, period, bars, adapter.kline_source)
         except Exception as e:
             print(f"[历史库] backfill 失败 {symbol} {period}: {type(e).__name__} {str(e)[:60]}")
             out[period] = 0
@@ -200,11 +189,12 @@ def sync_incremental(symbol, quote_key=None, force=False):
     避免每轮报价都打 4 个周期接口。
     """
     import time
-    import technical
-    import okx
+    import markets
     key = quote_key or symbol
-    is_okx = key.startswith("okx_")
-    inst = key[4:] if is_okx else key
+    adapter = markets.for_key(key)
+    if adapter is None:
+        print(f"[历史库] 无法识别的市场标的 {symbol}")
+        return {}
     ttl = {"1D": 1800, "60m": 300, "15m": 45, "5m": 20}
     st = {r["period"]: r for r in status(symbol)}
     result = {}
@@ -221,15 +211,7 @@ def sync_incremental(symbol, quote_key=None, force=False):
             except Exception:
                 pass
         try:
-            if is_okx:
-                okx_bar = "1H" if period == "60m" else period
-                bars = okx.fetch_kline_cached(inst, bar=okx_bar, limit=5)
-            else:
-                if period == "1D":
-                    bars = technical.fetch_kline_cached(key, datalen=5)
-                else:
-                    bars = technical.fetch_intraday_cached(
-                        key, scale={"60m": 60, "15m": 15, "5m": 5}[period], datalen=5)
+            bars = adapter.fetch_kline(key, period, limit=5, cached=True)
             result[period] = upsert_bars(symbol, period, bars, "incremental")
         except Exception as e:
             print(f"[历史库] 增量失败 {symbol} {period}: {type(e).__name__} {str(e)[:50]}")
@@ -313,8 +295,10 @@ def live_bar(quote, period, bars=None, symbol=""):
     if now is None:
         now = datetime.now()
 
-    is_okx = str(symbol).startswith("okx_")
-    if period != "1D" and not is_okx and not _cn_session(now):
+    import markets
+    adapter = markets.for_key(symbol)
+    is_cn = bool(adapter and adapter.id == "cn")
+    if period != "1D" and is_cn and not _cn_session(now):
         return None
 
     if period == "1D":
@@ -324,16 +308,16 @@ def live_bar(quote, period, bars=None, symbol=""):
         if bars and len(str(bars[-1].get("day") or "")) > 10:
             day = now.strftime("%Y-%m-%d 00:00:00")
     elif period == "60m":
-        slot = (now.replace(minute=0, second=0, microsecond=0) if is_okx
-                else _cn_bar_end(now, "60m"))
+        slot = (_cn_bar_end(now, "60m") if is_cn
+                else now.replace(minute=0, second=0, microsecond=0))
         day = slot.strftime("%Y-%m-%d %H:%M:%S")
     elif period == "15m":
-        slot = (now.replace(minute=(now.minute // 15) * 15, second=0, microsecond=0) if is_okx
-                else _cn_bar_end(now, "15m"))
+        slot = (_cn_bar_end(now, "15m") if is_cn
+                else now.replace(minute=(now.minute // 15) * 15, second=0, microsecond=0))
         day = slot.strftime("%Y-%m-%d %H:%M:%S")
     else:
-        slot = (now.replace(minute=(now.minute // 5) * 5, second=0, microsecond=0) if is_okx
-                else _cn_bar_end(now, "5m"))
+        slot = (_cn_bar_end(now, "5m") if is_cn
+                else now.replace(minute=(now.minute // 5) * 5, second=0, microsecond=0))
         day = slot.strftime("%Y-%m-%d %H:%M:%S")
 
     base = None
@@ -355,7 +339,7 @@ def live_bar(quote, period, bars=None, symbol=""):
             h = max(price, float(quote.get("high") or price))
             l = min(price, float(quote.get("low") or price))
             v = float(quote.get("volume") or 0)
-        elif not is_okx and day.endswith("09:30:00"):
+        elif is_cn and day.endswith("09:30:00"):
             # 当天第一根 5/15 分钟 K，用当日开盘价作为 open
             o = float(quote.get("open") or price)
             h = max(o, price)

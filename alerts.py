@@ -4,7 +4,7 @@
 
 设计原则：
   · 只在状态变化时触发（不重复报同一个压力位）
-  · 阈值按 ATR 校准（A股/OKX 两套）
+  · 阈值按 ATR 校准（A股 / 加密 / 美股，由 markets 适配器区分）
   · 每条规则独立冷却，状态落盘，重启不重复报
   · 触发后汇总成一封邮件，避免每 30 秒一封
 
@@ -27,6 +27,7 @@ from datetime import datetime
 
 import subs
 import cost_store
+import markets
 import position_advice
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -95,9 +96,13 @@ def _cn_session(now=None):
 
 
 def _in_session(key, a_stale=False):
-    if str(key).startswith("okx_"):
-        return True
-    return (not a_stale) and _cn_session()
+    """A股只在连续竞价时段评估；加密/美股由报价新鲜度（quote_stale）把关。"""
+    adapter = markets.for_key(key)
+    if adapter is None:
+        return False
+    if adapter.id == "cn":
+        return (not a_stale) and _cn_session()
+    return True
 
 
 def _fmt(x):
@@ -139,7 +144,10 @@ def _move(hist, ts, price, window):
 def _fast_move(v, st):
     c = _cfg("fast_move", {
         "window_seconds": 300, "atr_mult": 1.5, "min_pct": 1.0,
-        "okx_atr_mult": 2.0, "okx_min_pct": 1.5, "cooldown_seconds": 600,
+        "active_atr_mult": 2.0, "active_min_pct": 1.5,
+        # 兼容旧配置名（okx_* → active_*，覆盖加密与美股等非A股市场）
+        "okx_atr_mult": 2.0, "okx_min_pct": 1.5,
+        "cooldown_seconds": 600,
     })
     price = float(v.get("price") or 0)
     if price <= 0:
@@ -154,10 +162,11 @@ def _fast_move(v, st):
     if not best:
         return None
     window, mv = best
-    is_okx = str(v.get("key", "")).startswith("okx_")
+    mid = v.get("market_id") or markets.market_id_of(v.get("key")) or ""
+    active = mid != "cn"       # 加密/美股波动天然高于A股，走宽阈值
     atr_pct = float(v.get("atr_pct") or 0)
-    atr_mult = c["okx_atr_mult"] if is_okx else c["atr_mult"]
-    min_pct = c["okx_min_pct"] if is_okx else c["min_pct"]
+    atr_mult = c.get("active_atr_mult", c["okx_atr_mult"]) if active else c["atr_mult"]
+    min_pct = c.get("active_min_pct", c["okx_min_pct"]) if active else c["min_pct"]
     threshold = max(float(min_pct), atr_mult * atr_pct) if atr_pct > 0 else float(min_pct)
     if abs(mv) < threshold:
         return None
@@ -305,15 +314,18 @@ def _volume_price(v, st):
 
 def _amplitude_gap(v, st):
     c = _cfg("amplitude_gap", {
-        "amplitude_pct": 5.0, "okx_amplitude_pct": 8.0,
+        "amplitude_pct": 5.0, "active_amplitude_pct": 8.0,
+        "okx_amplitude_pct": 8.0,   # 旧配置名，兼容
         "gap_pct": 3.0, "cooldown_seconds": 1800,
     })
-    is_okx = str(v.get("key", "")).startswith("okx_")
+    mid = v.get("market_id") or markets.market_id_of(v.get("key")) or ""
+    active = mid != "cn"       # 加密/美股走高波动阈值，A股另判跳空
     amp = v.get("amplitude")
-    threshold = float(c["okx_amplitude_pct"] if is_okx else c["amplitude_pct"])
+    threshold = float(c.get("active_amplitude_pct", c["okx_amplitude_pct"])
+                      if active else c["amplitude_pct"])
     prev_amp = st.get("last_amplitude")
     text = None
-    # 只在振幅从阈值下方首次上穿时报；OKX 的 amplitude 是 24h 口径，
+    # 只在振幅从阈值下方首次上穿时报；非A股的 amplitude 是 24h 口径，
     # 否则服务一启动就会把所有高波动标的重复报一遍。
     if amp is not None:
         if prev_amp is not None and float(amp) >= threshold and float(prev_amp) < threshold:
@@ -324,7 +336,7 @@ def _amplitude_gap(v, st):
     if text:
         return text
 
-    if not is_okx:
+    if not active:
         op, pc = v.get("open"), v.get("prev_close")
         try:
             gap = (float(op) - float(pc)) / float(pc) * 100
@@ -485,7 +497,9 @@ def _make_alert(v, rule, level, text):
     if bull:
         trade = f"回踩 {_fmt(sup.get('low')) if sup else '关键支撑'} 企稳可关注做多；{vw.get('target') or '上看压力'}。跌破失效放弃。"
     elif bear:
-        act = "做空/减仓" if v.get("market") == "OKX" else "减仓/规避"
+        mid = v.get("market_id") or markets.market_id_of(v.get("key")) or ""
+        adapter = markets.get(mid)
+        act = "做空/减仓" if adapter and adapter.supports_short else "减仓/规避"
         trade = f"反弹至 {_fmt(res.get('high')) if res else '关键压力'} 受阻可关注{act}；{vw.get('target') or '下看支撑'}。站上失效放弃。"
     else:
         trade = ""
@@ -500,7 +514,9 @@ def _make_alert(v, rule, level, text):
 
     return {
         "key": v.get("key", ""), "name": v.get("name", v.get("key", "")),
-        "market": v.get("market", ""), "rule": rule,
+        "market": v.get("market", ""),
+        "market_id": v.get("market_id") or markets.market_id_of(v.get("key")) or "",
+        "rule": rule,
         "label": rule_label, "level": level,
         "text": text, "price": v.get("price"), "pct": v.get("pct"),
         "stance": vw.get("stance", ""), "score": vw.get("score", 0),
@@ -525,9 +541,10 @@ def evaluate(payload):
     推送口径（持仓盯盘）：
       · 只有记录了成本（持仓）的标的才推；
       · 每轮把技术面翻译成 6 档动作（止损/恐慌/减仓/加仓/做T/持有），
-        **只有动作档位相对上一轮发生变化时才推**；
-      · 动作变化后 10 分钟内再次变化，非 stop/panic 的会被节流；
-      · 开盘第一轮只记基线，不推「继续持有」。
+        关键位带滞回、动作走状态机：更紧急才立即切，降级要连续 3 轮 + 驻留 30 分钟；
+      · 「继续持有」不单独推送，风险档回落时改推一条「风险解除」；
+      · 止损当日锁定，不再推送任何动作；低成交量时段暂停加减仓/做T；
+      · 开盘/跨日第一轮只记基线。
     """
     if not CFG.get("enabled", True):
         return []
@@ -564,7 +581,8 @@ def evaluate(payload):
                     st["last_ts"] = now
                     st["history"] = []
                     st["fired"] = {}
-                    st["pending_action"] = None
+                    st["candidate_action"] = None
+                    st["candidate_rounds"] = 0
                 continue
             if st is None:
                 symbols[key] = {
@@ -573,7 +591,8 @@ def evaluate(payload):
                     "score": (v.get("view") or {}).get("score", 0),
                     "last_levels": v.get("levels") or {}, "fired": {},
                     "last_vol_ratio": _vol_ratio_of(v),
-                    "last_action": None, "last_action_push": 0, "pending_action": None,
+                    "last_action_push": 0, "action_state": None, "candidate_action": None,
+                    "candidate_rounds": 0, "stable_levels": {}, "stop_locked": False,
                 }
                 continue
 
@@ -583,7 +602,8 @@ def evaluate(payload):
                     "stance": (v.get("view") or {}).get("stance", ""),
                     "score": (v.get("view") or {}).get("score", 0),
                     "last_levels": v.get("levels") or {}, "fired": {},
-                    "last_vol_ratio": _vol_ratio_of(v), "pending_action": None,
+                    "last_vol_ratio": _vol_ratio_of(v), "candidate_action": None,
+                    "candidate_rounds": 0,
                 })
                 continue
 
@@ -596,7 +616,8 @@ def evaluate(payload):
                     "score": (v.get("view") or {}).get("score", 0),
                     "last_levels": v.get("levels") or {}, "fired": {},
                     "last_vol_ratio": _vol_ratio_of(v),
-                    "last_action": None, "last_action_push": 0, "pending_action": None,
+                    "last_action_push": 0, "action_state": None, "candidate_action": None,
+                    "candidate_rounds": 0, "stable_levels": {}, "stop_locked": False,
                 })
                 continue
 
@@ -638,57 +659,94 @@ def evaluate(payload):
                 if text:
                     events.append(_make_alert(v, rule, "P2", text))
 
-            # ---------- 持仓动作：翻译成大白话 + 动作变化才推 ----------
+            # ---------- 持仓动作：状态机 + 滞回 + 当日止损锁 ----------
             holding = holdings.get(key)
-            adv = position_advice.advise(v, holding, capital, events)
-            # 恐慌有粘性：一旦进入恐慌档，只要当日跌幅仍深（<= -3%），
-            # 不因为某一轮量比回落就切回「减仓」，避免恐慌/减仓来回跳
-            if st.get("last_action") == "panic" and adv["action"] == "trim" and adv["pct"] <= -3:
-                adv.update({
-                    "action": "panic", "label": position_advice.ACTION_LABEL["panic"],
-                    "tone": position_advice.ACTION_TONE["panic"],
-                    "headline": f"仍在恐慌下跌中（今日 {adv['pct']:+.1f}%），别追杀、别补仓，等反抽再处理",
-                    "risk": "这种位置割肉容易割在最低点；反抽无力再减",
-                })
-            # 刚止损 30 分钟内不提示加仓（防止止损后立刻又喊抄底）
-            if adv["action"] == "add" and now - float(st.get("last_stop_ts") or 0) < 1800:
-                adv.update({"action": "hold", "label": position_advice.ACTION_LABEL["hold"],
-                            "tone": position_advice.ACTION_TONE["hold"],
-                            "headline": "刚止损过，先观察，别急着加回来",
-                            "risk": "等重新站稳失效位上方、研判转多再说"})
+            act_cfg = position_advice._cfg()
+            today = datetime.fromtimestamp(now).strftime("%Y-%m-%d")
+            if st.get("action_date") != today:
+                # OKX 7×24 没有收盘断档，按本地日切重置动作状态与止损锁
+                st.update({"action_date": today, "action_state": None,
+                           "candidate_action": None, "candidate_rounds": 0,
+                           "last_action_push": 0, "stop_locked": False,
+                           "stable_levels": {}, "last_risk_push": 0,
+                           "last_report_text": "", "last_report_ts": 0})
+            adv = position_advice.advise(v, holding, capital, events, state={
+                "action": st.get("action_state"),
+                "stable_levels": st.get("stable_levels") or {},
+            })
+            st["stable_levels"] = adv.get("stable_levels") or {}
             st["last_advice"] = {"action": adv["action"], "label": adv["label"],
                                  "headline": adv["headline"]}
-            if holding and holding.get("cost"):
-                prev_action = st.get("last_action") or "hold"
-                if prev_action != adv["action"]:
-                    severe = adv["action"] in ("stop", "panic")
-                    # 非紧急动作要连续 2 轮确认，避免价格在阈值附近抖动导致来回推送
-                    if severe:
-                        confirmed = True
-                    elif st.get("pending_action") == adv["action"]:
-                        confirmed = True
-                    else:
-                        st["pending_action"] = adv["action"]
-                        confirmed = False
-                    if confirmed:
-                        last_push = float(st.get("last_action_push") or 0)
-                        if severe or now - last_push >= 600:
-                            reports.append(position_advice.to_report(adv))
-                            st["last_action"] = adv["action"]
-                            st["last_action_push"] = now
-                            st["pending_action"] = None
-                            if adv["action"] == "stop":
-                                st["last_stop_ts"] = now
-                            alerts.append({
-                                "key": key, "name": adv["name"], "market": adv["market"],
-                                "rule": "action_" + adv["action"], "label": adv["label"],
-                                "level": {"stop": "P0", "panic": "P1", "trim": "P1",
-                                          "add": "P1", "t": "P2", "hold": "P2", "observe": "P2"}[adv["action"]],
-                                "text": adv["headline"], "price": adv["price"], "pct": adv["pct"],
-                                "stance": adv["stance"], "score": adv["score"],
+
+            if holding and holding.get("cost") and not st.get("stop_locked"):
+                committed = st.get("action_state")
+                if committed is None:
+                    st["action_state"] = adv["action"]
+                    st["candidate_action"] = None
+                    st["candidate_rounds"] = 0
+                elif adv["action"] != committed:
+                    rank_new = position_advice.ACTION_RANK.get(adv["action"], 9)
+                    rank_old = position_advice.ACTION_RANK.get(committed, 9)
+                    escalate = rank_new < rank_old
+                    severe = escalate and adv["action"] in ("stop", "panic")
+                    need = 1 if severe else int(act_cfg.get("entry_confirm_rounds", 3))
+                    rounds = (int(st.get("candidate_rounds") or 0) + 1
+                              if st.get("candidate_action") == adv["action"] else 1)
+                    st["candidate_action"] = adv["action"]
+                    st["candidate_rounds"] = rounds
+                    dwell_ok = severe or (now - float(st.get("last_action_push") or 0)
+                                          >= float(act_cfg.get("min_dwell_seconds", 1800)))
+                    if rounds >= need and dwell_ok:
+                        # 「持有」不单独推送：风险档回落时改推一条「风险解除」
+                        reportable = (not adv.get("liquidity_paused")
+                                      and adv["action"] != "observe"
+                                      and (adv["action"] != "hold"
+                                           or committed in position_advice.RISK_ACTIONS))
+                        push_adv = adv
+                        if reportable and adv["action"] in ("hold", "add", "t") \
+                                and committed in position_advice.RISK_ACTIONS \
+                                and st.get("last_risk_push"):
+                            push_adv = dict(adv)
+                            stop_at = (adv.get("levels") or {}).get("stop")
+                            tail = f"跌破 {_fmt(stop_at)} 再处理" if stop_at else "继续看关键位"
+                            push_adv.update({
+                                "action": "relief", "label": position_advice.ACTION_LABEL["relief"],
+                                "tone": position_advice.ACTION_TONE["relief"],
+                                "headline": (f"风险信号已解除（此前：{position_advice.ACTION_LABEL.get(committed, committed)}），"
+                                             f"走势回到正常区间；继续持有，{tail}"),
                             })
+                        # 基线档位的风险没有被真正推送过，回落时也不该推「风险解除」
+                        if adv["action"] == "hold" and not st.get("last_risk_push"):
+                            reportable = False
+                        headline = push_adv["headline"]
+                        duplicate = (headline == st.get("last_report_text")
+                                     and now - float(st.get("last_report_ts") or 0) < 14400)
+                        if reportable and not duplicate:
+                            reports.append(position_advice.to_report(push_adv))
+                            alerts.append({
+                                "key": key, "name": push_adv["name"], "market": push_adv["market"],
+                                "market_id": push_adv.get("market_id") or markets.market_id_of(key) or "",
+                                "rule": "action_" + push_adv["action"], "label": push_adv["label"],
+                                "level": {"stop": "P0", "panic": "P1", "trim": "P1",
+                                          "add": "P1", "t": "P2", "relief": "P2",
+                                          "hold": "P2", "observe": "P2"}[push_adv["action"]],
+                                "text": push_adv["headline"], "price": push_adv["price"],
+                                "pct": push_adv["pct"], "stance": push_adv["stance"],
+                                "score": push_adv["score"],
+                            })
+                            st["last_action_push"] = now
+                            st["last_report_text"] = headline
+                            st["last_report_ts"] = now
+                            if adv["action"] in position_advice.RISK_ACTIONS:
+                                st["last_risk_push"] = now
+                            if adv["action"] == "stop":
+                                st["stop_locked"] = True   # 当日不再推送任何动作
+                        st["action_state"] = adv["action"]
+                        st["candidate_action"] = None
+                        st["candidate_rounds"] = 0
                 else:
-                    st["pending_action"] = None
+                    st["candidate_action"] = None
+                    st["candidate_rounds"] = 0
 
             st.update({
                 "last_price": price, "last_ts": now,

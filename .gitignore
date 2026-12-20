@@ -27,6 +27,7 @@ portfolio.json
 .monitor_snapshot.json
 .server.pid
 fund_flow.json
+sector_llm.json
 liquidity_history.json
 market_pulse.json
 monitor_log.json

@@ -3,8 +3,7 @@
 K 线数据接口（卡片点击弹窗用）
 
 统一走本地 K 线库 history_store（与研判同一份数据，避免"图和研判对不上"）：
-  · A股 / 指数 / ETF：新浪日线 + 分钟线，本地库不足时按需补齐
-  · OKX 标的：OKX V5 K 线
+  · 数据源由 markets/ 适配器提供（A股：新浪；加密货币/美股：OKX）
 最后一根用最新报价合成 live bar，与页面报价同一时刻。
 """
 import os
@@ -16,7 +15,6 @@ import history_store
 BASE = os.path.dirname(os.path.abspath(__file__))
 
 PERIODS = {"1D": "日线", "60m": "60分", "15m": "15分", "5m": "5分"}
-SCALE = {"60m": 60, "15m": 15, "5m": 5}
 
 
 def _load_json(name, default):
@@ -36,16 +34,12 @@ def latest_quote(key):
 
 
 def _fetch_period(key, period, limit):
-    """按需拉一个周期的 K 线。返回 (bars, source)。"""
-    if key.startswith("okx_"):
-        import okx
-        inst = key[4:]
-        bar = "1H" if period == "60m" else period     # OKX 的 60 分钟周期名是 1H
-        return okx.fetch_kline(inst, bar=bar, limit=limit), "okx"
-    import technical
-    if period == "1D":
-        return technical.fetch_kline(key, datalen=limit), "sina"
-    return technical.fetch_intraday_kline(key, SCALE[period], datalen=limit), "sina"
+    """按需拉一个周期的 K 线（由市场适配器决定数据源）。返回 (bars, source)。"""
+    import markets
+    adapter = markets.for_key(key)
+    if adapter is None:
+        raise ValueError(f"无法识别的市场标的：{key}")
+    return adapter.fetch_kline(key, period, limit=limit, cached=False), adapter.kline_source
 
 
 def available_periods(key):

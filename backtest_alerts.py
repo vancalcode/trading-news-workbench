@@ -28,7 +28,8 @@ if BASE not in sys.path:
 
 import history_store  # noqa: E402
 
-NAMES = {"sz300613": "富瀚微", "sh688018": "乐鑫科技"}
+NAMES = {"sz300613": "富瀚微", "sh688018": "乐鑫科技",
+         "okx_NVDA-USDT-SWAP": "NVDA", "okx_BTC-USDT": "BTC"}
 
 
 def _con():
@@ -52,7 +53,7 @@ def load_bars(con, key, period, date, upto=None, limit=5000):
              "close": r[4], "volume": r[5] or 0} for r in rows]
 
 
-def run_day(date, keys, verbose=True):
+def run_day(date, keys, verbose=True, interval="5m"):
     """重放一天，返回 [{time, key, name, events:[{level,label,text}], blocks}] 及推送计数。"""
     import alerts
     import watchlist_view
@@ -94,7 +95,7 @@ def run_day(date, keys, verbose=True):
 
     history_store.read_bars = _read_upto
 
-    day_bars = {k: load_bars(con, k, "5m", date) for k in keys}
+    day_bars = {k: load_bars(con, k, interval, date) for k in keys}
     day_bars = {k: [b for b in v if b["day"].startswith(date)] for k, v in day_bars.items()}
     prev_close = {}
     for k in keys:
@@ -125,6 +126,7 @@ def run_day(date, keys, verbose=True):
                 "open": o, "high": hi, "low": lo, "prev_close": pc,
                 "volume": vol, "amplitude": (hi - lo) / pc * 100,
                 "quote_date": date, "quote_time": t[11:],
+                "asof": t, "quote_stale": False, "quote_status": "实时", "age_seconds": 0,
             }
             try:
                 v = watchlist_view.analyze_one({"key": k, "name": NAMES.get(k, k)}, q, 0, 0)
@@ -157,8 +159,8 @@ def run_day(date, keys, verbose=True):
                     "block": blk,
                 })
     if verbose:
-        print(f"[{date}] 轮询 {len(slots)} 次，推送 {len(pushes)} 条（每标的每条一张卡）")
-    return {"date": date, "slots": len(slots), "pushes": pushes}
+        print(f"[{date}] {interval} 轮询 {len(slots)} 次，推送 {len(pushes)} 条（每标的每条一张卡）")
+    return {"date": date, "interval": interval, "slots": len(slots), "pushes": pushes}
 
 
 def build_report(results):
@@ -171,7 +173,7 @@ def build_report(results):
         by_key = {}
         for p in pushes:
             by_key.setdefault((p["key"], p["name"]), []).append(p)
-        lines = [f"全天 5 分钟轮询 {res['slots']} 次，共推送 {len(pushes)} 条"]
+        lines = [f"全天 {res.get('interval', '5m')} 轮询 {res['slots']} 次，共推送 {len(pushes)} 条"]
         if not pushes:
             lines.append("（无预警）")
         for (key, name), items in by_key.items():
@@ -216,7 +218,7 @@ def send_wecom(results):
     total = sum(len(r["pushes"]) for r in results)
     summary = [
         f"## 预警回测 · {results[0]['date'][5:]} ~ {results[-1]['date'][5:]}",
-        f"{datetime.now().strftime('%Y-%m-%d %H:%M')} · 当前规则 · 5 分钟轮询重放",
+        f"{datetime.now().strftime('%Y-%m-%d %H:%M')} · 当前规则 · {results[0].get('interval', '5m')} 轮询重放",
         "",
     ]
     for r in results:
@@ -227,7 +229,7 @@ def send_wecom(results):
         parts = " / ".join(f"{k} {len(v)} 条" for k, v in per.items()) or "无"
         summary.append(f"> **{d}** 轮询 {r['slots']} 次 → 推送 **{len(r['pushes'])}** 条（{parts}）")
     summary += [
-        "> 说明：每根 5 分钟 K 线收盘时评估一次；订阅全开；不含 AI 建议；",
+        f"> 说明：每根 {results[0].get('interval', '5m')} K 线收盘时评估一次；订阅全开；不含 AI 建议；",
         "> 一只标的命中多条规则合并为一张卡，多只各发各的。",
     ]
     sent = []
@@ -256,11 +258,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--date", action="append", required=True)
     ap.add_argument("--keys", default="sz300613,sh688018")
+    ap.add_argument("--interval", default="5m", choices=["5m", "15m", "60m"])
     ap.add_argument("--send", action="store_true", help="把汇总结果发到企业微信")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args()
     keys = [k.strip() for k in args.keys.split(",") if k.strip()]
-    results = [run_day(d, keys) for d in args.date]
+    results = [run_day(d, keys, interval=args.interval) for d in args.date]
     if args.json:
         slim = [{"date": r["date"], "slots": r["slots"],
                  "pushes": [{"time": p["time"], "key": p["key"], "name": p["name"],

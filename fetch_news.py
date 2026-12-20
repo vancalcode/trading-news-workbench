@@ -2,12 +2,12 @@
 """
 交易消息工作台 - 实时抓取管道（可每分钟轮询）
 
-数据源（全部为公开 HTTP 接口，脚本可直接调用，无需 MCP/TOKEN）：
-  1. 华尔街见闻 7x24 快讯  -> A股 + 全球宏观（带秒级时间戳、tags、score）
-  2. 新浪财经 7x24 直播    -> A股快讯（带精确时间）
-  3. Free Crypto News      -> BTC/加密（带来源、credibility）
+数据源按市场拆分在 news_sources/（全部为公开 HTTP 接口，无需 MCP/TOKEN）：
+  · cn.py    华尔街见闻 / 新浪7x24 / 同花顺7x24  -> A股 + 全球宏观
+  · crypto.py  Cointelegraph + Decrypt RSS       -> BTC/加密
+  · us.py / fx.py / futures.py                   -> 扩展占位，尚未接入
 
-流程：抓取 -> 规则过滤打分 -> 生成 news.json -> 工作台展示
+本文件只保留：抓取调度 -> 去重 -> 规则过滤打分 -> 生成 news.json。
 
 用法：
   python3 fetch_news.py              # 单次抓取
@@ -28,171 +28,19 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 with open(os.path.join(BASE, "filter_rules.json"), "r", encoding="utf-8") as f:
     RULES = json.load(f)
 
-UA = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36"}
+# 数据源已按市场拆分到 news_sources/：A股 / 加密 / 美股 / 外汇 / 期货。
+# 以下别名保留旧接口，供现有脚本或测试直接 import fetch_news.fetch_xxx。
+from news_sources import cn, crypto
+from news_sources.common import UA, fmt_time, get_json, rss_time, dedup_key
+from news_sources.registry import SOURCES, enabled_sources, by_market
 
+_rss_time = rss_time
+_fetch_crypto_rss = crypto.fetch_rss
+fetch_wallstreetcn = cn.fetch_wallstreetcn
+fetch_sina = cn.fetch_sina
+fetch_ths = cn.fetch_ths
+fetch_crypto = crypto.fetch_crypto
 
-def fmt_time(raw):
-    """把各源的时间统一成 'YYYY-MM-DD HH:MM:SS'；无法解析时原样返回"""
-    if not raw:
-        return ""
-    s = str(raw).strip()
-    # ISO: 2026-12-05T01:03:20Z / 2026-12-05T01:03:20+00:00
-    m = re.match(r"(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})(?::(\d{2}))?", s)
-    if m:
-        return f"{m.group(1)} {m.group(2)}:{m.group(3) or '00'}"
-    # 只有 HH:MM（无日期）——补今天，秒补00
-    m = re.match(r"^(\d{1,2}:\d{2})(?::(\d{2}))?$", s)
-    if m:
-        return f"{datetime.now().strftime('%Y-%m-%d')} {m.group(1).zfill(5)}:{m.group(2) or '00'}"
-    return s
-
-
-def get_json(url, timeout=12):
-    req = urllib.request.Request(url, headers=UA)
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return json.loads(r.read().decode("utf-8"))
-
-
-# ---------------- 数据源适配器 ----------------
-
-def fetch_wallstreetcn():
-    """华尔街见闻 7x24 快讯：A股 + 全球宏观"""
-    url = "https://api-one-wscn.awtmt.com/apiv1/content/lives?channel=global-channel&client=pc&limit=30"
-    try:
-        d = get_json(url)
-        items = d.get("data", {}).get("items", [])
-        out = []
-        for it in items:
-            title = (it.get("title") or "").strip()
-            text = (it.get("content_text") or "").strip()
-            if not title and not text:
-                continue
-            ts = it.get("display_time")
-            tstr = datetime.fromtimestamp(ts).strftime("%Y-%m-%d %H:%M:%S") if ts else ""
-            out.append({
-                "id": f"wscn-{it.get('id')}",
-                "title": title or text[:50],
-                "desc": text,
-                "source": "华尔街见闻",
-                "time": tstr,
-                "ts": float(ts) if ts else 0,
-                "url": f"https://wallstreetcn.com/live/{it.get('id')}" if it.get("id") else "",
-                "tickers": [s for s in (it.get("symbols") or []) if isinstance(s, str)][:5],
-                "heat": 0,
-                "wscn_score": float(it.get("score") or 0),
-                "type_hint": None,
-                "market_hint": None,
-            })
-        return out
-    except Exception as e:
-        print(f"  [华尔街见闻] 跳过: {type(e).__name__} {str(e)[:60]}", file=sys.stderr)
-        return []
-
-
-def fetch_sina():
-    """新浪财经 7x24 直播：A股快讯"""
-    url = "https://zhibo.sina.com.cn/api/zhibo/feed?page=1&page_size=30&zhibo_id=152&tag_id=0&dire=f&dpc=1"
-    try:
-        d = get_json(url)
-        lst = d.get("result", {}).get("data", {}).get("feed", {}).get("list", [])
-        out = []
-        for it in lst:
-            text = html.unescape(re.sub(r"<[^>]+>", "", it.get("rich_text") or "")).strip()
-            if not text:
-                continue
-            ct = it.get("create_time") or ""
-            out.append({
-                "id": f"sina-{it.get('id')}",
-                "title": text[:60],
-                "desc": text,
-                "source": "新浪7x24",
-                "time": fmt_time(ct),
-                "url": it.get("docurl") or "",
-                "tickers": [],
-                "heat": 0,
-                "type_hint": None,
-                "market_hint": None,
-            })
-        return out
-    except Exception as e:
-        print(f"  [新浪7x24] 跳过: {type(e).__name__} {str(e)[:60]}", file=sys.stderr)
-        return []
-
-
-# 加密新闻源：Cointelegraph 主源 + Decrypt 备源（均为公开 RSS，无需 API Key）
-# 原 cryptocurrency.cv/api/bitcoin 已失效（404），2026-12 移除。
-CRYPTO_RSS = [
-    ("Cointelegraph", "https://cointelegraph.com/rss"),
-    ("Decrypt", "https://decrypt.co/feed"),
-]
-CRYPTO_KW = re.compile(r"bitcoin|btc|ethereum|eth|crypto|etf|sec|binance|coinbase|blockchain|mining|halving|xrp|altcoin|stablecoin|defi", re.I)
-
-
-def _rss_time(s):
-    """RFC2822 (Sat, 05 Dec 2026 07:46:00 +0000) -> 'YYYY-MM-DD HH:MM:SS'。"""
-    if not s:
-        return ""
-    try:
-        from email.utils import parsedate_to_datetime
-        dt = parsedate_to_datetime(s)
-        if dt:
-            return dt.strftime("%Y-%m-%d %H:%M:%S")
-    except Exception:
-        pass
-    return fmt_time(s)
-
-
-def _fetch_crypto_rss(name, url):
-    """拉单个加密 RSS，返回统一格式消息列表；失败返回 []。"""
-    try:
-        req = urllib.request.Request(url, headers=UA)
-        with urllib.request.urlopen(req, timeout=12) as r:
-            raw = r.read().decode("utf-8", errors="ignore")
-        import xml.etree.ElementTree as ET
-        root = ET.fromstring(raw)
-        out = []
-        for i, it in enumerate(root.findall(".//item")):
-            title = (it.findtext("title") or "").strip()
-            if not title:
-                continue
-            desc = re.sub(r"<[^>]+>", "", it.findtext("description") or "").strip()[:300]
-            blob = title + " " + desc
-            if not CRYPTO_KW.search(blob):
-                continue
-            out.append({
-                "id": f"crypto-{name[:2]}-{i}-{hash(title)%100000}",
-                "title": title,
-                "desc": desc,
-                "source": name,
-                "time": _rss_time(it.findtext("pubDate")),
-                "url": (it.findtext("link") or "").strip(),
-                "tickers": ["BTC"] if re.search(r"bitcoin|btc", title, re.I) else (["ETH"] if re.search(r"ethereum|eth", title, re.I) else []),
-                "heat": 0,
-                "type_hint": None,
-                "market_hint": ["BTC"],
-                "category": "",
-            })
-        return out
-    except Exception as e:
-        print(f"  [{name} RSS] 跳过: {type(e).__name__} {str(e)[:60]}", file=sys.stderr)
-        return []
-
-
-def fetch_crypto():
-    """BTC/加密：Cointelegraph + Decrypt 双 RSS 源，去重合并。"""
-    out = []
-    seen = set()
-    for name, url in CRYPTO_RSS:
-        for m in _fetch_crypto_rss(name, url):
-            k = dedup_key(m)
-            if k and k in seen:
-                continue
-            seen.add(k)
-            out.append(m)
-    return out
-
-
-SOURCES = [fetch_wallstreetcn, fetch_sina, fetch_crypto]
 
 
 # ---------------- 过滤引擎（与 filter_rules.json 对齐） ----------------
@@ -212,12 +60,6 @@ def hit(text, words):
     return matched
 
 
-def dedup_key(msg):
-    """去重键：标题去掉【】包裹与标点后取前18字归一（同一事件多条快讯能合并）"""
-    t = msg.get("title", "")
-    t = re.sub(r"^【(.+?)】", r"\1", t)  # 去掉外层【】，保留内容
-    t = re.sub(r"[\s，。！？、：""''（）()【】·—-]", "", t)
-    return t[:18]
 
 
 def evaluate(msg):
@@ -320,10 +162,10 @@ def run(verbose=True, do_score=True, write=True):
     raw = []
     src_names = []
     source_status = {}   # 每个数据源的抓取成败，供前端区分"没消息"和"源挂了"
-    for fn in SOURCES:
-        label = {"fetch_wallstreetcn": "华尔街见闻", "fetch_sina": "新浪7x24", "fetch_crypto": "加密RSS(Cointelegraph+Decrypt)"}.get(fn.__name__, fn.__name__)
+    for src in enabled_sources():
+        label = src.label
         try:
-            got = fn()
+            got = src.fetch()
         except Exception as e:
             got = []
             print(f"  [{label}] 异常: {type(e).__name__} {e}", file=sys.stderr)
@@ -332,7 +174,7 @@ def run(verbose=True, do_score=True, write=True):
         if got:
             src_names.append(label)
         if verbose:
-            print(f"  [{fn.__name__}] {len(got)} 条")
+            print(f"  [{src.id}] {len(got)} 条")
 
     # 去重
     seen = set()

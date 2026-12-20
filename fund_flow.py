@@ -741,7 +741,7 @@ def build(force=False):
         if result["data_quality"]["local_price"]["status"] != "fresh":
             result["stale"] = True
 
-        need = max(HISTORY_DAYS, 10)
+        need = max(HISTORY_DAYS, 20)  # 近20日趋势图（3/5日窗口仍取前段，不受影响）
         for s in SECTORS:
             s["_members"] = sector_members[s["key"]]
             series = _sector_daily_series(conn, s, latest_date, need)
@@ -765,6 +765,11 @@ def build(force=False):
                     {"date": h["date"], "net": round(h["net"] / 1e8, 3),
                      "main": round(h["main"] / 1e8, 3)}
                     for h in series[:5]
+                ],
+                "trend_20d": [
+                    {"date": h["date"], "net": round(h["net"] / 1e8, 3),
+                     "main": round(h["main"] / 1e8, 3), "amount": round(h["amount"] / 1e8, 3)}
+                    for h in series[:20]
                 ],
             }
             item["stocks"] = build_stock_rank(s, flow_map, quotes, force=force)

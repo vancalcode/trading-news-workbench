@@ -214,9 +214,40 @@ def api_market_pulse_history():
 def api_fundflow():
     try:
         with open(os.path.join(BASE, "fund_flow.json"), "r", encoding="utf-8") as f:
-            return jsonify(json.load(f))
+            data = json.load(f)
+        # 附带最近一次 AI 排序研判（与 fund_flow 同数据日才生效）
+        try:
+            with open(os.path.join(BASE, "sector_llm.json"), "r", encoding="utf-8") as f:
+                llm = json.load(f)
+            if llm.get("rankings"):
+                data["llm"] = llm
+        except Exception:
+            pass
+        return jsonify(data)
     except Exception as e:
         return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@app.route("/api/sector/llm/refresh", methods=["POST"])
+def api_sector_llm_refresh():
+    """手动触发一次 AI 板块排序（调用 DeepSeek 并落库 data-infra）。"""
+    try:
+        import llm_sector
+        out = llm_sector.refresh(force=True)
+        return jsonify(out)
+    except Exception as e:
+        return jsonify({"ok": False, "error": f"{type(e).__name__}: {e}"}), 500
+
+
+@app.route("/api/sector/track")
+def api_sector_track():
+    """AI 排序快照的 T+N 回填命中率统计（读 data-infra）。"""
+    try:
+        import llm_sector
+        days = int(request.args.get("days") or 60)
+        return jsonify(llm_sector.track_summary(days=days))
+    except Exception as e:
+        return jsonify({"ok": False, "error": f"{type(e).__name__}: {e}"}), 500
 
 
 @app.route("/api/short-term")
@@ -474,12 +505,12 @@ def api_alerts_sub():
 
 @app.route("/api/watchlist/search")
 def api_watchlist_search():
-    """标的搜索：中文名/代码/前缀模糊匹配，供添加框自动补全。"""
+    """跨市场搜索：由 markets 注册表路由 A股/美股/加密（及未来的外汇/期货）适配器。"""
     try:
-        import okx
+        import markets
         q = request.args.get("q", "")
-        items = okx.search(q, limit=10)
-        return jsonify({"ok": True, "items": items})
+        items = markets.search(q, limit=10)
+        return jsonify({"ok": True, "items": items, "markets": markets.list_public()})
     except Exception as e:
         return jsonify({"ok": False, "items": [], "error": f"{type(e).__name__}: {e}"}), 500
 

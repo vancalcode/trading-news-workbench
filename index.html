@@ -483,6 +483,56 @@
   .ff-spark i.pos{background:var(--red)} .ff-spark i.neg{background:var(--green)}
   .ff-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:10px;color:var(--muted);padding:8px 0 0}
   .ff-legend b{font-weight:600}
+  .opp-badge[data-pos]{cursor:pointer;transition:filter .15s}
+  .opp-badge[data-pos]:hover{filter:brightness(.94)}
+  .tf-cell{cursor:pointer;white-space:nowrap}
+  .tf-cell:hover .ff-trend{text-decoration:underline}
+  .tf-spark{display:inline-flex;align-items:flex-end;gap:1px;height:22px;vertical-align:middle;margin-left:7px}
+  .tf-spark i{width:4px;border-radius:1px 1px 0 0;display:block;min-height:2px}
+  .tf-spark i.pos{background:var(--red)}.tf-spark i.neg{background:var(--green)}
+  .tf-caret{color:var(--muted);font-size:11px;margin-left:4px}
+  .tf-wrap{padding:12px 14px;background:var(--surface-2);font-size:11px}
+  .tf-pills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .tf-pill{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:3px 10px;font-size:10px;color:var(--muted)}
+  .tf-grid{display:grid;grid-template-columns:1.5fr .7fr;gap:12px}
+  @media(max-width:980px){.tf-grid{grid-template-columns:1fr}}
+  .tf-card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px}
+  .tf-chart{height:330px;width:100%}
+  .tf-tip{font-size:10px;color:var(--muted);padding-top:6px;font-variant-numeric:tabular-nums}
+  .tf-leg{font-size:10px;color:var(--muted);margin-bottom:6px}
+  .tf-stat{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px dashed var(--line)}
+  .tf-stat b{font-weight:600;font-variant-numeric:tabular-nums}
+  .ff-ai{padding:10px 16px;border-bottom:1px solid var(--line);background:#f5f8ff;font-size:11px;line-height:1.6}
+  .ff-ai-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+  .ff-ai-tag{background:var(--primary);color:#fff;border-radius:4px;padding:1px 6px;font-size:9.5px;font-weight:600}
+  .ff-ai-line{font-weight:600;color:var(--primary);font-size:12px}
+  .ff-ai-meta{color:var(--muted);font-size:10px;margin-left:auto;white-space:nowrap}
+  .ff-ai-sum{color:#3d4a5c}
+  .ff-ai-avoid{margin-top:4px;color:var(--muted);font-size:10.5px}
+  .ff-ai-chip{display:inline-block;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:0 6px;margin:0 4px 2px 0;font-size:10px}
+  .ff-ai-stocks-t{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);font-weight:600;color:var(--primary);font-size:10px}
+  .ff-ai-stocks{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:4px 10px}
+  .ff-ai-stk{display:flex;align-items:center;gap:5px;font-size:10px;min-width:0}
+  .ff-ai-stk-r{width:14px;height:14px;flex:none;border-radius:50%;background:var(--primary);color:#fff;text-align:center;line-height:14px;font-size:9px}
+  .ff-ai-stk-n{cursor:pointer;color:var(--primary);font-weight:600;white-space:nowrap}
+  .ff-ai-stk-n:hover{text-decoration:underline}
+  .ff-ai-stk-n em{font-style:normal;color:var(--muted);font-weight:400;margin-left:3px;font-size:9px}
+  .ff-ai-stk-s{color:var(--muted);white-space:nowrap}
+  .ff-ai-rel{width:30px;height:4px;flex:none;border-radius:2px;background:var(--line);overflow:hidden}
+  .ff-ai-rel i{display:block;height:100%;background:var(--primary)}
+  .ff-ai-stk-w{color:#3d4a5c;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+  .ai-dir{display:inline-block;border-radius:4px;padding:1px 5px;font-size:9.5px;font-weight:600;white-space:nowrap}
+  .ai-dir.bull{background:#fdeceb;color:#c0392b}.ai-dir.neu{background:#f0f2f5;color:#5f6b7a}.ai-dir.bear{background:#eaf6ee;color:#1e8449}
+  .ai-delta{font-size:9.5px;margin-left:3px}
+  .ai-delta.up{color:var(--red)}.ai-delta.down{color:var(--green)}.ai-delta.flat{color:var(--muted)}
+  .ai-cat-cell{max-width:250px;text-align:left!important;white-space:normal!important;line-height:1.45}
+  .ai-cat{color:#3d4a5c;font-size:10.5px}
+  .ai-panel{margin:8px 10px 0;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+  .ai-panel-t{font-size:10.5px;font-weight:600;color:var(--primary);margin-bottom:4px}
+  .ai-panel-row{font-size:10.5px;color:#3d4a5c;line-height:1.6}
+  .ai-panel-row b{color:var(--primary)}
+  .ai-stk{display:inline-block;margin:2px 6px 2px 0;padding:1px 6px;border-radius:4px;background:var(--surface-2);font-size:10px}
+  .ai-stk em{font-style:normal;color:var(--muted);margin-left:4px}
   .ff-name.clickable{cursor:pointer;user-select:none;color:var(--primary)}
   .ff-name.clickable:hover{color:var(--accent)}
   .ff-name .caret{display:inline-block;width:12px;color:var(--muted);font-size:9px;transition:transform .15s}
@@ -1043,15 +1093,17 @@
       <section class="tab-pane" id="pane-fund">
         <div class="ff-panel">
           <div class="ff-head">
-            <h2><span class="ico"></span>板块观察 <span class="ff-sub">资金持续性 · 价格确认 · 行业位置 · 用来筛选下一步值得研究的方向</span></h2>
+            <h2><span class="ico"></span>板块观察</h2>
             <div class="ff-actions">
               <span class="ff-upd" id="ffUpd">—</span>
               <span class="ff-data-date" id="ffDataDate">—</span>
+              <button class="btn" id="ffAiBtn" title="调用 DeepSeek 综合资金、位置、新闻与涨停原因重排 31 个行业">✦ AI 研判</button>
               <button class="btn" id="ffRefreshBtn">↻ 更新板块数据</button>
               <button class="btn-ghost" id="pmJumpBtn">← 查看盘前简报</button>
             </div>
           </div>
           <div class="sector-summary" id="ffSummary"></div>
+          <div class="ff-ai" id="ffAiBanner" hidden></div>
           <div class="ff-body" id="ffBody">
             <div class="mon-empty">板块数据加载中…</div>
           </div>
@@ -1200,7 +1252,7 @@ const TABS={
   news:{title:"消息工作台",sub:"A股 / 科技 / BTC 三线的消息聚合与资金流动性监控"},
   monitor:{title:"盯盘中心",sub:"全市场脉搏 + 标的研判"},
   stock:{title:"持仓盯盘",sub:"我的持仓 · 动作建议 / 盈亏 / 仓位 同一时点"},
-  fund:{title:"板块观察",sub:"按资金持续性、行业位置与价格确认筛选观察方向"},
+  fund:{title:"板块观察",sub:"资金趋势 · 观察状态 · 个股机会"},
   short:{title:"短线机会",sub:"市场情绪 + 热点概念 + 板块机会 + 个股资金，筛出后排观察名单"},
   premarket:{title:"盘前简报",sub:"盘前 3 分钟：关注板块 / 异动个股 / 风险提示"}
 };
@@ -1992,7 +2044,7 @@ function renderWatchlist(d){
       +(d.market_pct!=null?` · 大盘 ${Number(d.market_pct)>=0?"+":""}${Number(d.market_pct).toFixed(2)}%`:"");
   }
   if(!stocks.length){
-    box.innerHTML='<div class="wl-empty-hint">暂无自选股。在上方输入 6 位代码添加，例如 600519（贵州茅台）、000001（平安银行）、300750（宁德时代）。</div>';
+    box.innerHTML='<div class="wl-empty-hint">暂无自选股。在上方搜索或输入代码添加：A股 600519，美股 NVDA，加密 BTC。</div>';
     return;
   }
   const keys=stocks.map((s,i)=>({key:s.key,i}))
@@ -2006,6 +2058,10 @@ function renderWatchlist(d){
   const cards=keys.map(k=>{
     const v=views[k]; if(!v) return "";
     const vw=v.view||{}, m=v.metrics||{};
+    // 市场归属由后端 markets 适配器给出，前端不再按 OKX 前缀猜测
+    const mid=v.market_id||"";
+    const canShort=mid==="crypto"||mid==="us";
+    const marketTag=v.market||(mid==="us"?"美股":mid==="crypto"?"加密":mid==="cn"?"A股":"未分类");
     const gate=v.decision_gate||{};
     const gateReasons=(gate.reasons||[]).join("；");
     const stance=vw.stance||"中性";
@@ -2043,7 +2099,7 @@ function renderWatchlist(d){
       actTxt=`回踩 ${sup0?fmtMa(sup0.low):"关键支撑"} 附近企稳可关注做多机会；${vw.target||"上看前方压力"}。跌破失效位则放弃。`;
     }else if(stance.includes("偏空")){
       actCls="bear";
-      const act=v.market==="OKX"?"做空/减仓":"减仓/规避";
+      const act=canShort?"做空/减仓":"减仓/规避";
       actTxt=`反弹至 ${res0?fmtMa(res0.high):"关键压力"} 附近受阻可关注${act}；${vw.target||"下看前方支撑"}。站上失效位则放弃。`;
     }else{
       actTxt=`方向未明，区间内高抛低吸为主，等 ${(v.structure||{}).event||"结构突破"} 给出方向再跟进；不追单。`;
@@ -2057,7 +2113,7 @@ function renderWatchlist(d){
     const costRec=costs[k]||{}, cost=Number(costRec.cost||0), side=costRec.side==="short"?"short":"long";
     const shares=Number(costRec.shares||0), dir=side==="short"?-1:1;
     const cap=Number(d.capital||0);
-    const sideBtn=(v.market==="OKX")?`<button class="cost-side${side==="short"?" short":""}" data-side="${escHtml(k)}" title="${side==="long"?"当前按做多计算，点击切换做空":"当前按做空计算，点击切换做多"}">${side==="long"?"多":"空"}</button>`:"";
+    const sideBtn=canShort?`<button class="cost-side${side==="short"?" short":""}" data-side="${escHtml(k)}" title="${side==="long"?"当前按做多计算，点击切换做空":"当前按做空计算，点击切换做多"}">${side==="long"?"多":"空"}</button>`:"";
     const sharesInput=`<span class="wl-shares">股数 <input type="number" step="1" min="0" data-shares="${escHtml(k)}" placeholder="可选" value="${shares||""}" title="持仓股数：填了可算浮亏金额、做T收益与仓位占比"></span>`;
     let costRow=`<div class="wl-cost">成本 <input type="number" step="0.001" data-cost="${escHtml(k)}" placeholder="填写成本" title="填写成本价后算盈亏、生成动作建议">${sideBtn}${sharesInput}</div>`;
     if(cost>0&&v.price>0){
@@ -2087,7 +2143,7 @@ function renderWatchlist(d){
     </div>`:"";
     return `<div class="ta-card" data-key="${escHtml(k)}">
       <div class="ta-card-h">
-        <span class="tn">${escHtml(v.name)}<span class="ta-tag">${v.market==="OKX"?"OKX":"A股"}</span> <span class="quality-chip ${v.quote_stale?"warn":"ok"}" title="${escHtml(v.quote_source||"")} · ${escHtml(v.asof||"")}">${v.quote_stale?"行情延迟":"实时行情"}</span> <button class="wl-del" data-del="${escHtml(k)}" title="删除自选股">✕</button></span>
+        <span class="tn">${escHtml(v.name)}<span class="ta-tag">${escHtml(marketTag)}</span> <span class="quality-chip ${v.quote_stale?"warn":"ok"}" title="${escHtml(v.quote_source||"")} · ${escHtml(v.asof||"")}">${v.quote_stale?"行情延迟":"实时行情"}</span> <button class="wl-del" data-del="${escHtml(k)}" title="删除自选股">✕</button></span>
         <span class="tpx"><span class="tv-px">${fmtMa(v.price)}</span> <b class="tv-pct" style="color:${pctCls}">${fmtPct(v.pct)}</b></span>
         <span class="ta-stance ${sCls}">${escHtml(stance)}</span>
         ${subBtn("watchlist",k)}
@@ -2471,6 +2527,8 @@ let fundFlowCache=null;          // 缓存完整资金流数据（含成分股�
 let stockSortKey="intensity";    // 成分股排序口径：intensity=资金强度(相对市值) / main_ratio=净占比 / main_net=绝对额
 let ffSort={key:"opportunity_score",dir:-1}; // 默认展示观察优先级
 let ffFilter="all";
+let sectorLlm=null;        // 最近一次 AI 板块排序（/api/fundflow 附带）
+let ffSortTouched=false;   // 用户手动点过排序后不再自动切到 AI 排序
 const expandedSectors=new Set(); // 当前展开的板块 key（成分股）
 let pdModalChart=null;           // 研判弹窗当前 K 线实例（关闭时销毁）
 function fmtYi(v){ const n=Number(v||0); return (n>=0?"+":"")+n.toFixed(2)+"亿"; }
@@ -2624,7 +2682,120 @@ function closePositionModal(){
   const body=document.getElementById("pdModalBody");
   if(body) body.innerHTML="";
 }
-document.addEventListener("keydown",e=>{ if(e.key==="Escape") closePositionModal(); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"){ closePositionModal(); closeTrendModal(); } });
+
+// ===== 近20日资金趋势：表格迷你柱 + 点击弹窗 =====
+function trendSpark(s){
+  const days=[...(s.trend_20d||[])].reverse();
+  if(!days.length) return "";
+  const vals=days.map(d=>Number(d.main)||0);
+  const max=Math.max(1,...vals.map(Math.abs));
+  return `<span class="tf-spark">${vals.map((v,i)=>`<i class="${v>=0?"pos":"neg"}" style="height:${Math.max(2,Math.abs(v)/max*20)}px" title="${escHtml(days[i].date)} ${fmtYi(v)}"></i>`).join("")}</span>`;
+}
+function trendRows(s){
+  const days=[...(s.trend_20d||[])].reverse();
+  let acc=0;
+  return days.map(d=>{
+    const main=Number(d.main)||0; acc+=main;
+    return {time:d.date, main, cum:acc};
+  });
+}
+function renderTrendDetail(s){
+  const rows=trendRows(s);
+  const sum20=rows.length?rows[rows.length-1].cum:0;
+  const sum5=rows.slice(-5).reduce((a,b)=>a+b.main,0);
+  const prev5=rows.slice(-10,-5).reduce((a,b)=>a+b.main,0);
+  let streak=0;
+  for(let i=rows.length-1;i>=0;i--){ if(rows[i].main>0) streak++; else break; }
+  const maxIn=rows.reduce((m,r)=>!m||r.main>m.main?r:m,null);
+  const maxOut=rows.reduce((m,r)=>!m||r.main<m.main?r:m,null);
+  const stats=[
+    ["20日累计主力",fmtYi(sum20)],["近5日累计",fmtYi(sum5)],["前5日累计",fmtYi(prev5)],
+    ["今日主力",fmtYi(s.today_main)],["连续净流入",streak+" 日"],
+    ["最大单日流入",maxIn?maxIn.time+" "+fmtYi(maxIn.main):"—"],
+    ["最大单日流出",maxOut?maxOut.time+" "+fmtYi(maxOut.main):"—"],
+    ["资金趋势",escHtml(s.trend||"—")],
+  ];
+  return `<div class="tf-wrap">
+    <div class="tf-pills"><span class="tf-pill">${escHtml(s.name)}</span><span class="tf-pill">数据 ${escHtml(s.date||"—")}</span><span class="tf-pill">${rows.length} 个交易日</span></div>
+    <div class="tf-grid">
+      <div class="tf-card">
+        <div class="tf-leg">柱=每日主力净额（红流入 / 绿流出） · 线=累计主力净额</div>
+        <div class="tf-chart" data-tf-chart></div>
+        <div class="tf-tip" data-tf-tip></div>
+      </div>
+      <div class="tf-card">
+        ${stats.map(([k,v])=>`<div class="tf-stat"><span>${k}</span><b>${v}</b></div>`).join("")}
+      </div>
+    </div>
+  </div>`;
+}
+function drawTrendChart(host, s, tipEl){
+  const LC=window.LightweightCharts;
+  const rows=trendRows(s);
+  if(!LC||!rows.length){ host.textContent="暂无趋势数据"; return; }
+  const ch=LC.createChart(host,{
+    autoSize:true,
+    layout:{background:{type:LC.ColorType.Solid,color:"#fbf8f2"},textColor:"#5f574e",
+      fontFamily:'"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif',fontSize:10,attributionLogo:false},
+    grid:{vertLines:{color:"#e8e0d3"},horzLines:{color:"#e8e0d3"}},
+    rightPriceScale:{borderColor:"#ddd3c4",minimumWidth:58},
+    timeScale:{borderColor:"#ddd3c4",timeVisible:false,secondsVisible:false},
+    crosshair:{mode:LC.CrosshairMode.Normal},
+    localization:{priceFormatter:p=>Number(p).toFixed(2)+"亿"},
+  });
+  const bars=ch.addSeries(LC.HistogramSeries,{
+    priceFormat:{type:"price",precision:2},priceLineVisible:false,lastValueVisible:false,
+  });
+  bars.setData(rows.map(r=>({time:r.time,value:r.main,color:r.main>=0?"#a32b1e":"#1b6647"})));
+  try{
+    const line=ch.addSeries(LC.LineSeries,{priceScaleId:"",color:"#2f6fa8",lineWidth:2,
+      priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
+    line.setData(rows.map(r=>({time:r.time,value:r.cum})));
+  }catch(e){}
+  ch.timeScale().fitContent();
+  const byTime=new Map(rows.map(r=>[r.time,r]));
+  ch.subscribeCrosshairMove(p=>{
+    const t=p&&p.time?String(p.time):"";
+    const r=byTime.get(t);
+    if(tipEl) tipEl.textContent=r?`${t} · 当日 ${fmtYi(r.main)} · 累计 ${fmtYi(r.cum)}`:"";
+  });
+  host._tfChart=ch;
+}
+function tfEnsureDom(){
+  if(document.getElementById("tfMask")) return;
+  const el=document.createElement("div");
+  el.id="tfMask"; el.className="pd-mask";
+  el.innerHTML=`<div class="pd-modal" role="dialog" aria-label="资金趋势详情">
+      <div class="kl-head"><div class="kl-title" id="tfModalTitle">资金趋势</div>
+        <button class="kl-close" id="tfClose" title="关闭（Esc）">✕</button></div>
+      <div id="tfModalBody"></div>
+    </div>`;
+  document.body.appendChild(el);
+  document.getElementById("tfClose").addEventListener("click",closeTrendModal);
+  el.addEventListener("click",e=>{ if(e.target===el) closeTrendModal(); });
+}
+function openTrendModal(s){
+  tfEnsureDom();
+  const mask=document.getElementById("tfMask");
+  document.getElementById("tfModalTitle").textContent=s.name+" · 近20日资金趋势";
+  const body=document.getElementById("tfModalBody");
+  body.innerHTML=renderTrendDetail(s);
+  mask.classList.add("show");
+  requestAnimationFrame(()=>{
+    const host=body.querySelector("[data-tf-chart]");
+    if(host){ try{ drawTrendChart(host,s,body.querySelector("[data-tf-tip]")); }catch(e){ host.textContent="趋势图绘制失败"; } }
+  });
+}
+function closeTrendModal(){
+  const mask=document.getElementById("tfMask");
+  if(!mask) return;
+  mask.classList.remove("show");
+  const host=mask.querySelector("[data-tf-chart]");
+  if(host&&host._tfChart){ try{host._tfChart.remove();}catch(e){} host._tfChart=null; }
+  const body=document.getElementById("tfModalBody");
+  if(body) body.innerHTML="";
+}
 // 成分股明细表：按当前口径排序渲染
 function renderStockTable(s){
   const st=s.stocks;
@@ -2644,7 +2815,15 @@ function renderStockTable(s){
     <td>${Number(r.amount).toFixed(2)}亿</td>
     <td>${Number(r.turnover).toFixed(1)}%</td>
   </tr>`).join("");
-  return `<div class="stk-wrap">
+  const ai=s._llm;
+  const aiHtml=ai?`<div class="ai-panel">
+    <div class="ai-panel-t">AI 研判 · ${escHtml(ai.direction||"中性")}${ai.confidence!=null?" · 置信度 "+Number(ai.confidence).toFixed(0):""} · 规则第 ${ai.rule_rank} 名 → AI 第 ${ai.llm_rank} 名</div>
+    <div class="ai-panel-row"><b>催化</b>：${escHtml(ai.catalyst||"—")}</div>
+    <div class="ai-panel-row"><b>理由</b>：${escHtml(ai.reason||"—")}</div>
+    <div class="ai-panel-row"><b>风险</b>：${escHtml(ai.risk||"—")}</div>
+    ${(ai.stocks&&ai.stocks.length)?`<div class="ai-panel-row"><b>关注个股</b>：${ai.stocks.map(x=>`<span class="ai-stk">${escHtml(x.name)} <em>${escHtml(x.role||"")} · ${escHtml(x.why||"")}</em></span>`).join("")}</div>`:""}
+  </div>`:"";
+  return aiHtml+`<div class="stk-wrap">
     <div class="stk-bar">
       <span class="stk-title">▸ ${escHtml(s.name)} · 成分股相对资金流 Top${list.length}</span>
       <span class="stk-method">默认按「资金强度」排序（已剔除市值大小影响）· 点右侧切换口径对比</span>
@@ -2670,11 +2849,18 @@ const FF_COLS=[
   {key:"change",label:"今日涨跌",sortable:true},
   {key:"d3",label:"近3日(对比前3日)",sortable:"d3.recent"},
   {key:"d5",label:"近5日(对比前5日)",sortable:"d5.recent"},
-  {key:"position",label:"行业位置",sortable:"_stanceRank"},
 ];
+const FF_AI_COLS=[
+  {key:"llm_rank",label:"AI排名",sortable:"llm_rank"},
+  {key:"llm_catalyst",label:"AI 催化 / 研判",sortable:false},
+];
+function ffCols(){
+  if(!sectorLlm) return FF_COLS;
+  return [FF_COLS[0],...FF_AI_COLS,...FF_COLS.slice(1)];
+}
 function getSortVal(s,key){
+  if(key==="llm_rank") return s._llm? -Number(s._llm.llm_rank||999) : -999;
   if(key==="_trendRank") return ({持续增强:5,转为增强:4,增强:4,震荡:0,持平:0,转为减弱:-4,减弱:-4,持续减弱:-5})[s.trend]||0;
-  if(key==="_stanceRank") return ({可低吸:2,偏多:2,"不追高·等回踩":0,观望:0,中立:0,"减仓警惕":-2,规避:-2})[(s.position||{}).action]||0;
   if(key==="opportunity.status") return (s.opportunity||{}).status||"";
   if(key.includes(".")){ const [a,b]=key.split("."); return Number(s[a]?.[b]||0); }
   if(key==="name") return s.name;
@@ -2766,12 +2952,50 @@ async function loadPremarketConfig(){
       <span class="pm-cfg-note">修改位置：monitor_rules.json → fund_flow.premarket</span>`;
   }catch(e){}
 }
+function renderAiBanner(){
+  const el=document.getElementById("ffAiBanner"); if(!el) return;
+  if(!sectorLlm){ el.hidden=true; el.innerHTML=""; return; }
+  const l=sectorLlm;
+  const avoid=(l.avoid||[]).map(a=>`<span class="ff-ai-chip"><b style="color:var(--green)">规避</b> ${escHtml(a.name)}${a.reason?" · "+escHtml(a.reason):""}</span>`).join("");
+  const stockInfo={};
+  (fundFlowCache?.sectors||[]).forEach(s=>((s.stocks||{}).top||[]).forEach(x=>{ if(x.code) stockInfo[x.code]=x; }));
+  const top5=(l.top5_stocks||[]).map((x,i)=>{
+    const q=stockInfo[x.code]||{};
+    const rel=Math.max(0,Math.min(100,Number(x.relevance)||0));
+    return `<div class="ff-ai-stk">
+      <span class="ff-ai-stk-r">${i+1}</span>
+      <span class="ff-ai-stk-n" data-kline="${escHtml(x.code)}" data-kn="${escHtml(x.name)}" data-kp="${Number(q.price)||0}" data-kc="${Number(q.change)||0}" title="点击查看日 K 线">${escHtml(x.name)}<em>${escHtml((x.code||"").replace(/^(sh|sz|bj)/,""))}</em></span>
+      <span class="ff-ai-stk-s">${escHtml(x.sector||"—")}</span>
+      <span class="ff-ai-rel"><i style="width:${rel}%"></i></span><b>${rel}</b>
+      <span class="ff-ai-stk-w" title="${escHtml(x.why||"")}">${escHtml(x.why||"")}</span>
+    </div>`;
+  }).join("");
+  el.hidden=false;
+  el.innerHTML=`<div class="ff-ai-head">
+      <span class="ff-ai-tag">AI 排序</span>
+      <span class="ff-ai-line">${escHtml(l.main_line||"")}</span>
+      <span class="ff-ai-meta">${escHtml(l.model||"")} · 生成 ${escHtml((l.updated_at||"").slice(5,16))} · 新闻 ${Number(l.news_count||0)} 条${l.fallback?" · 已降级为规则排序":""}</span>
+    </div>
+    ${l.summary?`<div class="ff-ai-sum">${escHtml(l.summary)}</div>`:""}
+    ${top5?`<div class="ff-ai-stocks-t">关联个股 Top5</div><div class="ff-ai-stocks">${top5}</div>`:""}
+    ${avoid?`<div class="ff-ai-avoid">${avoid}</div>`:""}`;
+}
 function renderFundFlow(d){
   const body=document.getElementById("ffBody");
   if(!d||!d.sectors||!d.sectors.length){
     body.innerHTML='<div class="mon-empty">暂无资金流数据</div>'; return;
   }
   fundFlowCache=d;  // 缓存供点击展开用
+  sectorLlm=(d.llm&&d.llm.rankings&&d.llm.rankings.length)?d.llm:null;
+  const llmByName={};
+  if(sectorLlm){
+    sectorLlm.rankings.forEach(x=>{llmByName[x.name]=x;});
+    d.sectors.forEach(s=>{s._llm=llmByName[s.name]||null;});
+    if(!ffSortTouched) ffSort={key:"llm_rank",dir:-1};
+  }else{
+    d.sectors.forEach(s=>{s._llm=null;});
+  }
+  renderAiBanner();
   document.getElementById("ffUpd").textContent="更新 "+(d.updated_at||"").slice(5);
   const quality=d.data_quality||{};
   const delayed=Object.entries(quality).filter(([,v])=>v.status!=="fresh").map(([k])=>k);
@@ -2787,9 +3011,10 @@ function renderFundFlow(d){
   const summary=document.getElementById("ffSummary");
   if(summary){
     const filters=[["all","全部"],["focus","重点观察"],["flow","资金转强"],["risk","风险/低优先"]];
-    summary.innerHTML=`<span class="tip">观察分综合主力净流入与持续性、价格确认、行业位置；重点观察 ${countStatus("重点观察")} 个 · 等待确认 ${countStatus("等待确认")} 个 · 风险规避 ${countStatus("风险规避")} 个</span>
+    summary.innerHTML=`<span class="tip">重点观察 ${countStatus("重点观察")} 个 · 等待确认 ${countStatus("等待确认")} 个 · 风险规避 ${countStatus("风险规避")} 个</span>
       <span class="sector-filters">${filters.map(([k,label])=>`<button data-fffilter="${k}" class="${ffFilter===k?"on":""}">${label}</button>`).join("")}</span>`;
   }
+  const cols=ffCols();
   let rows="";
   sorted.forEach((s,idx)=>{
     const chgCls=s.change>=0?"up":"down";
@@ -2797,31 +3022,37 @@ function renderFundFlow(d){
     const d3=s.d3?`${fmtYi(s.d3.recent)} <span style="color:var(--muted);font-size:10px">vs前 ${fmtYi(s.d3.previous)}</span>`:"—";
     const d5=s.d5?`${fmtYi(s.d5.recent)} <span style="color:var(--muted);font-size:10px">vs前 ${fmtYi(s.d5.previous)}</span>`:"—";
     const isOpen=expandedSectors.has(s.key);
-    const p=s.position||{};
     const opp=s.opportunity||{};
     const oppCls=opp.status==="重点观察"?"focus":(opp.status==="等待确认"?"wait":(["风险规避","数据延迟"].includes(opp.status)?"risk":""));
     const scoreHtml=`<span class="opp-score" title="${escHtml((opp.reasons||[]).join("；"))}">${Number(s.opportunity_score||0)}<i><b style="width:${Math.max(0,Math.min(100,Number(s.opportunity_score||0)))}%"></b></i></span>`;
-    const stanceCls=p.stance==="偏多"?"bull":(p.stance==="偏空"?"bear":"neutral");
-    const posHtml=p.action&&p.action!=="数据不足"
-      ? `<span class="ff-pos-label ${stanceCls}" data-pos="${idx}" title="点击查看行业位置详情">${escHtml(p.action)}</span>`
-      : `<span class="ff-pos-label neutral" data-pos="${idx}" title="点击查看行业位置">${escHtml(p.action||"—")}</span>`;
+    const ai=s._llm;
+    let aiRankHtml="—", aiCatHtml="—";
+    if(ai){
+      const dlt=Number(ai.adjust||0);
+      const dCls=dlt<0?"up":(dlt>0?"down":"flat");
+      const dTxt=dlt===0?"持平":(dlt<0?`↑${-dlt}`:`↓${dlt}`);
+      aiRankHtml=`<b>${ai.llm_rank}</b><span class="ai-delta ${dCls}" title="相对规则观察分排名（规则第 ${ai.rule_rank} 名）">${dTxt}</span>`;
+      const dirCls=ai.direction==="看多"?"bull":(ai.direction==="谨慎"?"bear":"neu");
+      aiCatHtml=`<span class="ai-dir ${dirCls}">${escHtml(ai.direction||"中性")}${ai.confidence!=null?" "+Number(ai.confidence).toFixed(0):""}</span> <span class="ai-cat" title="${escHtml((ai.catalyst||"")+"｜"+(ai.reason||"")+"｜风险："+(ai.risk||""))}">${escHtml(ai.catalyst||"—")}</span>`;
+    }
+    const aiCells=sectorLlm?`<td>${aiRankHtml}</td><td class="ai-cat-cell">${aiCatHtml}</td>`:"";
     rows+=`<tr class="ff-row" data-idx="${idx}">
       <td class="ff-name ${s.stocks?'clickable':''} ${isOpen?'open':''}" data-toggle="${idx}"><span class="caret">▸</span>${escHtml(s.name)}</td>
+      ${aiCells}
       <td>${scoreHtml}</td>
-      <td><span class="opp-badge ${oppCls}" title="${escHtml((opp.reasons||[]).join("；"))}${opp.risk?" · "+escHtml(opp.risk):""}">${escHtml(opp.status||"观察")}</span></td>
+      <td><span class="opp-badge ${oppCls}" data-pos="${idx}" title="点击查看位置研判">${escHtml(opp.status||"观察")}</span></td>
       <td class="${clsOf(s.today_main)}">${fmtYi(s.today_main)}</td>
-      <td><span class="ff-trend ${trCls}">${escHtml(s.trend)}</span></td>
+      <td class="tf-cell" data-trend="${idx}" title="点击查看近20日资金趋势"><span class="ff-trend ${trCls}">${escHtml(s.trend)}</span>${trendSpark(s)}<span class="tf-caret">›</span></td>
       <td><span class="ff-chg ${chgCls}">${s.change>=0?"+":""}${Number(s.change).toFixed(2)}%</span></td>
       <td>${d3}</td>
       <td>${d5}</td>
-      <td>${posHtml}</td>
     </tr>`;
     if(isOpen){
-      rows+=`<tr class="ff-detail-row" data-detail="${idx}"><td colspan="9">${renderStockTable(s)}</td></tr>`;
+      rows+=`<tr class="ff-detail-row" data-detail="${idx}"><td colspan="${cols.length}">${renderStockTable(s)}</td></tr>`;
     }
   });
   const sortKey=typeof ffSort.key==="string"?ffSort.key:"";
-  const headHtml=FF_COLS.map(c=>{
+  const headHtml=cols.map(c=>{
     const sk=typeof c.sortable==="string"?c.sortable:(c.sortable?c.key:null);
     const active=sk&&sortKey===sk;
     const arrow=active?(ffSort.dir===-1?" ↓":" ↑"):"";
@@ -2831,7 +3062,7 @@ function renderFundFlow(d){
   body.innerHTML=sorted.length?`<table class="ff-table">
     <thead><tr>${headHtml}</tr></thead>
     <tbody>${rows}</tbody></table>
-    <div class="ff-legend"><span><b style="color:var(--red)">红</b> = 净流入 / <b style="color:var(--green)">绿</b> = 净流出</span><span><b>点行业</b> 看成分股资金强度 · <b>点位置研判</b> 看均线/支撑压力 · <b>观察分不是买入信号</b></span></div>`
+    <div class="ff-legend"><span><b style="color:var(--red)">红</b> = 净流入 / <b style="color:var(--green)">绿</b> = 净流出</span><span><b>点表头</b> 排序 · <b>点行业</b> 看成分股 · <b>点个股</b> 看 K 线 · <b>点观察状态</b> 看位置 · <b>点资金趋势</b> 看近20日</span></div>`
     : '<div class="mon-empty">当前筛选下没有符合的板块</div>';
 }
 // 事件委托：点表头排序 / 点板块名展开 / 点成分股口径切换
@@ -2843,7 +3074,7 @@ document.addEventListener("click",function(e){
     renderFundFlow(fundFlowCache);
     return;
   }
-  // 0. 位置研判点击弹窗（按排序后索引取）
+  // 0. 观察状态 -> 位置研判弹窗（按排序后索引取）
   const posTag=t.closest("[data-pos]");
   if(posTag && fundFlowCache){
     const idx=Number(posTag.getAttribute("data-pos"));
@@ -2851,9 +3082,18 @@ document.addEventListener("click",function(e){
     if(s) openPositionModal(s);
     return;
   }
+  // 0.5 资金趋势 -> 近20日趋势弹窗
+  const trendTag=t.closest("[data-trend]");
+  if(trendTag && fundFlowCache){
+    const idx=Number(trendTag.getAttribute("data-trend"));
+    const s=visibleSectors(fundFlowCache)[idx];
+    if(s) openTrendModal(s);
+    return;
+  }
   // 1. 板块表头排序
   const th=t.closest("[data-ffsort]");
   if(th && fundFlowCache){
+    ffSortTouched=true;
     const sk=th.getAttribute("data-ffsort");
     if(ffSort.key===sk) ffSort.dir*=-1;       // 同列切换升降
     else { ffSort.key=sk; ffSort.dir=-1; }     // 新列默认降序
@@ -2957,6 +3197,16 @@ async function loadShortTerm(force=false){
   }
 }
 document.getElementById("shortRefreshBtn").addEventListener("click",()=>loadShortTerm(true));
+document.getElementById("ffAiBtn").addEventListener("click",async function(){
+  const btn=this; btn.disabled=true; const old=btn.textContent; btn.textContent="AI 研判中…";
+  toast("正在调用 DeepSeek 综合资金/位置/新闻/涨停原因重排 31 个行业（约 10 秒）…");
+  try{
+    const r=await fetch("/api/sector/llm/refresh",{method:"POST"}); const d=await r.json();
+    if(d.ok){ toast("AI 排序完成："+(d.main_line||"")); ffSortTouched=false; await loadFundFlow(); }
+    else toast("AI 研判失败："+(d.error||"未知错误"));
+  }catch(e){ toast("AI 研判失败："+e.message); }
+  finally{ btn.disabled=false; btn.textContent=old; }
+});
 document.getElementById("ffRefreshBtn").addEventListener("click",async function(){
   const btn=this; btn.disabled=true; const old=btn.textContent; btn.textContent="刷新中…";
   toast("正在刷新板块资金流（首次可能较慢，需 backfill 历史）…");

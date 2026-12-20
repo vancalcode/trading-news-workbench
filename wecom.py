@@ -19,6 +19,7 @@ import subprocess
 import tempfile
 
 import notify_config
+import markets
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 MAX_BYTES = 3800
@@ -69,11 +70,8 @@ def _fmt_num(v):
 
 
 def _code_label(code):
-    """标的代码：A股去掉 sh/sz 前缀，OKX 去掉 okx_ 与币种后缀。"""
-    s = str(code or "")
-    if s.startswith("okx_"):
-        return s[4:].replace("-USDT-SWAP", " 永续").replace("-USDT", "")
-    return re.sub(r"^(sh|sz|bj)", "", s)
+    """标的代码展示：由市场适配器决定（A股去 sh/sz/bj，加密/美股去 okx_ 与后缀）。"""
+    return markets.display_code(code)
 
 
 def _event_line(ev, price):

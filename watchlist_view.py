@@ -20,8 +20,8 @@ from datetime import datetime
 import technical
 import ictpa
 import watchlist
-import okx
 import history_store
+import markets
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 VIEW_PATH = os.path.join(BASE, "watchlist_view.json")
@@ -156,9 +156,11 @@ def analyze_one(stock, quote, market_pct, btc_pct=0):
     q = dict(quote)   # 拷贝，避免污染
     sym = {"key": key, "name": q.get("name") or stock.get("name") or key}
     base_sym = sym
-    is_okx = key.startswith("okx_")
+    adapter = markets.for_key(key)
+    if adapter is None:
+        raise ValueError(f"无法识别的市场标的：{key}")
 
-    # 四周期：从 data-infra 本地库读历史 + 最新报价合成 live bar，
+    # 四周期：从本地 K 线库读历史 + 最新报价合成 live bar，
     # 研判与报价同一时刻，不再各自拉取导致时间错位。
     # 窗口按「至少近一个月」：15m 480 根≈30 交易日、5m 480 根≈15 交易日、
     # 60m 240 根≈60 交易日、日线 120 根≈半年（本地库不足时自动用现有全部）。
@@ -167,17 +169,8 @@ def analyze_one(stock, quote, market_pct, btc_pct=0):
     intra = history_store.series(key, "15m", 480, quote=q)
     m5 = history_store.series(key, "5m", 480, quote=q)
 
-    if is_okx:
-        inst = key[4:]
-        base_ccy = inst.split("-")[0].upper()
-        if base_ccy == "BTC":
-            rel_name, rel_base = None, 0       # BTC 自身无相对基准
-        elif base_ccy in okx.CRYPTO_BASES:
-            rel_name, rel_base = "BTC", btc_pct
-        else:
-            rel_name, rel_base = None, 0       # 股票永续不做大盘比较
-    else:
-        rel_name, rel_base = "大盘", market_pct
+    # 相对强弱基准由市场适配器决定：A股对大盘、加密货币对 BTC、美股暂不比较
+    rel_name, rel_base = adapter.relative_basis(key, market_pct=market_pct, btc_pct=btc_pct)
 
     atr15 = _atr(intra)
     vr15 = _vol_ratio(intra)
@@ -198,7 +191,8 @@ def analyze_one(stock, quote, market_pct, btc_pct=0):
 
     result = {
         "key": key,
-        "market": "OKX" if is_okx else "A股",
+        "market": adapter.label,
+        "market_id": adapter.id,
         "name": sym["name"],
         "price": q.get("price"), "pct": round(q.get("pct", 0), 2),
         "amplitude": q.get("amplitude"), "open": q.get("open"), "prev_close": q.get("prev_close"),
@@ -290,6 +284,15 @@ def refresh_view(verbose=False):
             if s["key"] in views and not views[s["key"]]["name"]:
                 views[s["key"]]["name"] = s.get("name") or s["key"]
 
+        by_market = {}
+        for _v in views.values():
+            _mid = _v.get("market_id") or markets.market_id_of(_v.get("key"))
+            _stat = by_market.setdefault(_mid, {"label": _v.get("market") or _mid,
+                                                "total": 0, "count": 0})
+            _stat["total"] += 1
+            if _v.get("view"):
+                _stat["count"] += 1
+
         # 持仓动作建议（大白话）：给页面卡片和推送共用同一份结论
         try:
             import cost_store
@@ -310,6 +313,7 @@ def refresh_view(verbose=False):
         payload = {"updated_at": quote_asof,
                    "quote_time": quote_asof,
                    "views": views, "count": len(views),
+                   "by_market": by_market,
                    "market_pct": round(market_pct, 2)}
         _write(payload)
         try:
