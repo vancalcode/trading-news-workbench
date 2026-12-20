@@ -26,6 +26,8 @@
   - 近3日/近5日累计对比前3日/前5日，带量级门槛与不重叠窗口
   - 成分股相对资金流 Top10（资金强度 = 主力净额/流通市值×1000‰）
   - 盘前简报（可配置）：关注板块、异动个股、风险提示
+  - 板块位置研判（position.py）：60 分钟 K 线判断能不能追/要不要减仓，
+    缺失自动降级日 K；收盘确认、次日执行，不依赖盘中时点优势
 """
 import os
 import json
@@ -692,6 +694,14 @@ def build(force=False):
                   f"5日{item['d5']['trend'] if d5 else '-'}")
 
         result["sectors"].sort(key=lambda x: x["today_main"], reverse=True)
+
+        # 板块位置研判：60 分钟 K 线判断能不能追/要不要减仓，缺失自动降级日 K
+        try:
+            import position
+            position.build_positions(result["sectors"])
+        except Exception as e:
+            print(f"  [位置] 研判模块失败（不影响资金流主数据）: {type(e).__name__} {e}")
+
         result["premarket"] = build_premarket_brief(result["sectors"])
 
     finally:

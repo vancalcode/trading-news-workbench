@@ -86,6 +86,10 @@
   .top-title p{font-size:11px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .head-tools{margin-left:auto;position:relative;flex:none}
   .content{flex:1;width:100%;max-width:1480px;margin:0 auto;padding:18px 24px 26px}
+  /* 面板自带标题的页签：顶栏标题与之重复，收成只保留右侧设置按钮的窄条 */
+  #app.no-top-title .topbar{min-height:0;padding:10px 24px 8px;background:rgba(242,244,248,.92)}
+  #app.no-top-title .top-title{display:none}
+  #app.no-top-title .content{padding-top:6px}
   .foot{margin-top:12px;font-size:10.5px;color:var(--muted);text-align:center;line-height:1.8;padding:0 10px 6px}
 
   /* ===== 设置气泡 ===== */
@@ -159,7 +163,6 @@
   .src-item{border:1px solid var(--line);border-radius:4px;padding:2px 7px;background:var(--surface-2);white-space:nowrap}
   .src-item em{font-style:normal;color:var(--muted);margin-left:3px}
   .src-item.src-ok{border-left:2px solid var(--green)} .src-item.src-bad{border-left:2px solid var(--red)}
-  .mon-pane-bar{margin:0 0 14px}
   .toast{position:fixed;top:20px;right:20px;background:var(--primary);color:#fff;padding:11px 16px;border-radius:10px;font-size:12px;
     box-shadow:0 8px 24px rgba(0,0,0,.22);z-index:999;opacity:0;transform:translateY(-10px);transition:.25s;pointer-events:none;max-width:80vw}
   .toast.show{opacity:1;transform:none}
@@ -268,8 +271,8 @@
   .mon-head h2 .dot.live{background:var(--red);box-shadow:0 0 0 3px var(--red-bg);animation:pulse 1.6s infinite}
   @keyframes pulse{50%{opacity:.4}}
   .mon-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-  .mail-status{font-size:11px;padding:4px 9px;border-radius:6px;background:var(--gray-bg);color:var(--muted)}
-  .mail-status.ok{background:var(--green-bg);color:var(--green)}
+  .mon-head .mon-sub{font-size:10px;color:var(--muted);font-weight:400}
+  .mon-upd{font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
   .sect{border-top:1px solid var(--line)}
   .sect:first-of-type{border-top:0}
   .sect-h{display:flex;align-items:center;gap:8px;padding:12px 18px 9px;flex-wrap:wrap}
@@ -306,6 +309,7 @@
   .pm-brief{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--purple);border-radius:14px;box-shadow:var(--shadow);margin-bottom:14px;padding:18px 20px}
   .pm-empty{font-size:12px;color:var(--muted);text-align:center;padding:26px 0}
   .pm-head{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+  .pm-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .pm-title{display:flex;align-items:center;gap:9px}
   .pm-ico{width:9px;height:9px;border-radius:2px;background:var(--purple);display:inline-block;flex:none}
   .pm-title h3{font-size:16px;color:var(--primary);margin:0;font-weight:700}
@@ -357,6 +361,7 @@
   .ff-head h2 .ico{width:8px;height:8px;border-radius:2px;background:var(--purple);display:inline-block}
   .ff-head .ff-sub{font-size:10px;color:var(--muted);font-weight:400}
   .ff-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .ff-upd{font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
   .ff-upd{font-size:10.5px;color:var(--muted)}
   .ff-body{padding:12px 16px 16px;overflow-x:auto}
   .ff-table{width:100%;border-collapse:collapse;font-size:11.5px;min-width:900px}
@@ -380,6 +385,14 @@
   .ff-trend.strong-down{background:var(--green-bg);color:var(--green)}
   .ff-trend.down{background:#e0f2ea;color:#0f7a4d}
   .ff-trend.flat{background:var(--gray-bg);color:var(--muted)}
+  /* 位置研判：偏多红 / 中性灰 / 偏空绿（A股习惯），动作标签带周期角标 */
+  .ff-pos-label{font-size:10px;font-weight:700;padding:3px 7px;border-radius:5px;display:inline-block;white-space:nowrap;cursor:help;border-bottom:1px dotted transparent}
+  .ff-pos-label.bull{background:var(--red-bg);color:var(--red)}
+  .ff-pos-label.bear{background:var(--green-bg);color:var(--green)}
+  .ff-pos-label.neutral{background:var(--gray-bg);color:var(--muted)}
+  .ff-pos-label .tf{font-size:8px;font-weight:400;opacity:.7;margin-left:3px}
+  .stk-name-click{cursor:pointer;color:var(--primary)}
+  .stk-name-click:hover{color:var(--accent);text-decoration:underline}
   .ff-spark{display:inline-flex;align-items:flex-end;gap:2px;height:26px;vertical-align:middle}
   .ff-spark i{width:6px;border-radius:1px 1px 0 0;display:block;min-height:2px}
   .ff-spark i.pos{background:var(--red)} .ff-spark i.neg{background:var(--green)}
@@ -507,7 +520,6 @@
   .sub-btn:disabled{opacity:.55;cursor:default}
   .sub-btn i{font-style:normal;display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--gray);margin-right:4px;vertical-align:1px}
   .sub-btn.on i{background:var(--blue)}
-  .sub-count{font-size:10px;color:var(--muted);background:var(--surface-2);padding:3px 9px;border-radius:5px;white-space:nowrap}
 
   /* ===== K 线弹窗 ===== */
   .kl-mask{display:none;position:fixed;inset:0;z-index:90;background:rgba(10,22,38,.48);align-items:center;justify-content:center;padding:22px;backdrop-filter:blur(2px)}
@@ -533,6 +545,7 @@
 
   /* ===== 异动条 ===== */
   .alert-row{display:flex;align-items:center;gap:8px;background:var(--surface-2);border-bottom:1px solid var(--line);padding-right:18px}
+  .alert-row[hidden]{display:none}
   .alert-strip{flex:1;min-width:0;display:flex;gap:7px;padding:9px 18px;flex-wrap:nowrap;align-items:center;overflow-x:auto;scrollbar-width:none}
   .alert-strip::-webkit-scrollbar{display:none}
   .alert-strip .as-lbl{flex:none;white-space:nowrap;font-size:10px;font-weight:700;color:var(--muted);letter-spacing:.3px;margin-right:2px}
@@ -560,6 +573,7 @@
   .pulse-badge.blue{color:var(--primary);background:var(--surface-2)}
   .pulse-badge.orange{color:var(--orange);background:var(--orange-bg)}
   .pulse-act{font-size:10px;color:var(--muted);padding:8px 13px 0;line-height:1.5}
+  .pulse-act[hidden]{display:none}
   .pulse-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);margin-top:8px}
   .pulse-cell{position:relative;background:var(--surface);padding:9px 12px;min-width:0}
   .pulse-cell .k{font-size:9px;color:var(--muted);margin-bottom:3px;padding-right:18px}
@@ -791,7 +805,7 @@
 
         <div class="proto">
           <div class="proto-bar">
-            <div class="brand"><i></i>交易消息工作台</div>
+            <div class="brand"><i></i>市场快照</div>
             <div class="snapshot" id="snapshot"></div>
           </div>
 
@@ -833,22 +847,11 @@
 
       <!-- ===== 盯盘中心 ===== -->
       <section class="tab-pane" id="pane-monitor">
-        <div class="pane-bar mon-pane-bar">
-          <p class="pane-title"><span class="live-dot"></span>A 股盘中盯盘</p>
-          <div class="refresh-box">
-            <div class="rt"><span class="rt-label">报价</span><b id="qUpd">加载中…</b></div>
-            <span id="qDot" class="auto-dot ok" title="报价刷新正常"></span>
-          </div>
-        </div>
-
         <div class="mon-panel">
           <div class="mon-head">
             <h2><span class="dot" id="monDot"></span>盯盘中心</h2>
             <div class="mon-actions">
-              <span class="sub-count" id="monSub">邮件预警 —</span>
-              <span class="mail-status" id="mailStatus">邮件未配置</span>
-              <button class="btn-ghost" id="mailTestBtn">测试邮件</button>
-              <button class="btn-scan" id="scanBtn">立即巡检</button>
+              <button class="btn-scan" id="scanBtn" title="立即重新巡检 6 个标的并刷新报价">↻ 刷新数据</button>
             </div>
           </div>
 
@@ -861,7 +864,7 @@
               <span class="pulse-badge blue" id="pulseBadge">—</span>
               <button class="help-btn" data-help="pulse" title="盘面脉搏说明">?</button>
             </div>
-            <div class="pulse-act" id="pulseAct">加载中…</div>
+            <div class="pulse-act" id="pulseAct" hidden></div>
             <div class="pulse-grid" id="pulseGrid">
               <div class="pulse-cell"><div class="k">两市成交</div><div class="v">—</div><div class="s">当日累计</div></div>
               <div class="pulse-cell"><div class="k">量能温度</div><div class="v">—</div><div class="s">折算全天 ÷ 5日均量</div></div>
@@ -884,8 +887,8 @@
               <span class="quality-chip" id="taQuality">行情状态加载中</span>
               <span class="upd" id="taUpd">—</span>
             </div>
-            <div class="alert-row">
-              <div class="alert-strip" id="alertStrip"><span class="alert-none">异动监测中…</span></div>
+            <div class="alert-row" id="alertRow" hidden>
+              <div class="alert-strip" id="alertStrip"></div>
               <button class="help-btn sm" data-help="alert" title="异动条说明">?</button>
             </div>
             <div class="ta-body" id="taBody">
@@ -918,22 +921,15 @@
 
       <!-- ===== 持仓盯盘 ===== -->
       <section class="tab-pane" id="pane-stock">
-        <div class="pane-bar mon-pane-bar">
-          <p class="pane-title"><span class="live-dot"></span>我的持仓 · 每 5 分钟同步（行情/研判/动作建议/AI 同一时点）</p>
-          <div class="refresh-box">
-            <div class="rt"><span class="rt-label">更新</span><b id="wlUpd">加载中…</b></div>
-            <span class="quality-chip" id="wlQuality">行情质量加载中</span>
-            <button class="btn" id="wlRefreshBtn">↻ 刷新</button>
-          </div>
-        </div>
-
         <div class="mon-panel">
           <div class="mon-head">
-            <h2><span class="dot"></span>持仓盯盘 <span style="font-size:10px;color:var(--muted);font-weight:400">填成本/股数 · 自动给动作：继续持有 / 可加仓 / 可做T / 减仓 / 止损 / 恐慌警惕</span></h2>
+            <h2><span class="dot"></span>持仓盯盘 <span class="mon-sub">填成本/股数 · 自动给动作建议 · 每 5 分钟同步</span></h2>
             <div class="mon-actions">
               <span class="wl-cap">总资金 <input type="number" id="wlCapital" placeholder="如 100000" title="填了总资金才能算仓位占比（留空则不显示）"></span>
-              <span class="sub-count" id="wlSub">持仓预警 —</span>
               <span class="wl-count" id="wlCount">0 / 30</span>
+              <span class="quality-chip" id="wlQuality">行情质量加载中</span>
+              <span class="mon-upd" id="wlUpd">加载中…</span>
+              <button class="btn" id="wlRefreshBtn">↻ 刷新</button>
             </div>
           </div>
 
@@ -956,19 +952,13 @@
 
       <!-- ===== 资金流动 ===== -->
       <section class="tab-pane" id="pane-fund">
-        <div class="pane-bar">
-          <p class="pane-title"><span class="live-dot"></span>热门板块 · 主力净流入（申万行业 · 成分股加总）</p>
-          <div class="refresh-box">
-            <div class="rt"><span class="rt-label">更新</span><b id="ffUpd">—</b></div>
-            <span class="ff-data-date" id="ffDataDate">—</span>
-            <button class="btn" id="ffRefreshBtn">↻ 刷新资金流</button>
-          </div>
-        </div>
-
         <div class="ff-panel">
           <div class="ff-head">
-            <h2><span class="ico"></span>板块资金流看板 <span class="ff-sub">申万行业成分股 · 主力净额加总 · 涨跌幅=成分股等权 · 近3日/5日趋势 · 点板块看成分股相对资金流</span></h2>
+            <h2><span class="ico"></span>板块资金流看板 <span class="ff-sub">申万行业 · 成分股主力净额加总 · 涨跌幅=成分股等权 · 近3日/5日趋势 · 点板块看成分股</span></h2>
             <div class="ff-actions">
+              <span class="ff-upd" id="ffUpd">—</span>
+              <span class="ff-data-date" id="ffDataDate">—</span>
+              <button class="btn" id="ffRefreshBtn">↻ 刷新资金流</button>
               <button class="btn-ghost" id="pmJumpBtn">← 查看盘前简报</button>
             </div>
           </div>
@@ -980,15 +970,6 @@
 
       <!-- ===== 盘前简报（独立模块） ===== -->
       <section class="tab-pane" id="pane-premarket">
-        <div class="pane-bar">
-          <p class="pane-title"><span class="live-dot"></span>盘前简报 · 关注板块 / 异动个股 / 风险提示 · 数据与资金流看板同源</p>
-          <div class="refresh-box">
-            <div class="rt"><span class="rt-label">简报生成</span><b id="pmUpd">—</b></div>
-            <button class="btn-ghost" id="pmRefreshBtn">↻ 刷新简报</button>
-            <button class="btn" id="pmPushBtn">推送简报</button>
-          </div>
-        </div>
-
         <div class="pm-brief" id="pmBrief">
           <div class="pm-empty">盘前简报加载中…</div>
         </div>
@@ -1120,7 +1101,8 @@ function switchTab(name){
   document.title=meta.title+" · 交易工作台";
   try{ localStorage.setItem("wb_active_tab", name); }catch(e){}
   try{ history.replaceState(null,"",location.pathname+location.search+"#"+name); }catch(e){}
-  const app=document.getElementById("app"); if(app) app.classList.remove("sb-open");
+  const app=document.getElementById("app");
+  if(app){ app.classList.remove("sb-open"); app.classList.toggle("no-top-title", name!=="news"); }
   window.scrollTo({top:0,behavior:"smooth"});
 }
 document.getElementById("sbNav").addEventListener("click",e=>{
@@ -1556,10 +1538,16 @@ function renderPulse(d){
   const badge=document.getElementById("pulseBadge");
   if(badge){ badge.textContent=sig.signal||"—"; badge.className="pulse-badge "+(sig.actionable===false?"blue":(sig.tone||"blue")); }
   const act=document.getElementById("pulseAct");
-  if(act) act.textContent=sig.action||"";
+  if(act){
+    // 收盘/数据不全时只展示「收盘快照 / 数据不完整」徽标，不再重复解释；盘中可操作信号才显示行动建议
+    const showAct=sig.actionable!==false && !!sig.action;
+    act.textContent=showAct?sig.action:"";
+    act.hidden=!showAct;
+  }
+  const compLabel={breadth:"宽度",money_flow:"资金流",volume:"量能",sector_flow:"板块资金"};
   const meta=document.getElementById("pulseMeta");
   if(meta){
-    const delayed=Object.entries(d.components||{}).filter(([,v])=>v.status!=="fresh").map(([k])=>k);
+    const delayed=Object.entries(d.components||{}).filter(([,v])=>v.status!=="fresh").map(([k])=>compLabel[k]||k);
     const state=d.stale?(sig.signal==="收盘快照"?"收盘快照":("数据延迟"+(delayed.length?" · "+delayed.join("、"):""))):"盘中数据";
     meta.textContent=state+" · "+((d.updated_at||"").slice(5)||"—");
     meta.title=d.stale_reason||"数据源状态详见各指标时间";
@@ -1571,7 +1559,7 @@ function renderPulse(d){
     const md=d.main_delta_yi;
     const mdCls=md>0?"red":md<0?"green":"";
     const br=d.breadth_ratio;
-    const brCls=br>=1?"red":br<=0.6?"green":"";
+    const brCls=br==null?"":(br>=1?"red":br<=0.6?"green":"");
     const cell=(k,v,cls,s,help)=>`<div class="pulse-cell"><button class="help-btn sm" data-help="${help}" title="指标说明">?</button><div class="k">${k}</div><div class="v ${cls||""}">${v}</div><div class="s">${s||""}</div></div>`;
     grid.innerHTML=
       cell("两市成交", (d.est_full_amount_yi!=null?Math.round(d.est_full_amount_yi).toLocaleString():"—")+"亿", "", "当日累计", "amount")+
@@ -1589,7 +1577,10 @@ function renderPulse(d){
   }
   const reasons=document.getElementById("pulseReasons");
   if(reasons){
-    const rs=(sig.reasons||[]).map(r=>`<b>${escHtml(r)}</b>`).join(" · ");
+    const zh=(r)=>String(r)
+      .replace(/breadth|money_flow|volume|sector_flow/g,m=>compLabel[m]||m)
+      .replace(/数据stale/g,"数据延迟").replace(/数据missing/g,"数据缺失").replace(/数据partial/g,"数据不完整");
+    const rs=(sig.reasons||[]).map(r=>`<b>${escHtml(zh(r))}</b>`).join(" · ");
     reasons.innerHTML=rs?("依据："+rs):"";
   }
 }
@@ -1647,10 +1638,14 @@ function renderAlertStrip(){
     .filter(a=>a.level!=="micro" && !liveTypes.has((a.symbol||a.symbol_name)+"|"+a.type));
   const arr=[...live,...slow].sort((a,b)=>(rank[b.level]||0)-(rank[a.level]||0));
   const isStale=quoteCache&&quoteCache.stale;
+  const row=box.closest(".alert-row")||document.getElementById("alertRow");
   if(!arr.length){
-    box.innerHTML='<span class="as-lbl">异动</span><span class="alert-none">当前无触发阈值的异动</span>';
+    // 无异动时整条隐藏，避免占一行空白
+    box.innerHTML="";
+    if(row) row.hidden=true;
     return;
   }
+  if(row) row.hidden=false;
   const items=arr.slice(0,8).map(a=>{
     const val=(a.value!=null)?`<b style="font-weight:700">${Number(a.value).toFixed(2)}%</b>`:"";
     return `<span class="alert-item ${a.level||'low'}">${escHtml(a.symbol_name||'')} · ${escHtml(a.type||'')} ${val}</span>`;
@@ -1671,20 +1666,12 @@ function subBtn(scope,key){
   const on=subOn(scope,key);
   return `<button class="sub-btn${on?" on":""}" data-sub="${scope}" data-key="${escHtml(key)}" title="${subLabel(on)}"><i></i>预警${on?"开":"关"}</button>`;
 }
-function setSubCount(id,scope,keys){
-  const el=document.getElementById(id); if(!el) return;
-  const ks=keys||[];
-  el.textContent=`邮件预警 ${ks.filter(k=>subOn(scope,k)).length}/${ks.length}`;
-  el.title="点击卡片右上角「预警 开/关」可单独开关邮件通知";
-}
 function refreshSubButtons(){
   document.querySelectorAll(".sub-btn[data-sub]").forEach(b=>{
     const on=subOn(b.dataset.sub,b.dataset.key);
     b.classList.toggle("on",on); b.title=subLabel(on);
     b.innerHTML=`<i></i>预警${on?"开":"关"}`;
   });
-  if(techCache&&techCache.views) setSubCount("monSub","monitor",Object.keys(techCache.views));
-  if(wlCache&&wlCache.stocks) setSubCount("wlSub","watchlist",wlCache.stocks.map(s=>s.key));
 }
 async function toggleSub(btn){
   const scope=btn.dataset.sub, key=btn.dataset.key;
@@ -1706,7 +1693,7 @@ function renderTech(d){
   subSetCache(d.subs);
   const box=document.getElementById("taBody");
   if(!d||!d.views||!Object.keys(d.views).length){
-    box.innerHTML='<div class="mon-empty" style="grid-column:1/-1">暂无研判，点击「立即巡检」生成</div>'; return;
+    box.innerHTML='<div class="mon-empty" style="grid-column:1/-1">暂无研判数据，等待自动刷新</div>'; return;
   }
   document.getElementById("taUpd").textContent="研判 "+(d.updated_at||"").slice(5);
   const qQuality=d.quote_quality||{};
@@ -1718,7 +1705,6 @@ function renderTech(d){
     qStatus.className="quality-chip "+(missingAll?"bad":(qQuality.stale||partial?"warn":"ok"));
     qStatus.title=qQuality.reason||((qQuality.age_seconds!=null)?`行情轮询 ${qQuality.age_seconds} 秒前`:"报价源状态");
   }
-  setSubCount("monSub","monitor",Object.keys(d.views));
   renderAlertStrip();
 
   const qa=d.quotes||{};
@@ -1816,21 +1802,12 @@ async function loadTech(){
 }
 
 /* ============ 报价：30 秒局部更新，不重建卡片 ============ */
-function setQDot(status){
-  const el=document.getElementById("qDot");
-  if(!el) return;
-  el.className="auto-dot "+status;
-  el.title=status==="err"?"报价刷新异常":"报价刷新正常";
-}
-
 function applyQuotes(d){
   const all={...(d.a||{})};
-  let hit=0;
   for(const k in all){
     const q=all[k];
     const card=document.querySelector('.ta-card[data-key="'+k+'"]');
     if(!card) continue;
-    hit++;
     const pxEl=card.querySelector(".tv-px");
     const pctEl=card.querySelector(".tv-pct");
     if(pxEl && q.price!=null){
@@ -1850,20 +1827,8 @@ function applyQuotes(d){
       pctEl.style.color=pctColor(q.pct);
     }
   }
-  const el=document.getElementById("qUpd");
-  if(el){
-    if(d.stale){
-      el.textContent="收盘数据 · 非实时";
-      el.style.color="var(--muted)";
-    }else{
-      const ts=d.data_time||d.updated_at;
-      el.textContent="报价 "+(ts?ts.slice(5):"")+"（"+((d.age_seconds!=null?d.age_seconds:0))+"s前）";
-      el.style.color="";
-    }
-  }
   alertCache=d.live_alerts||[];
   renderAlertStrip();
-  if(hit===0 && d.count===0) setQDot("err");
 }
 
 async function loadQuotes(){
@@ -1872,8 +1837,7 @@ async function loadQuotes(){
     if(!r.ok) throw new Error("http "+r.status);
     quoteCache=await r.json();
     applyQuotes(quoteCache);
-    setQDot(Number(quoteCache.count||0)>0?"ok":"err");
-  }catch(e){ setQDot("err"); }
+  }catch(e){ /* 静默，下次轮询重试 */ }
 }
 
 loadQuotes();
@@ -1903,7 +1867,6 @@ function renderWatchlist(d){
   const box=document.getElementById("wlBody");
   const stocks=d.stocks||[], views=d.views||{}, costs=d.costs||{};
   document.getElementById("wlCount").textContent=stocks.length+" / 30";
-  setSubCount("wlSub","watchlist",stocks.map(s=>s.key));
   const upd=document.getElementById("wlUpd");
   const quoteQuality=d.quote_quality||{};
   const qualityEl=document.getElementById("wlQuality");
@@ -2245,7 +2208,7 @@ function klEnsureDom(){
   el.addEventListener("click",e=>{ if(e.target===el) klClose(); });
   document.getElementById("klTabs").addEventListener("click",e=>{
     const b=e.target.closest("[data-tf]"); if(!b||b.disabled) return;
-    klState.tf=b.dataset.tf; klLoad();
+    klState.tf=b.dataset.tf; klState.fallbackNote=""; klLoad();
   });
 }
 function klRenderHead(){
@@ -2354,21 +2317,34 @@ async function klLoad(){
   host.innerHTML=""; host.style.display="none";
   empty.style.display="flex"; empty.textContent="加载中…";
   try{
-    const r=await fetch(`/api/kline?key=${encodeURIComponent(klState.key)}&period=${encodeURIComponent(klState.tf)}&limit=200&t=${Date.now()}`);
-    const d=await r.json();
+    let r=await fetch(`/api/kline?key=${encodeURIComponent(klState.key)}&period=${encodeURIComponent(klState.tf)}&limit=200&t=${Date.now()}`);
+    let d=await r.json();
+    // 60 分钟无数据自动降级日 K（用户约定：拿不到 60 分钟就切日 K）
+    if(klState.tf==="60m" && (!d||!d.ok||!d.bars||!d.bars.length)){
+      klState.fallbackNote="60 分钟无数据，已切换日 K";
+      klState.tf="1D";
+      r=await fetch(`/api/kline?key=${encodeURIComponent(klState.key)}&period=1D&limit=200&t=${Date.now()}`);
+      d=await r.json();
+    }
     if(d&&d.ok){
       if(d.periods&&!klState.periods){ klState.periods=d.periods; klRenderHead(); }
       klDraw(d);
+      if(klState.fallbackNote) document.getElementById("klFoot").textContent=klState.fallbackNote+" · "+document.getElementById("klFoot").textContent;
     }else{
       empty.textContent=(d&&d.error)||"K 线加载失败"; klLegend(null,null,null);
     }
   }catch(e){ empty.textContent="K 线加载失败："+e.message; }
 }
-function openKline(scope,key){
+function openKline(scope,key,opt){
+  opt=opt||{};
   const views=scope==="watchlist"?((wlCache&&wlCache.views)||{}):((techCache&&techCache.views)||{});
   klEnsureDom();
-  klState.scope=scope; klState.key=key; klState.view=views[key]||{}; klState.periods=null;
-  klState.tf="15m";
+  klState.scope=scope; klState.key=key;
+  // 资金流个股无 PA 研判 view：用传入的轻量信息兜底（名称/涨跌），关键位留空
+  klState.view=opt.view||views[key]||{};
+  klState.periods=null;
+  klState.fallbackNote="";
+  klState.tf=opt.tf||"15m";
   document.getElementById("klMask").classList.add("show");
   klLoad();
 }
@@ -2406,7 +2382,7 @@ function renderStockTable(s){
   const label={intensity:"资金强度‰(相对市值)",main_ratio:"主力净占比%",main_net:"主力净额(绝对)"};
   const rows=list.map((r,i)=>`<tr>
     <td><span class="stk-rank ${i<3?'top':''}">${i+1}</span></td>
-    <td>${escHtml(r.name)}<span class="stk-code">${escHtml((r.code||"").replace(/^(sh|sz)/,""))}</span></td>
+    <td class="stk-name-click" data-kline="${escHtml(r.code)}" data-kn="${escHtml(r.name)}" data-kp="${Number(r.price)||0}" data-kc="${Number(r.change)||0}" title="点击查看日 K 线">${escHtml(r.name)}<span class="stk-code">${escHtml((r.code||"").replace(/^(sh|sz)/,""))}</span></td>
     <td class="${clsOf(r.change)}">${r.change>=0?"+":""}${Number(r.change).toFixed(2)}%</td>
     <td class="stk-strong ${clsOf(r.main_net)}">${fmtYi(r.main_net)}</td>
     <td class="stk-strong ${clsOf(r.intensity)}">${r.intensity>=0?"+":""}${Number(r.intensity).toFixed(2)}‰</td>
@@ -2440,10 +2416,12 @@ const FF_COLS=[
   {key:"d3",label:"近3日(对比前3日)",sortable:"d3.recent"},
   {key:"d5",label:"近5日(对比前5日)",sortable:"d5.recent"},
   {key:"trend",label:"趋势",sortable:"_trendRank"},
+  {key:"position",label:"位置研判",sortable:"_stanceRank"},
   {key:"spark",label:"近5日走势",sortable:false},
 ];
 function getSortVal(s,key){
   if(key==="_trendRank") return ({持续增强:5,转为增强:4,增强:4,震荡:0,持平:0,转为减弱:-4,减弱:-4,持续减弱:-5})[s.trend]||0;
+  if(key==="_stanceRank") return ({可低吸:2,偏多:2,"不追高·等回踩":0,观望:0,中立:0,"减仓警惕":-2,规避:-2})[(s.position||{}).action]||0;
   if(key.includes(".")){ const [a,b]=key.split("."); return Number(s[a]?.[b]||0); }
   if(key==="name") return s.name;
   return Number(s[key]||0);
@@ -2458,8 +2436,6 @@ function sortedSectors(d){
 function renderPremarketBrief(d){
   const box=document.getElementById("pmBrief");
   const b=d&&d.premarket;
-  const upd=document.getElementById("pmUpd");
-  if(upd) upd.textContent=((b&&b.generated_at)||(d&&d.updated_at)||"—").slice(5);
   if(!b||!b.enabled){
     box.innerHTML='<div class="pm-empty">盘前简报未生成（可在 monitor_rules.json → fund_flow.premarket 开启）</div>';
     return;
@@ -2494,7 +2470,11 @@ function renderPremarketBrief(d){
         <div class="pm-title"><span class="pm-ico"></span><h3>盘前简报</h3></div>
         <div class="pm-sub">盘前 3 分钟看完：哪些板块有钱进、哪些个股异动、哪里需要规避</div>
       </div>
-      <div class="pm-meta"><span>数据 ${escHtml(b.data_date||d.data_date||"—")}</span>${finalTag}<span>生成 ${escHtml((b.generated_at||"").slice(5))}</span></div>
+      <div class="pm-actions">
+        <div class="pm-meta"><span>数据 ${escHtml(b.data_date||d.data_date||"—")}</span>${finalTag}<span>生成 ${escHtml((b.generated_at||"").slice(5))}</span></div>
+        <button class="btn-ghost" id="pmRefreshBtn">↻ 刷新简报</button>
+        <button class="btn" id="pmPushBtn">推送简报</button>
+      </div>
     </div>
     ${b.summary?`<div class="pm-summary">${escHtml(b.summary)}</div>`:""}
     <div class="pm-stats">
@@ -2550,6 +2530,11 @@ function renderFundFlow(d){
     const d3=s.d3?`${fmtYi(s.d3.recent)} <span style="color:var(--muted);font-size:10px">vs前 ${fmtYi(s.d3.previous)}</span>`:"—";
     const d5=s.d5?`${fmtYi(s.d5.recent)} <span style="color:var(--muted);font-size:10px">vs前 ${fmtYi(s.d5.previous)}</span>`:"—";
     const isOpen=expandedSectors.has(s.key);
+    const p=s.position||{};
+    const stanceCls=p.stance==="偏多"?"bull":(p.stance==="偏空"?"bear":"neutral");
+    const posHtml=p.action&&p.action!=="数据不足"
+      ? `<span class="ff-pos-label ${stanceCls}" title="${escHtml((p.reasons||[]).join("\n"))}">${escHtml(p.action)}<span class="tf">${p.tf_used==="1D"?"日K":"60m"}</span></span>`
+      : `<span class="ff-pos-label neutral" title="${escHtml((p.reasons||[]).join("\n"))}">${escHtml(p.action||"—")}</span>`;
     rows+=`<tr class="ff-row" data-idx="${idx}">
       <td class="ff-name ${s.stocks?'clickable':''} ${isOpen?'open':''}" data-toggle="${idx}"><span class="caret">▸</span>${escHtml(s.name)}</td>
       <td><span class="ff-chg ${chgCls}">${s.change>=0?"+":""}${Number(s.change).toFixed(2)}%</span></td>
@@ -2558,10 +2543,11 @@ function renderFundFlow(d){
       <td>${d3}</td>
       <td>${d5}</td>
       <td><span class="ff-trend ${trCls}">${escHtml(s.trend)}</span></td>
+      <td>${posHtml}</td>
       <td>${sparkline(s.history_5d)}</td>
     </tr>`;
     if(isOpen){
-      rows+=`<tr class="ff-detail-row" data-detail="${idx}"><td colspan="8">${renderStockTable(s)}</td></tr>`;
+      rows+=`<tr class="ff-detail-row" data-detail="${idx}"><td colspan="9">${renderStockTable(s)}</td></tr>`;
     }
   });
   const sortKey=typeof ffSort.key==="string"?ffSort.key:"";
@@ -2575,7 +2561,7 @@ function renderFundFlow(d){
   body.innerHTML=`<table class="ff-table">
     <thead><tr>${headHtml}</tr></thead>
     <tbody>${rows}</tbody></table>
-    <div class="ff-legend"><span><b style="color:var(--red)">红柱/红字</b> = 资金净流入</span><span><b style="color:var(--green)">绿柱/绿字</b> = 资金净流出</span><span><b>点表头</b> 排序 · <b>点板块名</b> 看成分股 Top10</span><span><b>口径</b> = 板块成分=本地申万行业分类，主力净额为成分股 r0_net 加总，涨跌幅=成分股等权（前复权含分红） · <b>趋势</b> = 近3/5日主力净额 vs 前3/5日（带量级门槛，过滤小基数噪音）</span></div>`;
+    <div class="ff-legend"><span><b style="color:var(--red)">红柱/红字</b> = 资金净流入</span><span><b style="color:var(--green)">绿柱/绿字</b> = 资金净流出</span><span><b>点表头</b> 排序 · <b>点板块名</b> 看成分股 · <b>点个股</b> 看日 K</span><span><b>位置研判</b> = 60 分钟 K 线（缺失自动降日 K）看位置分位/均线/RSI，结合资金给"可低吸 / 不追高 / 减仓 / 观望"，<b>悬停看依据</b>；收盘确认、次日执行，辅助参考非投资建议</span><span><b>口径</b> = 板块成分=本地申万行业分类，主力净额为成分股 r0_net 加总，涨跌幅=成分股等权（前复权含分红） · <b>趋势</b> = 近3/5日主力净额 vs 前3/5日（带量级门槛，过滤小基数噪音）</span></div>`;
 }
 // 事件委托：点表头排序 / 点板块名展开 / 点成分股口径切换
 document.addEventListener("click",function(e){
@@ -2600,7 +2586,21 @@ document.addEventListener("click",function(e){
     renderFundFlow(fundFlowCache);
     return;
   }
-  // 3. 成分股口径切换
+  // 3. 成分股点击看日 K（资金流个股无 PA 研判，用行内信息兜底）
+  const sk=t.closest("[data-kline]");
+  if(sk){
+    const code=sk.getAttribute("data-kline");
+    if(code){
+      openKline("fund",code,{
+        tf:"1D",
+        view:{name:sk.getAttribute("data-kn")||code,
+              price:Number(sk.getAttribute("data-kp"))||0,
+              pct:Number(sk.getAttribute("data-kc"))||0}
+      });
+    }
+    return;
+  }
+  // 4. 成分股口径切换
   const sortBtn=t.closest("[data-sort]");
   if(sortBtn){
     stockSortKey=sortBtn.getAttribute("data-sort");
@@ -2627,22 +2627,30 @@ document.getElementById("ffRefreshBtn").addEventListener("click",async function(
   }catch(e){ toast("刷新失败："+e.message); }
   finally{ btn.disabled=false; btn.textContent=old; }
 });
-document.getElementById("pmPushBtn").addEventListener("click",async function(){
-  const btn=this; btn.disabled=true; const old=btn.textContent; btn.textContent="推送中…";
-  try{
-    const r=await fetch("/api/fundflow/premarket/push",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({force:true})});
-    const d=await r.json();
-    if(d.ok){
-      const ch=Object.entries(d.results||{}).map(([k,v])=>k+":"+(v.ok?"成功":(v.reason||v.mode||"失败"))).join(" / ");
-      toast("简报已推送 · "+ch);
-      loadPremarketConfig();
-    } else toast("推送未完成："+(d.reason||"请检查通知渠道配置"));
-  }finally{ btn.disabled=false; btn.textContent=old; }
-});
-document.getElementById("pmRefreshBtn").addEventListener("click",async function(){
-  const btn=this; btn.disabled=true; const old=btn.textContent; btn.textContent="刷新中…";
-  try{ await loadFundFlow(); await loadPremarketConfig(); toast("盘前简报已刷新"); }
-  finally{ btn.disabled=false; btn.textContent=old; }
+// 盘前简报的「刷新简报 / 推送简报」按钮由 renderPremarketBrief 每次渲染生成，用事件委托绑定
+document.addEventListener("click",async function(e){
+  const push=e.target.closest("#pmPushBtn");
+  if(push){
+    const btn=push; btn.disabled=true; const old=btn.textContent; btn.textContent="推送中…";
+    try{
+      const r=await fetch("/api/fundflow/premarket/push",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({force:true})});
+      const d=await r.json();
+      if(d.ok){
+        const ch=Object.entries(d.results||{}).map(([k,v])=>k+":"+(v.ok?"成功":(v.reason||v.mode||"失败"))).join(" / ");
+        toast("简报已推送 · "+ch);
+        loadPremarketConfig();
+      } else toast("推送未完成："+(d.reason||"请检查通知渠道配置"));
+    }catch(err){ toast("推送失败："+err.message); }
+    finally{ btn.disabled=false; btn.textContent=old; }
+    return;
+  }
+  const ref=e.target.closest("#pmRefreshBtn");
+  if(ref){
+    const btn=ref; btn.disabled=true; const old=btn.textContent; btn.textContent="刷新中…";
+    try{ await loadFundFlow(); await loadPremarketConfig(); toast("盘前简报已刷新"); }
+    catch(err){ toast("刷新失败："+err.message); }
+    finally{ btn.disabled=false; btn.textContent=old; }
+  }
 });
 document.getElementById("pmJumpBtn").addEventListener("click",()=>switchTab("premarket"));
 loadFundFlow();
@@ -2668,41 +2676,20 @@ function fmtBlk(t){
   return s;
 }
 
-async function loadMailStatus(){
-  try{
-    const r=await fetch("/api/monitor/mail/config");
-    const d=await r.json();
-    const el=document.getElementById("mailStatus");
-    if(d.configured){ el.textContent="邮件已配置"; el.className="mail-status ok"; }
-    else{ el.textContent="邮件未配置"; el.className="mail-status"; }
-  }catch(e){}
-}
-// 手动巡检
+// 手动刷新数据（立即巡检 6 个标的并刷新报价）
 document.getElementById("scanBtn").addEventListener("click",async function(){
-  const btn=this; btn.disabled=true; btn.textContent="巡检中…";
+  const btn=this; btn.disabled=true; btn.textContent="刷新中…";
   toast("正在巡检 A股标的…");
   try{
     const r=await fetch("/api/monitor/inspect",{method:"POST"});
     const d=await r.json();
     if(d.ok){
-      toast(`巡检完成：${d.anomalies||0} 条异常 · ${d.signal||"无信号"}`);
-      loadTech(); loadQuotes();
-    }else toast("巡检失败："+d.error);
-  }catch(e){ toast("巡检失败："+e.message); }
-  finally{ btn.disabled=false; btn.textContent="立即巡检"; }
+      toast(`刷新完成：${d.anomalies||0} 条异常 · ${d.signal||"无信号"}`);
+      loadTech(); loadQuotes(); loadPulse();
+    }else toast("刷新失败："+d.error);
+  }catch(e){ toast("刷新失败："+e.message); }
+  finally{ btn.disabled=false; btn.textContent="↻ 刷新数据"; }
 });
-// 测试邮件
-document.getElementById("mailTestBtn").addEventListener("click",async function(){
-  const btn=this; btn.disabled=true; const old=btn.textContent; btn.textContent="发送中…";
-  try{
-    const r=await fetch("/api/monitor/mail/test",{method:"POST"});
-    const d=await r.json();
-    if(d.mode==="sent") toast("测试邮件已发送");
-    else toast("未配置邮件："+(d.reason||"请先在 monitor_rules.json 填写"));
-  }catch(e){ toast("测试失败："+e.message); }
-  finally{ btn.disabled=false; btn.textContent=old; }
-});
-loadMailStatus();
 
 document.getElementById("srcToggle").addEventListener("click",function(){
   const det=document.getElementById("srcDetail");
