@@ -166,15 +166,10 @@ def _session_elapsed_minutes(now=None):
     return max(0, min(240, minutes))
 
 
-def is_trading_day():
-    """是否交易日：跳过周末 + 节假日列表"""
-    cfg = RULES.get("trade_calendar", {})
-    today = date.today()
-    if cfg.get("skip_weekend", True) and today.weekday() >= 5:
-        return False, "周末"
-    if today.strftime("%Y-%m-%d") in cfg.get("holidays", []):
-        return False, "节假日"
-    return True, ""
+def is_trading_day(now=None):
+    """是否交易日：跳过周末 + 节假日列表（统一走 trading_session）"""
+    import trading_session
+    return trading_session.is_trading_day(now)
 
 
 def analyze(prev_state=None, quotes=None):

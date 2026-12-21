@@ -32,10 +32,14 @@
 import os
 import json
 import time
+import threading
 import sqlite3
 import urllib.request
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
+
+import runlog
+import trading_session
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 with open(os.path.join(BASE, "monitor_rules.json"), encoding="utf-8") as f:
@@ -99,7 +103,7 @@ def _resolve_db_path():
 
 
 def _init_db():
-    conn = sqlite3.connect(_resolve_db_path())
+    conn = sqlite3.connect(_resolve_db_path(), timeout=15)
     conn.execute("""
         CREATE TABLE IF NOT EXISTS industry_flow (
             date TEXT NOT NULL,
@@ -323,6 +327,27 @@ def get_sector_members(sector):
 
 # ---------- 历史落库 ----------
 
+# 历史行 upsert：以历史接口为权威覆盖 net/main；已有 amount 保留（历史接口无成交额字段），
+# 接口行 name 为空时不覆盖已有名称。
+_UPSERT_SQL = (
+    "INSERT INTO industry_flow(date,symbol,name,net,main,amount) VALUES(?,?,?,?,?,0) "
+    "ON CONFLICT(date,symbol) DO UPDATE SET "
+    "net=excluded.net, main=excluded.main, "
+    "name=CASE WHEN excluded.name<>'' THEN excluded.name ELSE industry_flow.name END"
+)
+
+
+def _resolve_trade_date(now=None):
+    """当日快照对应的交易日：交易日 09:30 之后取当日，其余（盘前/周末/节假日）取上一交易日。
+    统一走 trading_session 交易日历；不能系统日期直接用，也不能拿库内 MAX(date) 当今天
+    （库内最新日期滞后时会把今日快照反复写进旧日期，污染历史）。"""
+    now = now or datetime.now()
+    ok, _ = trading_session.is_trading_day(now)
+    if ok and (now.hour * 60 + now.minute) >= 9 * 60 + 30:
+        return now.strftime("%Y-%m-%d")
+    return trading_session.prev_trading_day(now)
+
+
 def _backfill(conn, sector_members, force=False):
     """首次为所有成分股 backfill 历史。已覆盖的标的跳过（除非 force）。
     并发拉取（默认 8 线程）加速，SQLite 写入在主线程串行，避免锁竞争。"""
@@ -346,13 +371,7 @@ def _backfill(conn, sector_members, force=False):
                 hist = []
             if not hist:
                 continue
-            conn.execute("BEGIN")
-            for d in hist:
-                conn.execute(
-                    "INSERT OR REPLACE INTO industry_flow(date,symbol,name,net,main,amount) "
-                    "VALUES(?,?,?,?,?,?)",
-                    (d["date"], sym, "", d["net"], d["main"], 0)
-                )
+            conn.executemany(_UPSERT_SQL, [(d["date"], sym, "", d["net"], d["main"]) for d in hist])
             conn.commit()
             ok += 1
             if i % 100 == 0:
@@ -362,12 +381,11 @@ def _backfill(conn, sector_members, force=False):
     print(f"  [历史] backfill 完成，成功 {ok} 只，库内覆盖 {len(covered)} 只")
 
 
-def _append_daily(conn, flow_map, sector_members):
-    """用全市场快照更新最新交易日数据。日期取库内历史最新交易日（权威来源），
-    不用系统日期——否则周末/节假日会把上一交易日数据写成今天，造成假日期。"""
+def _append_daily(conn, flow_map, sector_members, trade_date=None):
+    """用全市场快照更新当日数据。写入日由 _resolve_trade_date 决定（交易日历口径），
+    不用库内 MAX(date)、也不用裸系统日期。"""
     all_symbols = {sym for m in sector_members.values() for sym in m}
-    row = conn.execute("SELECT MAX(date) FROM industry_flow").fetchone()
-    today = row[0] if row and row[0] else datetime.now().strftime("%Y-%m-%d")
+    today = trade_date or _resolve_trade_date()
     rows = 0
     conn.execute("BEGIN")
     for sym in all_symbols:
@@ -390,6 +408,237 @@ def _append_daily(conn, flow_map, sector_members):
     _meta_set(conn, "last_date", today)
     print(f"  [历史] 快照写入 {rows} 只（交易日 {today}）")
     return today
+
+
+# ---------- 盘后定稿与历史回填 ----------
+
+def _recent_trading_days(end_date, n):
+    """end_date（含）往前数 n 个交易日（YYYY-MM-DD 列表，降序）。"""
+    d = datetime.strptime(end_date, "%Y-%m-%d").date()
+    out = []
+    guard = 0
+    while len(out) < n and guard < 400:
+        if trading_session.is_trading_day(datetime.combine(d, datetime.min.time()))[0]:
+            out.append(d.strftime("%Y-%m-%d"))
+        d -= timedelta(days=1)
+        guard += 1
+    return out
+
+
+def _coverage_report(conn, sector_members, end_date, days=None):
+    """最近 days 个交易日的成分股覆盖检查。返回 (明细列表, 缺口日期列表)。
+    缺整日或覆盖率低于 gap_ratio 都算缺口。"""
+    days = days or max(HISTORY_DAYS, 20)
+    all_symbols = {sym for m in sector_members.values() for sym in m}
+    total = max(1, len(all_symbols))
+    th = float((FF_CFG.get("postclose") or {}).get("gap_ratio", 0.9))
+    span = _recent_trading_days(end_date, days)
+    counts = dict(conn.execute(
+        "SELECT date, COUNT(DISTINCT symbol) FROM industry_flow "
+        "WHERE date>=? AND date<=? GROUP BY date",
+        (span[-1] if span else end_date, end_date)).fetchall())
+    detail, missing = [], []
+    for d in span:
+        cnt = counts.get(d, 0)
+        ratio = round(cnt / total, 3)
+        detail.append({"date": d, "covered": cnt, "ratio": ratio})
+        if ratio < th:
+            missing.append(d)
+    return detail, missing
+
+
+def refresh_history(conn, sector_members, keep_days=None, workers=None, target_date=None, progress_every=500):
+    """用历史接口全量回填/修复成分股资金流（多线程，约 15-20 分钟）。
+    权威覆盖 net/main（保留已有 amount），补齐缺失日期行；返回统计。"""
+    import concurrent.futures
+    keep_days = max(1, int(keep_days or KEEP_DAYS))
+    name_map = {}
+    for m in (sector_members.values() if isinstance(sector_members, dict) else sector_members):
+        for sym, info in m.items():
+            if sym not in name_map:
+                name_map[sym] = info.get("name", "")
+    all_symbols = sorted(name_map)
+    workers = max(2, min(24, int(workers or FF_CFG.get("backfill_workers", 8))))
+    t0 = time.time()
+    stats = {"symbols": len(all_symbols), "ok": 0, "failed": 0, "rows": 0,
+             "target_date": target_date or "", "target_covered": 0,
+             "workers": workers, "keep_days": keep_days}
+    failed = []
+    print(f"  [历史回填] {len(all_symbols)} 只 × 最近 {keep_days} 个交易日（{workers} 并发）…")
+    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
+        futures = {ex.submit(fetch_stock_history, sym, keep_days): sym for sym in all_symbols}
+        for i, fut in enumerate(concurrent.futures.as_completed(futures), 1):
+            sym = futures[fut]
+            try:
+                hist = fut.result()
+            except Exception:
+                hist = []
+            if hist:
+                conn.executemany(_UPSERT_SQL, [
+                    (d["date"], sym, name_map.get(sym, ""), d["net"], d["main"]) for d in hist
+                ])
+                conn.commit()
+                stats["ok"] += 1
+                stats["rows"] += len(hist)
+                if target_date:
+                    for d in hist:
+                        if d["date"] == target_date:
+                            stats["target_covered"] += 1
+                            break
+            else:
+                stats["failed"] += 1
+                failed.append(sym)
+            if i % progress_every == 0:
+                print(f"    [历史回填] {i}/{len(all_symbols)} 成功 {stats['ok']} 失败 {stats['failed']} "
+                      f"用时 {time.time() - t0:.0f}s")
+    stats["elapsed_s"] = round(time.time() - t0, 1)
+    stats["failed_sample"] = failed[:10]
+    row = conn.execute("SELECT MAX(date) FROM industry_flow").fetchone()
+    if row and row[0]:
+        stats["last_date"] = row[0]
+        _meta_set(conn, "last_date", row[0])
+    _meta_set(conn, "last_history_refresh", datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+    print(f"  [历史回填] 完成：成功 {stats['ok']} / 失败 {stats['failed']}，"
+          f"目标日覆盖 {stats['target_covered']} 只，用时 {stats['elapsed_s']}s")
+    return stats
+
+
+def _acquire_refresh_lock():
+    """历史回填单实例文件锁（进程级，避免定时/手动并发重复跑）。"""
+    import fcntl
+    os.makedirs(os.path.join(BASE, "logs"), exist_ok=True)
+    fp = open(os.path.join(BASE, "logs", "fund_flow_refresh.lock"), "w", encoding="utf-8")
+    try:
+        fcntl.flock(fp, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        fp.close()
+        return None
+    fp.write(str(os.getpid()))
+    fp.flush()
+    return fp
+
+
+def _spawn_refresh(target_date=""):
+    """后台子进程执行历史回填（约 15-20 分钟），不阻塞调用方。日志 logs/fund_flow_refresh.log。"""
+    import subprocess
+    import sys
+    log_dir = os.path.join(BASE, "logs")
+    os.makedirs(log_dir, exist_ok=True)
+    log_path = os.path.join(log_dir, "fund_flow_refresh.log")
+    cmd = [sys.executable, os.path.join(BASE, "fund_flow.py"), "--refresh-history"]
+    if target_date:
+        cmd += ["--date", target_date]
+    with open(log_path, "a", encoding="utf-8") as lf:
+        lf.write(f"\n[{datetime.now():%Y-%m-%d %H:%M:%S}] spawn 历史回填 target={target_date}\n")
+        lf.flush()
+        proc = subprocess.Popen(cmd, stdout=lf, stderr=lf, start_new_session=True, cwd=BASE)
+    return {"pid": proc.pid, "log": log_path}
+
+
+def run_history_refresh(target_date=None, workers=None, trigger="manual"):
+    """历史回填入口（CLI / 后台子进程）：拉历史 → 落库 → 用新数据重建 fund_flow.json。"""
+    lock = _acquire_refresh_lock()
+    if lock is None:
+        print("  [历史回填] 已有回填进程在跑，跳过")
+        return {"skipped": True, "reason": "已有回填进程在跑"}
+    with runlog.trace("fund_flow", "refresh_history", trigger=trigger,
+                      input={"target_date": target_date or "", "workers": workers}) as t:
+        conn = _init_db()
+        try:
+            sector_members = {s["key"]: get_sector_members(s) for s in SECTORS}
+            stats = refresh_history(conn, sector_members, keep_days=KEEP_DAYS,
+                                    workers=workers, target_date=target_date)
+        finally:
+            conn.close()
+            try:
+                import fcntl
+                fcntl.flock(lock, fcntl.LOCK_UN)
+                lock.close()
+            except Exception:
+                pass
+        r = build(trigger=trigger)
+        stats["rebuilt_data_date"] = r.get("data_date")
+        stats["rebuilt_is_final"] = r.get("is_final")
+        t.set_output(stats)
+        if stats.get("failed", 0) and stats["failed"] > stats.get("symbols", 0) * 0.05:
+            t.set_status("degraded")
+        return stats
+
+
+POSTCLOSE_STATE = os.path.join(BASE, "postclose_state.json")
+
+
+def _load_postclose_state():
+    try:
+        with open(POSTCLOSE_STATE, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return {}
+
+
+def _save_postclose_state(state):
+    tmp = POSTCLOSE_STATE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(state, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, POSTCLOSE_STATE)
+
+
+def postclose(trigger="postclose", spawn_refresh=True):
+    """盘后定稿：收盘后重拉最终快照写到正确交易日（含成交额），再查最近交易日覆盖缺口，
+    有缺口（缺整日/覆盖率不足）则拉起后台历史回填。供 15:10 后台线程与 17:00 盘后 SOP 共用。"""
+    with runlog.trace("fund_flow", "postclose", trigger=trigger, input={"spawn_refresh": spawn_refresh}) as t:
+        r = build(force_cache=True, trigger=trigger)
+        date = r.get("data_date") or _resolve_trade_date()
+        conn = _init_db()
+        try:
+            sector_members = {s["key"]: get_sector_members(s) for s in SECTORS}
+            coverage, missing = _coverage_report(conn, sector_members, date, days=max(HISTORY_DAYS, 20))
+        finally:
+            conn.close()
+        out = {
+            "data_date": date, "is_final": r.get("is_final"),
+            "stale": r.get("stale"),
+            "coverage": coverage, "missing_dates": missing,
+            "refresh_spawned": None,
+        }
+        if missing and spawn_refresh:
+            out["refresh_spawned"] = _spawn_refresh(date)
+            print(f"  [历史回填] 覆盖缺口 {missing}，已拉起后台回填 pid={out['refresh_spawned']['pid']}")
+        elif missing:
+            print(f"  [历史回填] 覆盖缺口 {missing}（未拉起后台回填，请手动 --refresh-history）")
+        t.set_output({"data_date": date, "is_final": r.get("is_final"), "stale": r.get("stale"),
+                      "missing_dates": missing, "coverage_min": min([c["ratio"] for c in coverage] or [0]),
+                      "refresh_spawned": bool(out["refresh_spawned"])})
+        if not r.get("is_final"):
+            t.set_status("degraded")
+        return out
+
+
+def postclose_if_due(trigger="scheduler", now=None):
+    """后台线程每轮调用：交易日到点（fund_flow.postclose.time，默认 15:10）且当日未定稿则执行一次。"""
+    cfg = FF_CFG.get("postclose") or {}
+    if not cfg.get("enabled", True):
+        return {"skipped": True, "reason": "postclose disabled"}
+    now = now or datetime.now()
+    ok_day, _ = trading_session.is_trading_day(now)
+    if not ok_day:
+        return {"skipped": True, "reason": "非交易日"}
+    try:
+        hh, mm = [int(x) for x in str(cfg.get("time", "15:10")).split(":")]
+    except (TypeError, ValueError):
+        hh, mm = 15, 10
+    if now.hour * 60 + now.minute < hh * 60 + mm:
+        return {"skipped": True, "reason": "未到定稿时间"}
+    trade_date = _resolve_trade_date(now)
+    state = _load_postclose_state()
+    if state.get("last_date") == trade_date:
+        return {"skipped": True, "reason": "当日已定稿", "data_date": trade_date}
+    r = postclose(trigger=trigger)
+    if r.get("data_date") == trade_date and r.get("is_final"):
+        _save_postclose_state({"last_date": trade_date,
+                               "at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                               "missing_dates": r.get("missing_dates") or []})
+    return r
 
 
 def _sector_daily_series(conn, sector, latest_date, days):
@@ -627,9 +876,21 @@ def fetch_sector_changes(members_by_sector, trade_date=None, prev_date=None):
     return out, trade_date, prev_date
 
 
-def _is_final_day(date_str):
-    """数据日期是否为已收盘交易日：早于今天即为定稿。"""
-    return bool(date_str) and date_str < datetime.now().strftime("%Y-%m-%d")
+CLOSE_FINAL_MIN = 15 * 60 + 5  # 15:05 之后当日数据视为收盘定稿
+
+
+def _is_final_day(date_str, now=None):
+    """数据日期是否为收盘定稿：早于今天，或就是今天且已过收盘（15:05）。
+    盘后 15:10 定稿时当日即置 True，次日 08:30 盘前简报读到的仍是 True，不会被误判成盘中快照。"""
+    if not date_str:
+        return False
+    now = now or datetime.now()
+    today = now.strftime("%Y-%m-%d")
+    if date_str < today:
+        return True
+    if date_str == today:
+        return (now.hour * 60 + now.minute) >= CLOSE_FINAL_MIN
+    return False
 
 
 # ---------- 盘前简报 ----------
@@ -697,7 +958,39 @@ def _brief_summary(focus, stocks, risks):
 
 # ---------- 主构建 ----------
 
-def build(force=False):
+_build_lock = threading.Lock()
+
+
+def build(force=False, force_cache=False, trigger="auto"):
+    """构建板块资金流快照（单飞锁：定时/手动/评分并发时串行执行，避免覆盖与库锁冲突）。"""
+    with _build_lock:
+        with runlog.trace("fund_flow", "build", trigger=trigger,
+                          input={"force": force, "force_cache": force_cache,
+                                 "cache_ttl_seconds": CACHE_TTL}) as t:
+            r = _build_inner(force=force, force_cache=force_cache)
+            sectors = r.get("sectors") or []
+            t.set_output({
+                "updated_at": r.get("updated_at"), "data_date": r.get("data_date"),
+                "is_final": r.get("is_final"), "stale": r.get("stale"),
+                "sectors": len(sectors),
+                "top_focus": [s.get("name") for s in sectors[:5]],
+                "total_today_main_yi": round(sum(float(s.get("today_main") or 0) for s in sectors), 2),
+                "data_quality": {k: (v or {}).get("status")
+                                 for k, v in (r.get("data_quality") or {}).items()},
+                "premarket": bool(r.get("premarket")),
+            })
+            if r.get("stale"):
+                t.set_status("degraded")
+            return r
+
+
+def _build_inner(force=False, force_cache=False):
+    """构建板块资金流快照。
+
+    force=True：穿透全部缓存并全量 backfill（手动重建历史时用，较慢）。
+    force_cache=True：只穿透「当日资金流/行情」缓存，不触发全量 backfill——
+      盘中 15 分钟采集专用，既有历史覆盖逻辑不变，不会污染历史表。
+    """
     result = {
         "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "source": "新浪资金流（成分股加总）+ 申万行业分类（本地）+ stock_daily 等权涨跌",
@@ -706,8 +999,8 @@ def build(force=False):
     }
     conn = _init_db()
     try:
-        flow_map = fetch_all_stock_flow(force=force)
-        quotes = fetch_all_quotes(force=force)
+        flow_map = fetch_all_stock_flow(force=force or force_cache)
+        quotes = fetch_all_quotes(force=force or force_cache)
         result["data_quality"] = {"flow": dict(FETCH_STATUS.get("flow") or {}),
                                   "quotes": dict(FETCH_STATUS.get("quotes") or {})}
 
@@ -716,9 +1009,16 @@ def build(force=False):
             sector_members[s["key"]] = get_sector_members(s)
             print(f"  [成分股] {s['name']}: {len(sector_members[s['key']])} 只")
 
-        _backfill(conn, sector_members, force=force)
+        _backfill(conn, sector_members, force=force)  # force_cache 不触发全量 backfill
 
-        latest_date = _append_daily(conn, flow_map, sector_members)
+        flow_status = (result["data_quality"].get("flow") or {}).get("status")
+        if flow_status == "fresh":
+            latest_date = _append_daily(conn, flow_map, sector_members)
+        else:
+            # 快照拉取失败时返回的是旧缓存/空表，写入会把旧数据盖到今天：直接跳过写库
+            row = conn.execute("SELECT MAX(date) FROM industry_flow").fetchone()
+            latest_date = row[0] if row and row[0] else _resolve_trade_date()
+            print(f"  [历史] 快照源不可用（{flow_status}），跳过写库，沿用库内日期 {latest_date}")
         result["data_date"] = latest_date
         result["is_final"] = _is_final_day(latest_date)
         result["data_quality"]["industry_map"] = {
@@ -813,4 +1113,19 @@ def build(force=False):
 
 
 if __name__ == "__main__":
-    build()
+    import argparse
+    ap = argparse.ArgumentParser(description="板块资金流构建 / 盘后定稿 / 历史回填")
+    ap.add_argument("--postclose", action="store_true",
+                    help="盘后定稿：重拉最终快照写到正确交易日，检查覆盖缺口并自动拉起后台回填")
+    ap.add_argument("--no-spawn", action="store_true", help="配合 --postclose：发现缺口只报告，不拉起后台回填")
+    ap.add_argument("--refresh-history", action="store_true",
+                    help="用历史接口全量回填成分股资金流（约 15-20 分钟）并重建 fund_flow.json")
+    ap.add_argument("--date", default="", help="配合 --refresh-history：目标校验日期 YYYY-MM-DD")
+    ap.add_argument("--workers", type=int, default=0, help="回填并发线程数（默认读 monitor_rules.json）")
+    args = ap.parse_args()
+    if args.refresh_history:
+        run_history_refresh(args.date or None, workers=args.workers or None, trigger="cli")
+    elif args.postclose:
+        postclose(trigger="cli", spawn_refresh=not args.no_spawn)
+    else:
+        build()

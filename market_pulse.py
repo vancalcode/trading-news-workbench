@@ -25,8 +25,13 @@
 import os
 import json
 import time
+import threading
 import urllib.request
 from datetime import datetime
+
+import trading_session
+import technical
+import runlog
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 with open(os.path.join(BASE, "monitor_rules.json"), encoding="utf-8") as f:
@@ -37,6 +42,7 @@ OUT_PATH = os.path.join(BASE, "market_pulse.json")
 SNAPSHOT_PATH = os.path.join(BASE, ".market_pulse_snapshot.json")
 
 INTERVAL = max(30, int(CFG.get("interval_seconds", 180)))
+_build_lock = threading.Lock()
 DELTA_WINDOW = int(CFG.get("delta_window_minutes", 5))
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
       "Referer": "https://quote.eastmoney.com/"}
@@ -208,15 +214,36 @@ def calc_signal(volume_temp, delta_yi, breadth_ratio, idx_pct, cfg):
             "score": round(score, 1), "reasons": reasons}
 
 
-def build(verbose=False):
-    """主入口：拉数据 → 算指标 → 合成信号 → 落盘。返回 payload。"""
+def build(verbose=False, trigger="auto"):
+    """主入口：拉数据 → 算指标 → 合成信号 → 落盘。单飞锁避免定时/手动并发写。"""
+    with _build_lock:
+        with runlog.trace("pulse", "build", trigger=trigger,
+                          input={"interval_seconds": INTERVAL, "delta_window_min": DELTA_WINDOW}) as t:
+            r = _build(verbose=verbose)
+            sig = r.get("signal") or {}
+            t.set_output({
+                "updated_at": r.get("updated_at"),
+                "signal": sig.get("signal"), "score": sig.get("score"),
+                "actionable": sig.get("actionable"), "reasons": sig.get("reasons"),
+                "stale": r.get("stale"), "stale_reason": r.get("stale_reason", ""),
+                "volume_temp": r.get("volume_temp"), "main_delta_yi": r.get("main_delta_yi"),
+                "main_cum_yi": r.get("main_cum_yi"), "breadth_ratio": r.get("breadth_ratio"),
+                "up": r.get("up"), "down": r.get("down"), "amount_yi": r.get("est_full_amount_yi"),
+                "components": {k: (v or {}).get("status") for k, v in (r.get("components") or {}).items()},
+                "component_errors": {k: (v or {}).get("error") for k, v in (r.get("components") or {}).items()
+                                     if (v or {}).get("error")},
+                "top_sectors": [x.get("name") for x in (r.get("sector_top") or [])[:3]],
+            })
+            if r.get("stale"):
+                t.set_status("degraded")
+            return r
+
+
+def _build(verbose=False):
     now = datetime.now()
     now_text = now.strftime("%Y-%m-%d %H:%M:%S")
-    import technical
-    trading_day, day_reason = technical.is_trading_day()
-    minute = now.hour * 60 + now.minute
-    in_session = trading_day and ((9 * 60 + 30 <= minute <= 11 * 60 + 30)
-                                  or (13 * 60 <= minute <= 15 * 60))
+    trading_day, day_reason = trading_session.is_trading_day(now)
+    in_session = trading_session.is_continuous(now)
     try:
         with open(OUT_PATH, encoding="utf-8") as f:
             previous = json.load(f)
@@ -383,17 +410,42 @@ def build(verbose=False):
 
 
 def start_scheduler():
-    """后台线程：盘中每 INTERVAL 秒刷新一次。"""
+    """后台线程：仅在A股连续竞价时段每 INTERVAL 秒刷新；非交易时段休眠到下一时段。
+
+    15:00 收盘分钟仍属连续竞价窗口，会再跑一次拿到收盘快照，之后进入休眠。
+    """
     def loop():
-        print(f"[盘面脉搏] 线程启动，每 {INTERVAL} 秒刷新")
+        print(f"[盘面脉搏] 线程启动，交易时段每 {INTERVAL} 秒刷新")
+        runlog.log_event("pulse", "scheduler", event="startup", trigger="startup",
+                         input={"interval_seconds": INTERVAL, "window": "连续竞价"})
+        sleeping = False
         while True:
-            started = time.time()
             try:
-                build(verbose=True)
+                now = datetime.now()
+                if trading_session.is_continuous(now):
+                    if sleeping:
+                        sleeping = False
+                        runlog.log_event("pulse", "scheduler", event="wake", trigger="scheduler",
+                                         detail="进入连续竞价时段")
+                    started = time.time()
+                    try:
+                        build(verbose=True, trigger="scheduler")
+                    except Exception as e:
+                        print(f"[盘面脉搏] 刷新失败: {type(e).__name__} {e}")
+                        runlog.log_exception("pulse", "scheduler_round", e, trigger="scheduler")
+                    time.sleep(max(1, INTERVAL - (time.time() - started)))
+                else:
+                    target = trading_session.next_session_open(now)
+                    if not sleeping:
+                        sleeping = True
+                        runlog.log_event("pulse", "scheduler", event="sleep", status="skipped",
+                                         trigger="scheduler", detail=f"非连续竞价时段，休眠至 {target:%Y-%m-%d %H:%M}")
+                    wait = max(1.0, (target - datetime.now()).total_seconds())
+                    time.sleep(min(wait, 30))
             except Exception as e:
-                print(f"[盘面脉搏] 刷新失败: {type(e).__name__} {e}")
-            time.sleep(max(1, INTERVAL - (time.time() - started)))
-    import threading
+                print(f"[盘面脉搏] 调度异常: {type(e).__name__} {e}")
+                runlog.log_exception("pulse", "scheduler", e, trigger="scheduler")
+                time.sleep(30)
     t = threading.Thread(target=loop, daemon=True, name="pulse-loop")
     t.start()
     return t
@@ -405,6 +457,10 @@ if __name__ == "__main__":
     ap.add_argument("--loop", action="store_true", help="独立启动定时刷新")
     args = ap.parse_args()
     if args.loop:
+        import runtime
+        if runtime.server_running():
+            print("检测到 server.py 正在运行，已禁用独立循环（盘面脉搏由服务端调度统一执行）")
+            raise SystemExit(1)
         start_scheduler()
         try:
             while True:

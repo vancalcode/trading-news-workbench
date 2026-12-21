@@ -16,6 +16,8 @@ import re
 import urllib.request
 from datetime import datetime
 
+import runlog
+
 BASE = os.path.dirname(os.path.abspath(__file__))
 with open(os.path.join(BASE, "liquidity_rules.json"), "r", encoding="utf-8") as f:
     RULES = json.load(f)
@@ -248,7 +250,8 @@ def load_history():
 
 
 def save_history_point(scores, calc_time):
-    """每12小时存档一个点（00:00 / 12:00 两个槽位）。同槽位覆盖，否则追加。"""
+    """按半天槽位（00:00 / 12:00 两个槽位）存档：同一槽位覆盖，否则追加。
+    仅在评分实际执行时（手动刷新 / 手动触发）写入，不再由后台定时任务驱动。"""
     history = load_history()
     dt = datetime.strptime(calc_time, "%Y-%m-%d %H:%M:%S")
     slot = "00" if dt.hour < 12 else "12"
@@ -277,6 +280,23 @@ def save_history_point(scores, calc_time):
 
 
 def main(refresh_mode="自动", news=None):
+    """流动性评分入口（外层记录运行日志，逻辑在 _main）。"""
+    with runlog.trace("liquidity", "score",
+                      trigger="manual" if refresh_mode == "手动" else "auto",
+                      input={"refresh_mode": refresh_mode, "has_news": news is not None}) as t:
+        result = _main(refresh_mode=refresh_mode, news=news)
+        lines = result.get("lines") or {}
+        t.set_output({
+            "calculated_at": result.get("calculated_at"),
+            "scores": {k: (lines.get(k) or {}).get("score") for k in ("GA", "A股", "SOX", "BTC")},
+            "labels": {k: (lines.get(k) or {}).get("label") for k in ("GA", "A股", "SOX", "BTC")},
+            "history_points": len(result.get("history") or []),
+            "quotes": bool(result.get("quotes")),
+        })
+        return result
+
+
+def _main(refresh_mode="自动", news=None):
     """refresh_mode: 自动 / 手动。记录到 news.json 供前端显示刷新提示。
     news: 可选，直接传入已抓取的最新消息数据；不传则从磁盘重读。"""
     quotes = fetch_market_quotes()

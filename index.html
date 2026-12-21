@@ -126,8 +126,11 @@
     cursor:pointer;font-family:inherit;white-space:nowrap;transition:.15s}
   .btn:hover{background:var(--primary-2)}
   .btn:disabled{background:var(--gray);cursor:not-allowed}
+  .spin{display:inline-block;width:11px;height:11px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;
+    animation:spin .7s linear infinite;vertical-align:-1px;margin-right:5px;opacity:.85}
+  .spin.xs{width:8px;height:8px;border-width:1.5px;margin-right:4px}
   .btn .spin{display:inline-block;width:10px;height:10px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;
-    animation:spin .7s linear infinite;vertical-align:-1px;margin-right:5px}
+    animation:spin .7s linear infinite;vertical-align:-1px;margin-right:5px;opacity:1}
   @keyframes spin{to{transform:rotate(360deg)}}
   .btn-ghost{background:var(--surface);color:var(--primary-2);border:1px solid var(--line);border-radius:8px;
     padding:7px 12px;font-size:11.5px;cursor:pointer;font-family:inherit;transition:.15s;white-space:nowrap}
@@ -283,6 +286,20 @@
   .sect-h .upd{margin-left:0;font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums}
   .mon-body{padding:4px 18px 14px}
   .mon-empty{color:var(--muted);font-size:12px;text-align:center;padding:22px}
+  .llm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px;padding:14px}
+  .llm-card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:9px;box-shadow:var(--shadow-sm)}
+  .llm-card-h{display:flex;align-items:baseline;gap:8px}
+  .llm-card-h b{font-size:15px}
+  .llm-card-h span{font-size:11px;color:var(--muted)}
+  .llm-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .llm-tag{padding:3px 8px;border-radius:5px;background:var(--surface-2);border:1px solid var(--line);font-size:11.5px}
+  .llm-tag b{font-weight:700}
+  .llm-up{color:var(--red)} .llm-down{color:var(--green)}
+  .llm-sec{font-size:11.5px;color:var(--muted);line-height:1.6}
+  .llm-sec b{color:var(--text)}
+  .llm-sec ul{margin:3px 0 0 16px}
+  .llm-conf{font-size:11px;color:var(--muted);margin-left:auto}
+  .llm-conf i{display:inline-block;height:5px;border-radius:3px;background:var(--accent);vertical-align:middle;margin-left:5px}
   .mon-item{border:1px solid var(--line);border-radius:10px;margin-bottom:9px;overflow:hidden}
   .mon-item:last-child{margin-bottom:0}
   .mon-item-h{display:flex;align-items:center;gap:10px;padding:9px 13px;background:var(--surface-2);flex-wrap:wrap;cursor:pointer;user-select:none}
@@ -364,6 +381,16 @@
   .ff-upd{font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
   .ff-upd{font-size:10.5px;color:var(--muted)}
   .ff-body{padding:12px 16px 16px;overflow-x:auto}
+  .sector-ext{padding:11px 16px 13px;border-bottom:1px solid var(--line);background:#fafcff}
+  .sector-ext .se-title{font-size:11px;font-weight:700;color:var(--primary);margin-bottom:8px;display:flex;align-items:center;gap:7px}
+  .sector-ext .se-title i{width:7px;height:7px;border-radius:2px;background:var(--green);display:inline-block}
+  .sector-ext .se-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
+  .sector-ext .se-card{border:1px solid var(--line);border-radius:9px;padding:9px 11px;background:var(--surface)}
+  .sector-ext .se-name{font-size:12px;font-weight:700;color:var(--primary);display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .sector-ext .se-stale{font-size:9.5px;font-weight:400;color:#b8860b;background:#fff7e6;border:1px solid #f0dca8;border-radius:8px;padding:1px 6px}
+  .sector-ext .se-row{font-size:10.5px;color:var(--muted);margin-top:5px;line-height:1.55}
+  .sector-ext .se-row b{color:var(--ink);font-weight:600}
+  .sector-ext .se-meta{font-size:9.5px;color:var(--muted);margin-top:6px;font-variant-numeric:tabular-nums}
   .ff-table{width:100%;border-collapse:collapse;font-size:11.5px;min-width:900px}
   .ff-table th{background:var(--surface-2);color:var(--primary);font-weight:700;text-align:right;padding:9px 10px;border-bottom:2px solid var(--line);white-space:nowrap;position:sticky;top:0}
   .ff-table th.sortable{cursor:pointer;user-select:none;transition:background .15s}
@@ -414,7 +441,18 @@
   .short-reason{max-width:230px;text-align:left!important;white-space:normal;color:var(--muted);line-height:1.45}
   .short-tag{display:inline-block;margin:1px 3px 1px 0;padding:1px 5px;border-radius:7px;background:var(--purple-bg);color:var(--purple);font-size:9px}
   .short-empty{padding:22px;text-align:center;color:var(--muted);font-size:11px}
-  @media(max-width:720px){.short-mood{grid-template-columns:repeat(2,1fr)}.short-bar{padding:12px 14px}}
+  .short-sub{font-weight:400;color:var(--muted);font-size:10px;margin-left:4px}
+  .short-track-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+  .short-track-card{border:1px solid var(--line);background:var(--surface-2);border-radius:8px;padding:8px 10px}
+  .short-track-card h4{margin:0 0 6px;font-size:10.5px;color:var(--primary);display:flex;justify-content:space-between;gap:6px}
+  .short-track-card h4 span{font-weight:400;color:var(--muted);font-size:9px}
+  .short-track-row{display:flex;justify-content:space-between;gap:8px;font-size:10px;padding:2px 0;color:var(--muted)}
+  .short-track-row b{color:var(--primary);font-variant-numeric:tabular-nums}
+  .short-track-row b.ff-pos{color:var(--red)}
+  .short-track-row b.ff-neg{color:var(--green)}
+  .short-hist-head td{background:var(--surface-2);font-weight:700;color:var(--primary);text-align:left!important}
+  .short-pending{color:var(--muted);font-size:9.5px}
+  @media(max-width:720px){.short-mood{grid-template-columns:repeat(2,1fr)}.short-bar{padding:12px 14px}.short-track-stats{grid-template-columns:1fr}}
   .ff-name{font-weight:700;color:var(--primary)}
   .ff-chg{font-weight:700;padding:2px 7px;border-radius:4px;font-size:10.5px}
   .ff-chg.up{background:var(--red-bg);color:var(--red)}
@@ -507,6 +545,7 @@
   .ff-ai-tag{background:var(--primary);color:#fff;border-radius:4px;padding:1px 6px;font-size:9.5px;font-weight:600}
   .ff-ai-line{font-weight:600;color:var(--primary);font-size:12px}
   .ff-ai-meta{color:var(--muted);font-size:10px;margin-left:auto;white-space:nowrap}
+  .ff-ai-deg{color:#b26a00;background:#fff4e0;border:1px solid #ffd9a0;border-radius:4px;padding:0 5px;font-size:9.5px}
   .ff-ai-sum{color:#3d4a5c}
   .ff-ai-avoid{margin-top:4px;color:var(--muted);font-size:10.5px}
   .ff-ai-chip{display:inline-block;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:0 6px;margin:0 4px 2px 0;font-size:10px}
@@ -644,8 +683,14 @@
   .pos-advice .pa-risk-budget{font-size:10px;color:var(--orange);margin-top:5px;font-variant-numeric:tabular-nums}
   .cost-side{border:1px solid var(--line);background:var(--red-bg);color:var(--red);font-size:9px;font-family:inherit;padding:1px 6px;border-radius:4px;cursor:pointer;line-height:1.6}
   .cost-side.short{background:var(--green-bg);color:var(--green);border-color:var(--green)}
+  .cost-side:disabled{opacity:.55;cursor:wait}
   .wl-del{border:0;background:transparent;color:var(--muted);font-size:11px;cursor:pointer;padding:2px 5px;border-radius:4px}
   .wl-del:hover{background:var(--red-bg);color:var(--red)}
+  .wl-del:disabled{opacity:.7;cursor:wait}
+  .wl-del:disabled:hover{background:transparent;color:var(--muted)}
+  .wl-del .spin{margin-right:0}
+  .ta-card.is-removing{opacity:.5;pointer-events:none;transition:opacity .15s}
+  .wl-cost input:disabled{opacity:.55;cursor:wait}
   .wl-empty-hint{font-size:11px;color:var(--muted);text-align:center;padding:30px 10px;grid-column:1/-1}
   .sub-btn{margin-left:auto;border:1px solid var(--line);background:var(--surface);color:var(--muted);font-size:9.5px;font-family:inherit;cursor:pointer;padding:2px 8px;border-radius:10px;line-height:1.6;white-space:nowrap}
   .ta-card-h .help-btn{margin-left:auto}
@@ -668,6 +713,7 @@
   .kl-tabs button{border:1px solid var(--line);background:var(--surface);color:var(--muted);font-size:10.5px;font-family:inherit;padding:4px 10px;border-radius:6px;cursor:pointer}
   .kl-tabs button.on{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
   .kl-tabs button:disabled{opacity:.4;cursor:not-allowed}
+  .kl-tabs.loading button:disabled{cursor:wait}
   .kl-close{margin-left:auto;border:0;background:transparent;color:var(--muted);font-size:14px;cursor:pointer;padding:3px 8px;border-radius:5px}
   .kl-close:hover{background:var(--red-bg);color:var(--red)}
   .kl-body{padding:10px 12px 4px;min-height:300px}
@@ -893,6 +939,11 @@
         <span class="ic"><svg viewBox="0 0 24 24"><path d="M3 18h18M6.5 14a5.5 5.5 0 0 1 11 0M12 4v3M4.9 8.9l2 2M19.1 8.9l-2 2"/></svg></span>
         <span class="sb-label">盘前简报</span>
       </a>
+      <div class="sb-group">智能</div>
+      <a class="sb-item" data-tab="llm" data-tip="大模型盯盘">
+        <span class="ic"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg></span>
+        <span class="sb-label">大模型盯盘</span>
+      </a>
     </nav>
     <div class="sb-foot"><b>数据源</b><br>华尔街见闻 · 新浪财经<br>Free Crypto News</div>
   </aside>
@@ -1074,7 +1125,7 @@
 
           <div class="wl-addbar">
             <div class="wl-input-wrap">
-              <input type="text" id="wlCode" placeholder="输入代码或名称：600519 / 英伟达 / BTC / SOXL" maxlength="40" autocomplete="off">
+              <input type="text" id="wlCode" placeholder="输入代码或名称：600519 / 贵州茅台 / 茅台" maxlength="40" autocomplete="off">
               <div class="wl-suggest" id="wlSuggest"></div>
             </div>
             <input type="text" id="wlName" placeholder="备注名称（可选）" maxlength="16" autocomplete="off">
@@ -1084,7 +1135,7 @@
           <div class="wl-msg" id="wlMsg"></div>
 
           <div class="ta-body" id="wlBody">
-            <div class="mon-empty" style="grid-column:1/-1">暂无自选股。在上方输入代码添加，即可开始盯盘。</div>
+            <div class="mon-empty" style="grid-column:1/-1">暂无自选股。在上方输入 A 股代码或名称（如 600519 / 贵州茅台）添加，即可开始盯盘。</div>
           </div>
         </div>
       </section><!-- /pane-stock -->
@@ -1104,6 +1155,7 @@
           </div>
           <div class="sector-summary" id="ffSummary"></div>
           <div class="ff-ai" id="ffAiBanner" hidden></div>
+          <div class="sector-ext" id="sectorExt" hidden></div>
           <div class="ff-body" id="ffBody">
             <div class="mon-empty">板块数据加载中…</div>
           </div>
@@ -1121,14 +1173,18 @@
           <div class="short-mood" id="shortMood"><div class="short-mood-cell"><small>市场阶段</small><b>加载中</b></div></div>
           <div class="short-warning" id="shortWarning" hidden></div>
           <div class="short-sec">
-            <div class="short-sec-title">当日热点概念 · 涨停原因验证后采集</div>
+            <div class="short-sec-title">当日热点概念</div>
             <div class="short-concepts" id="shortConcepts"><div class="short-empty">热点概念加载中…</div></div>
           </div>
           <div class="short-sec">
-            <div class="short-sec-title">后排观察名单 <span style="font-weight:400;color:var(--muted)">资金流入 + 热点概念 + 板块机会 + 位置过滤</span></div>
+            <div class="short-sec-title">后排观察名单</div>
             <div class="short-table-wrap" id="shortCandidates"><div class="short-empty">候选加载中…</div></div>
           </div>
-          <div class="pm-foot" style="margin:0 14px 12px">候选根据最新收盘快照排序，只用于建立观察名单。次日需重新核对市场阶段、题材强度和个股盘中承接；不输出自动买入信号。</div>
+          <div class="short-sec">
+            <div class="short-sec-title">跟踪复盘 <span class="short-sub">候选快照 T+1 / T+3 / T+5 收盘表现，相对全 A 等权</span></div>
+            <div class="short-track-stats" id="shortTrackStats"><div class="short-empty">跟踪数据加载中…</div></div>
+            <div class="short-table-wrap" id="shortTrackHistory"></div>
+          </div>
         </div>
       </section><!-- /pane-short -->
 
@@ -1139,6 +1195,22 @@
         </div>
         <div class="pm-config" id="pmConfig"></div>
       </section><!-- /pane-premarket -->
+
+      <!-- ===== 大模型盯盘（独立模块） ===== -->
+      <section class="tab-pane" id="pane-llm">
+        <div class="mon-panel">
+          <div class="mon-head">
+            <h2><span class="dot"></span>大模型盯盘</h2>
+            <div class="mon-actions">
+              <span class="mon-upd" id="llmUpd">—</span>
+              <button class="btn" id="llmRefreshBtn">↻ 刷新</button>
+            </div>
+          </div>
+          <div class="llm-body" id="llmBody">
+            <div class="mon-empty">暂无研判信号</div>
+          </div>
+        </div>
+      </section><!-- /pane-llm -->
 
     </div><!-- /content -->
 
@@ -1153,6 +1225,19 @@
 <script src="/vendor/lightweight-charts.standalone.production.js"></script>
 <script>
 const API="/api";
+
+/* ===== 按钮 loading 统一处理：禁用 + 旋转图标 + 文案，结束后恢复原内容 ===== */
+function setBtnBusy(btn, busy, busyText){
+  if(!btn) return;
+  if(busy){
+    if(btn.dataset.idleHtml==null) btn.dataset.idleHtml=btn.innerHTML;
+    btn.disabled=true; btn.classList.add("is-busy");
+    btn.innerHTML=`<span class="spin"></span>${escHtml(busyText||"处理中…")}`;
+  }else{
+    btn.disabled=false; btn.classList.remove("is-busy");
+    if(btn.dataset.idleHtml!=null){ btn.innerHTML=btn.dataset.idleHtml; delete btn.dataset.idleHtml; }
+  }
+}
 
 /* ===== 通知渠道设置（右上角「设置」→ 通知） ===== */
 async function loadNotifyConfig(){
@@ -1209,7 +1294,6 @@ document.querySelectorAll(".sp-switch[data-ai]").forEach(el=>el.addEventListener
   }catch(e){ el.checked=!want; }
   finally{ el.disabled=false; }
 }));
-loadNotifyConfig();
 
 /* 请求网关适配（统一 fetch 包装）：
    1) 部署平台的每个 /api/ 请求都必须带 sharecode，否则被网关改写导致 405 "Method Not Allowed"。
@@ -1246,6 +1330,7 @@ loadNotifyConfig();
     return orig.apply(window,[input,init]);
   };
 })();
+loadNotifyConfig();   // 放在 fetch 包装之后，首次带 ?token= 打开时也能带上鉴权头
 
 /* ===== 侧边栏导航 / Tab 切换 ===== */
 const TABS={
@@ -1254,7 +1339,8 @@ const TABS={
   stock:{title:"持仓盯盘",sub:"我的持仓 · 动作建议 / 盈亏 / 仓位 同一时点"},
   fund:{title:"板块观察",sub:"资金趋势 · 观察状态 · 个股机会"},
   short:{title:"短线机会",sub:"市场情绪 + 热点概念 + 板块机会 + 个股资金，筛出后排观察名单"},
-  premarket:{title:"盘前简报",sub:"盘前 3 分钟：关注板块 / 异动个股 / 风险提示"}
+  premarket:{title:"盘前简报",sub:"盘前 3 分钟：关注板块 / 异动个股 / 风险提示"},
+  llm:{title:"大模型盯盘",sub:"个股深度研判 · 趋势 / 关键位 / 风险"}
 };
 function switchTab(name){
   if(!TABS[name]) name="news";
@@ -1269,6 +1355,7 @@ function switchTab(name){
   const app=document.getElementById("app");
   if(app){ app.classList.remove("sb-open"); app.classList.toggle("no-top-title", name!=="news"); }
   window.scrollTo({top:0,behavior:"smooth"});
+  if(name==="llm" && typeof loadLlmSignals==="function") loadLlmSignals();
 }
 document.getElementById("sbNav").addEventListener("click",e=>{
   const btn=e.target.closest(".sb-item"); if(!btn)return;
@@ -1523,7 +1610,8 @@ document.addEventListener("visibilitychange",()=>{
 
 document.getElementById("refreshBtn").addEventListener("click",async function(){
   const btn=this;
-  btn.disabled=true; btn.innerHTML='<span class="spin"></span>刷新中';
+  if(btn.disabled) return;
+  setBtnBusy(btn,true,"刷新中…");
   try{
     const resp=await fetch(API+"/refresh",{method:"POST"});
     const res=await resp.json();
@@ -1534,7 +1622,7 @@ document.getElementById("refreshBtn").addEventListener("click",async function(){
   }catch(e){
     toast("刷新失败："+e.message);
   }finally{
-    btn.disabled=false; btn.textContent="↻ 刷新消息";
+    setBtnBusy(btn,false);
   }
 });
 
@@ -1636,7 +1724,7 @@ const HELP_DOCS={
   alert:{title:"异动条",html:`
     <h4>作用</h4><p>把 6 个盯盘标的当前触发的异动集中显示成一排，一眼看到谁在动。</p>
     <h4>构成</h4><ul>
-      <li>30 秒报价实时异动：日内涨跌幅 ≥2% 为 high，≥0.7% 为 mid；振幅 ≥1.5% 为振幅异常</li>
+      <li>交易时段 60 秒报价实时异动：日内涨跌幅 ≥2% 为 high，≥0.7% 为 mid；振幅 ≥1.5% 为振幅异常</li>
       <li>研判引擎异动：量能突变、均线偏离、关键位、急涨急跌、板块背离等</li>
       <li>同一标的同一类型只保留一条，最多显示 8 条</li>
     </ul>
@@ -1644,11 +1732,11 @@ const HELP_DOCS={
   tech:{title:"标的研判",html:`
     <h4>作用</h4><p>对 6 个固定标的（上证指数、科创50、创业板指、半导体ETF、消费ETF、银行ETF）做 PA 结构 + 多周期均线的盘中研判；点击卡片查看 K 线。</p>
     <h4>数据来源</h4><ul>
-      <li>实时报价：新浪 A 股行情（30 秒）</li>
+      <li>实时报价：新浪 A 股行情（交易时段 60 秒）</li>
       <li>K 线：新浪 5 / 15 / 60 / 240 分钟 K，本地 history_store 缓存</li>
       <li>研判引擎：ictpa.py + technical.py</li>
     </ul>
-    <h4>刷新</h4><p>报价落盘后重算，另有每日 11 个定时巡检点（09:25~14:55）；前端每 30 秒拉取。</p>
+    <h4>刷新</h4><p>交易时段每 60 秒报价落盘后重算，另有每日 11 个定时巡检点（09:25~14:55）；前端每 60 秒拉取。</p>
     <p>6 个标的卡片同屏平铺展示，不分组。卡片右上角「预警」只控制是否发邮件，不影响页面展示。</p>`},
   card:{title:"研判卡片字段",html:`
     <h4>字段说明</h4><ul>
@@ -1794,7 +1882,7 @@ function renderAlertStrip(){
   const box=document.getElementById("alertStrip");
   if(!box) return;
   const rank={high:3,mid:2,low:1};
-  // 实时异动（30秒）为主；研判异动（30秒，量能/均线/背离）只补充前者没有的类型
+  // 实时异动（60秒）为主；研判异动（60秒，量能/均线/背离）只补充前者没有的类型
   const live=alertCache||[];
   const liveTypes=new Set(live.map(a=>(a.symbol||a.symbol_name)+"|"+a.type));
   const slow=(techCache?[...(techCache.anomalies||[])]:[])
@@ -1840,7 +1928,8 @@ async function toggleSub(btn){
   const scope=btn.dataset.sub, key=btn.dataset.key;
   if(!scope||!key||btn.disabled) return;
   const want=!btn.classList.contains("on");
-  btn.disabled=true;
+  btn.disabled=true; btn.classList.add("busy");
+  btn.innerHTML='<span class="spin xs"></span>处理中';
   try{
     const r=await fetch("/api/alerts/sub",{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({scope,key,on:want})});
@@ -1848,7 +1937,10 @@ async function toggleSub(btn){
     if(d.ok){ subSetCache(d.subs); refreshSubButtons(); }
     else console.error("订阅设置失败:", d.error);
   }catch(e){ console.error("订阅设置失败:", e); }
-  finally{ btn.disabled=false; }
+  finally{
+    if(document.body.contains(btn)){ btn.classList.remove("busy"); refreshSubButtons(); }
+    btn.disabled=false;
+  }
 }
 
 function renderTech(d){
@@ -1945,7 +2037,7 @@ function renderTech(d){
   }).join("");
   box.innerHTML=cards;
 
-  // 首屏渲染后，用最新报价补齐价格（报价 30 秒、研判紧随报价，同一份数据）
+  // 首屏渲染后，用最新报价补齐价格（报价 60 秒、研判紧随报价，同一份数据）
   if(quoteCache) applyQuotes(quoteCache);
 }
 
@@ -1964,7 +2056,7 @@ async function loadTech(){
   }
 }
 
-/* ============ 报价：30 秒局部更新，不重建卡片 ============ */
+/* ============ 报价：60 秒局部更新，不重建卡片 ============ */
 function applyQuotes(d){
   const all={...(d.a||{})};
   for(const k in all){
@@ -2007,9 +2099,9 @@ loadQuotes();
 loadTech();
 loadPulse();
 loadPulseHist();
-setInterval(loadQuotes, 30000);   // 报价 30 秒
+setInterval(loadQuotes, 60000);   // 报价 60 秒（交易时段）
 // 研判由后端在报价落盘后紧接着算，晚 4 秒拉取，避免读到上一轮结果
-setTimeout(()=>{ loadTech(); setInterval(loadTech, 30000); }, 4000);
+setTimeout(()=>{ loadTech(); setInterval(loadTech, 60000); }, 4000);
 setInterval(loadPulse, 60000);    // 盘面脉搏 60 秒拉取（后端 3 分钟刷新）
 setInterval(loadPulseHist, 300000); // 日频回看 5 分钟拉取（data-infra 日频数据，变化慢）
 
@@ -2044,7 +2136,7 @@ function renderWatchlist(d){
       +(d.market_pct!=null?` · 大盘 ${Number(d.market_pct)>=0?"+":""}${Number(d.market_pct).toFixed(2)}%`:"");
   }
   if(!stocks.length){
-    box.innerHTML='<div class="wl-empty-hint">暂无自选股。在上方搜索或输入代码添加：A股 600519，美股 NVDA，加密 BTC。</div>';
+    box.innerHTML='<div class="wl-empty-hint">暂无自选股。在上方搜索或输入代码/名称添加：A股 600519 / 贵州茅台（当前自选股仅支持 A 股）。</div>';
     return;
   }
   const keys=stocks.map((s,i)=>({key:s.key,i}))
@@ -2109,7 +2201,10 @@ function renderWatchlist(d){
       actTxt=`${gateReasons||"行情新鲜度或策略样本不足"}，暂缓动作判断；等待数据恢复后再评估。`;
     }
     const aiTxt=(gate.actionable&&d.ai_enabled!==false)?(((d.ai||{})[k]||{}).text||""):"";
-    const actBlock=`<div class="ta-action ${actCls}"><div class="lbl">${!gate.actionable?"数据门槛未通过 · 暂停动作":(aiTxt?"AI 操作建议（非投资建议）":"操作提示（概率推演·非投资建议）")}</div><div class="txt">${escHtml(aiTxt||actTxt)}</div></div>`;
+    const aiStale=gate.actionable&&d.ai_enabled!==false&&!aiTxt;
+    const actLabel=!gate.actionable?"数据门槛未通过 · 暂停动作":(aiTxt?"AI 操作建议":(aiStale?"AI 建议重算中":"操作提示"));
+    const actBody=aiStale?"等待新快照生成建议":actTxt;
+    const actBlock=`<div class="ta-action ${actCls}"><div class="lbl">${actLabel}</div><div class="txt">${escHtml(aiTxt||actBody)}</div></div>`;
     const costRec=costs[k]||{}, cost=Number(costRec.cost||0), side=costRec.side==="short"?"short":"long";
     const shares=Number(costRec.shares||0), dir=side==="short"?-1:1;
     const cap=Number(d.capital||0);
@@ -2171,12 +2266,12 @@ async function loadWatchlist(){
     if(d.ok) renderWatchlist(d);
   }catch(e){}
 }
-/* 标的搜索建议：中文名 / 代码 / 前缀均可命中 */
-let wlSugItems=[], wlSugIndex=-1, wlSearchTimer=null;
+/* 标的搜索建议：中文名 / 拼音 / 代码 / 关键词均可命中 */
+let wlSugItems=[], wlSugIndex=-1, wlSearchTimer=null, wlSearchSeq=0;
 function wlRenderSug(){
   const box=document.getElementById("wlSuggest");
   if(!wlSugItems.length){
-    box.innerHTML='<div class="wl-suggest-empty">未找到，可输入完整代码如 NVDA-USDT-SWAP</div>';
+    box.innerHTML='<div class="wl-suggest-empty">未找到匹配的 A 股，可换个关键词（如 茅台 / gzmt），或直接输入 6 位代码（如 600519）</div>';
     box.classList.add("show"); return;
   }
   box.innerHTML=wlSugItems.map((x,i)=>
@@ -2185,42 +2280,72 @@ function wlRenderSug(){
   box.classList.add("show");
 }
 async function wlSearch(q){
-  if(!q.trim()){ document.getElementById("wlSuggest").classList.remove("show"); return; }
+  const box=document.getElementById("wlSuggest");
+  const kw=String(q||"").trim();
+  if(!kw){ wlSearchSeq++; box.classList.remove("show"); return; }
+  const seq=++wlSearchSeq;
+  wlSugItems=[]; wlSugIndex=-1;
+  box.innerHTML='<div class="wl-suggest-empty"><span class="spin xs"></span>搜索中…</div>';
+  box.classList.add("show");
   try{
-    const r=await fetch("/api/watchlist/search?q="+encodeURIComponent(q));
+    const r=await fetch("/api/watchlist/search?q="+encodeURIComponent(kw));
     const d=await r.json();
+    if(seq!==wlSearchSeq) return;   // 丢弃过期响应，避免旧结果覆盖新输入
     wlSugItems=d.items||[]; wlSugIndex=wlSugItems.length?0:-1;
     wlRenderSug();
-  }catch(e){ document.getElementById("wlSuggest").classList.remove("show"); }
+  }catch(e){ if(seq===wlSearchSeq) box.classList.remove("show"); }
 }
 function wlPick(i){
   const it=wlSugItems[i]; if(!it) return;
+  wlSearchSeq++;
   document.getElementById("wlCode").value=it.instId;
   document.getElementById("wlSuggest").classList.remove("show");
 }
+let wlAdding=false, wlRemoving={};
 async function wlAdd(){
+  if(wlAdding) return;
   const codeEl=document.getElementById("wlCode"), nameEl=document.getElementById("wlName");
+  const btn=document.getElementById("wlAddBtn");
   const code=codeEl.value.trim();
   if(!code){ wlMsg("请输入标的代码或名称","err"); return; }
+  wlAdding=true;
+  setBtnBusy(btn,true,"添加中…");
+  codeEl.disabled=true; nameEl.disabled=true;
+  wlSearchSeq++; document.getElementById("wlSuggest").classList.remove("show");
   try{
     const r=await fetch("/api/watchlist/add",{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({code, name:nameEl.value.trim()})});
     const d=await r.json();
     wlMsg(d.message||d.error, d.ok?"ok":"err");
-    if(d.ok){ codeEl.value=""; nameEl.value=""; loadWatchlist(); }
+    if(d.ok){ codeEl.value=""; nameEl.value=""; await loadWatchlist(); }
   }catch(e){ wlMsg("添加失败："+e.message,"err"); }
+  finally{
+    wlAdding=false;
+    setBtnBusy(btn,false);
+    codeEl.disabled=false; nameEl.disabled=false;
+  }
 }
-async function wlRemove(key){
+async function wlRemove(key, btn){
+  if(!key||wlRemoving[key]) return;
   const v=wlCache&&wlCache.views?wlCache.views[key]:null;
   const nm=v&&v.name?v.name:key;
   if(!confirm(`确定删除「${nm}」？\n\n本地历史 K 线会保留，页面不再展示；以后重新添加时会自动刷新补齐，不会从零开始。`)) return;
+  const card=btn?btn.closest(".ta-card"):null;
+  wlRemoving[key]=true;
+  if(btn){ btn.disabled=true; btn.innerHTML='<span class="spin xs"></span>'; btn.title="删除中…"; }
+  if(card) card.classList.add("is-removing");
   try{
     const r=await fetch("/api/watchlist/remove",{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({key})});
     const d=await r.json();
     wlMsg(d.message||d.error, d.ok?"ok":"err");
-    if(d.ok) loadWatchlist();
+    if(d.ok) await loadWatchlist();
   }catch(e){ wlMsg("删除失败："+e.message,"err"); }
+  finally{
+    wlRemoving[key]=false;
+    if(card) card.classList.remove("is-removing");
+    if(btn&&document.body.contains(btn)){ btn.disabled=false; btn.textContent="✕"; btn.title="删除自选股"; }
+  }
 }
 document.getElementById("wlAddBtn").addEventListener("click",wlAdd);
 const wlCodeEl=document.getElementById("wlCode");
@@ -2248,13 +2373,14 @@ document.addEventListener("click",e=>{
 });
 document.getElementById("wlName").addEventListener("keydown",e=>{ if(e.key==="Enter") wlAdd(); });
 document.getElementById("wlBody").addEventListener("click",e=>{
-  if(e.target.closest("[data-cost]")) return;      // 成本输入框不触发 K 线
+  // 表单控件区域不触发 K 线（之前只排除了成本框，点股数框/成本行文字也会误弹 K 线）
+  if(e.target.closest("input,select,textarea,.wl-cost,.wl-shares")) return;
   const sideBtn=e.target.closest("[data-side]");
   if(sideBtn){ toggleSide(sideBtn); return; }
   const sub=e.target.closest("[data-sub]");
   if(sub){ toggleSub(sub); return; }
   const btn=e.target.closest("[data-del]");
-  if(btn){ wlRemove(btn.dataset.del); return; }
+  if(btn){ wlRemove(btn.dataset.del, btn); return; }
   const card=e.target.closest(".ta-card");
   if(card) openKline("watchlist",card.dataset.key);   // 点卡片看 K 线
 });
@@ -2265,8 +2391,9 @@ async function saveCost(el){
     const r=await fetch("/api/watchlist/cost",{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({key,cost})});
     const d=await r.json();
-    if(d.ok) loadWatchlist(); else console.error("成本保存失败:",d.error);
-  }catch(e){ console.error("成本保存失败:",e); }
+    if(d.ok) await loadWatchlist();
+    else{ wlMsg(d.error||"成本保存失败","err"); console.error("成本保存失败:",d.error); }
+  }catch(e){ wlMsg("成本保存失败："+e.message,"err"); console.error("成本保存失败:",e); }
   finally{ el.disabled=false; }
 }
 async function saveShares(el){
@@ -2277,22 +2404,28 @@ async function saveShares(el){
     const r=await fetch("/api/watchlist/cost",{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({key,cost:rec.cost,shares:el.value.trim()})});
     const d=await r.json();
-    if(d.ok) loadWatchlist(); else console.error("股数保存失败:",d.error);
-  }catch(e){ console.error("股数保存失败:",e); }
+    if(d.ok) await loadWatchlist();
+    else{ wlMsg(d.error||"股数保存失败","err"); console.error("股数保存失败:",d.error); }
+  }catch(e){ wlMsg("股数保存失败："+e.message,"err"); console.error("股数保存失败:",e); }
   finally{ el.disabled=false; }
 }
 async function toggleSide(btn){
   const key=btn.dataset.side, rec=((wlCache&&wlCache.costs)||{})[key]||{};
   if(!rec.cost){ wlMsg("请先填写成本价","err"); return; }
+  if(btn.disabled) return;
   const side=rec.side==="short"?"long":"short";
-  btn.disabled=true;
+  const oldHtml=btn.innerHTML;
+  btn.disabled=true; btn.innerHTML='<span class="spin xs"></span>';
   try{
     const r=await fetch("/api/watchlist/cost",{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({key,cost:rec.cost,side})});
     const d=await r.json();
-    if(d.ok) loadWatchlist(); else console.error("持仓方向保存失败:",d.error);
-  }catch(e){ console.error("持仓方向保存失败:",e); }
-  finally{ btn.disabled=false; }
+    if(d.ok) await loadWatchlist();
+    else{ wlMsg(d.error||"持仓方向保存失败","err"); console.error("持仓方向保存失败:",d.error); }
+  }catch(e){ wlMsg("持仓方向保存失败："+e.message,"err"); console.error("持仓方向保存失败:",e); }
+  finally{
+    if(document.body.contains(btn)){ btn.disabled=false; btn.innerHTML=oldHtml; }
+  }
 }
 document.getElementById("wlBody").addEventListener("change",e=>{
   const el=e.target.closest("[data-cost]");
@@ -2302,13 +2435,18 @@ document.getElementById("wlBody").addEventListener("change",e=>{
 });
 const wlCapEl=document.getElementById("wlCapital");
 if(wlCapEl) wlCapEl.addEventListener("change",async function(){
+  if(this.disabled) return;
   const v=this.value.trim();
+  this.disabled=true;
+  wlMsg("正在保存总资金…");
   try{
     const r=await fetch("/api/portfolio/capital",{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({total_capital:v})});
     const d=await r.json();
-    if(d.ok){ wlMsg(d.message||"总资金已保存"); loadWatchlist(); }
-  }catch(e){}
+    if(d.ok){ wlMsg(d.message||"总资金已保存","ok"); await loadWatchlist(); }
+    else wlMsg(d.error||"总资金保存失败","err");
+  }catch(e){ wlMsg("总资金保存失败："+e.message,"err"); }
+  finally{ this.disabled=false; }
 });
 document.getElementById("taBody").addEventListener("click",e=>{
   const sub=e.target.closest("[data-sub]");
@@ -2317,9 +2455,15 @@ document.getElementById("taBody").addEventListener("click",e=>{
   if(card) openKline("monitor",card.dataset.key);
 });
 document.getElementById("wlRefreshBtn").addEventListener("click",async function(){
-  const btn=this; btn.disabled=true;
-  try{ await fetch("/api/watchlist/refresh",{method:"POST"}); loadWatchlist(); }catch(e){}
-  finally{ btn.disabled=false; }
+  const btn=this; if(btn.disabled) return;
+  setBtnBusy(btn,true,"刷新中…");
+  try{
+    const r=await fetch("/api/watchlist/refresh",{method:"POST"});
+    const d=await r.json();
+    if(d&&d.ok===false) wlMsg(d.error||"刷新失败","err");
+    await loadWatchlist();
+  }catch(e){ wlMsg("刷新失败："+e.message,"err"); }
+  finally{ setBtnBusy(btn,false); }
 });
 loadWatchlist();
 setInterval(loadWatchlist, 60000);   // 个股列表 60 秒轮询：数据每 5 分钟一轮，AI 与行情同一时点
@@ -2477,21 +2621,28 @@ function klDraw(d){
   else chart.timeScale().fitContent();
   klLegend(emaVals,lines,d);
 }
+let klSeq=0;
 async function klLoad(){
   const host=document.getElementById("klHost"), empty=document.getElementById("klEmpty");
+  const seq=++klSeq;
   klRenderHead();
+  const tabs=document.getElementById("klTabs");
+  tabs.classList.add("loading");
+  tabs.querySelectorAll("button").forEach(b=>b.disabled=true);
   if(klState.chart){ try{ klState.chart.remove(); }catch(e){} klState.chart=null; }
   host.innerHTML=""; host.style.display="none";
-  empty.style.display="flex"; empty.textContent="加载中…";
+  empty.style.display="flex"; empty.innerHTML='<span class="spin"></span>加载中…';
   try{
     let r=await fetch(`/api/kline?key=${encodeURIComponent(klState.key)}&period=${encodeURIComponent(klState.tf)}&limit=200&t=${Date.now()}`);
     let d=await r.json();
+    if(seq!==klSeq) return;   // 已切换周期/标的，丢弃过期响应
     // 60 分钟无数据自动降级日 K（用户约定：拿不到 60 分钟就切日 K）
     if(klState.tf==="60m" && (!d||!d.ok||!d.bars||!d.bars.length)){
       klState.fallbackNote="60 分钟无数据，已切换日 K";
       klState.tf="1D";
       r=await fetch(`/api/kline?key=${encodeURIComponent(klState.key)}&period=1D&limit=200&t=${Date.now()}`);
       d=await r.json();
+      if(seq!==klSeq) return;
     }
     if(d&&d.ok){
       if(d.periods&&!klState.periods){ klState.periods=d.periods; klRenderHead(); }
@@ -2500,7 +2651,10 @@ async function klLoad(){
     }else{
       empty.textContent=(d&&d.error)||"K 线加载失败"; klLegend(null,null,null);
     }
-  }catch(e){ empty.textContent="K 线加载失败："+e.message; }
+  }catch(e){ if(seq===klSeq) empty.textContent="K 线加载失败："+e.message; }
+  finally{
+    if(seq===klSeq){ tabs.classList.remove("loading"); klRenderHead(); }
+  }
 }
 function openKline(scope,key,opt){
   opt=opt||{};
@@ -2974,7 +3128,8 @@ function renderAiBanner(){
   el.innerHTML=`<div class="ff-ai-head">
       <span class="ff-ai-tag">AI 排序</span>
       <span class="ff-ai-line">${escHtml(l.main_line||"")}</span>
-      <span class="ff-ai-meta">${escHtml(l.model||"")} · 生成 ${escHtml((l.updated_at||"").slice(5,16))} · 新闻 ${Number(l.news_count||0)} 条${l.fallback?" · 已降级为规则排序":""}</span>
+      <span class="ff-ai-meta">${l.asof?`数据截至 ${escHtml(l.asof.slice(5,16))} · `:""}${escHtml(l.model||"")} · 生成 ${escHtml((l.updated_at||"").slice(5,16))} · 新闻 ${Number(l.news_count||0)} 条${l.fallback?" · 已降级为规则排序":""}</span>
+      ${(l.degraded||[]).length?`<span class="ff-ai-deg" title="${escHtml((l.degraded||[]).join("；"))}">${(l.degraded||[]).length} 项降级</span>`:""}
     </div>
     ${l.summary?`<div class="ff-ai-sum">${escHtml(l.summary)}</div>`:""}
     ${top5?`<div class="ff-ai-stocks-t">关联个股 Top5</div><div class="ff-ai-stocks">${top5}</div>`:""}
@@ -3132,14 +3287,46 @@ document.addEventListener("click",function(e){
     if(fundFlowCache) renderFundFlow(fundFlowCache);
   }
 });
+// 板块观察复用：外部信息缓存（连接器取数后由盯盘/会话写入）
+async function loadSectorExternal(){
+  const box=document.getElementById("sectorExt"); if(!box) return;
+  try{
+    const r=await fetch("/api/llm/external-context"); const d=await r.json();
+    const sectors=d.sectors||{};
+    const items=Object.entries(sectors);
+    if(!items.length){ box.hidden=true; return; }
+    box.hidden=false;
+    const cards=items.map(([name,v])=>{
+      const info=v.sentiment||v.info||{};
+      const catalyst=v.catalyst||info.catalyst||"";
+      const risk=v.risk||info.risk||"";
+      const lines=[];
+      if(typeof info==="string") lines.push(`<div class="se-row">${escHtml(info)}</div>`);
+      else{
+        const mood=info.sentiment||info.mood||info.tone||"";
+        if(mood) lines.push(`<div class="se-row">情绪 <b>${escHtml(String(mood))}</b></div>`);
+        const summary=info.summary||info.overview||"";
+        if(summary) lines.push(`<div class="se-row">${escHtml(String(summary))}</div>`);
+      }
+      if(catalyst) lines.push(`<div class="se-row">催化 <b>${escHtml(String(catalyst))}</b></div>`);
+      if(risk) lines.push(`<div class="se-row">风险 <b>${escHtml(String(risk))}</b></div>`);
+      const stale=(v.freshness||{}).stale;
+      const meta=`${escHtml(v.source||"—")} · ${escHtml(v.asof||"—")}`;
+      return `<div class="se-card"><div class="se-name">${escHtml(name)}${stale?'<span class="se-stale">待更新</span>':''}</div>${lines.join("")||'<div class="se-row">—</div>'}<div class="se-meta">${meta}</div></div>`;
+    }).join("");
+    box.innerHTML='<div class="se-title"><i></i>行业信息缓存</div><div class="se-list">'+cards+'</div>';
+  }catch(e){ box.hidden=true; }
+}
 async function loadFundFlow(){
   try{
     const r=await fetch("/api/fundflow"); const d=await r.json();
     renderPremarketBrief(d);
     renderFundFlow(d);
+    loadSectorExternal();
   }catch(e){
     const box=document.getElementById("pmBrief");
     if(box&&!fundFlowCache) box.innerHTML='<div class="pm-empty">盘前简报加载失败，稍后自动重试</div>';
+    loadSectorExternal();
   }
 }
 function renderShortTerm(d){
@@ -3169,11 +3356,11 @@ function renderShortTerm(d){
   const concepts=document.getElementById("shortConcepts");
   if(concepts){
     const list=d.concepts||[];
-    concepts.innerHTML=list.length?list.slice(0,12).map(c=>`<div class="short-concept"><b>${escHtml(c.name)} <span class="${c.change>=0?"ff-pos":"ff-neg"}">${c.change>=0?"+":""}${Number(c.change).toFixed(2)}%</span></b><span>热度 ${Number(c.heat||0)} · 涨 ${c.up||0}/跌 ${c.down||0} · 资金 ${c.main_net_yi==null?"—":fmtYi(Number(c.main_net_yi))}${c.flow_ratio==null?"":` (${Number(c.flow_ratio).toFixed(1)}%)`} · 龙头 ${escHtml(c.leader_name||"—")}</span></div>`).join(""):'<div class="short-empty">没有同日热点概念快照；请先运行 data-infra 的短线数据刷新脚本。</div>';
+    concepts.innerHTML=list.length?list.slice(0,12).map(c=>`<div class="short-concept"><b>${escHtml(c.name)} <span class="${c.change>=0?"ff-pos":"ff-neg"}">${c.change>=0?"+":""}${Number(c.change).toFixed(2)}%</span></b><span>热度 ${Number(c.heat||0)} · 涨 ${c.up||0}/跌 ${c.down||0} · 资金 ${c.main_net_yi==null?"—":fmtYi(Number(c.main_net_yi))}${c.flow_ratio==null?"":` (${Number(c.flow_ratio).toFixed(1)}%)`} · 龙头 ${escHtml(c.leader_name||"—")}</span></div>`).join(""):'<div class="short-empty">当日暂无热点概念快照</div>';
   }
   const box=document.getElementById("shortCandidates"), rows=d.candidates||[];
   if(!box) return;
-  if(!rows.length){box.innerHTML='<div class="short-empty">当前没有通过资金、题材、行业位置和过热过滤的后排候选；收紧条件可能让名单为空，这是预期的风险控制。</div>';return;}
+  if(!rows.length){box.innerHTML='<div class="short-empty">当日没有符合条件的后排候选</div>';return;}
   box.innerHTML=`<table class="short-table"><thead><tr><th>个股</th><th>观察分</th><th>所属板块</th><th>热点概念</th><th>主力净流入</th><th>主力/成交</th><th>当日</th><th>近5日</th><th>成交额/换手</th><th>入选依据与风险</th></tr></thead><tbody>${rows.map(s=>{
     const why=[...(s.reasons||[]),...(s.risks||[]).map(x=>"风险："+x)].join("；");
     return `<tr><td><span class="short-stock" data-kline="${escHtml(s.code)}" data-kn="${escHtml(s.name)}" data-kp="${Number(s.price)||0}" data-kc="${Number(s.change)||0}">${escHtml(s.name)} · ${escHtml(s.code)}</span></td>
@@ -3185,43 +3372,93 @@ function renderShortTerm(d){
       <td>${Number(s.amount_yi||0).toFixed(2)} 亿 / ${Number(s.turnover||0).toFixed(1)}%</td><td class="short-reason" title="${escHtml(why)}">${escHtml(why)}</td></tr>`;
   }).join("")}</tbody></table>`;
 }
+function fmtPct(v){ return v==null?"—":((Number(v)>=0?"+":"")+Number(v).toFixed(2)+"%"); }
+function renderShortTrack(d){
+  const statsBox=document.getElementById("shortTrackStats"), histBox=document.getElementById("shortTrackHistory");
+  if(!statsBox) return;
+  if(!d||d.ok===false){ statsBox.innerHTML=`<div class="short-empty">跟踪数据不可用${d&&d.error?"："+escHtml(d.error):""}</div>`; if(histBox) histBox.innerHTML=""; return; }
+  const hs=d.horizons||{}, horizons=["1","3","5"].filter(h=>hs[h]);
+  if(!horizons.length){
+    const n=Number(d.snapshots||0);
+    statsBox.innerHTML=n?`<div class="short-empty">已记录 ${n} 个交易日候选快照，等待后续交易日收盘后回填 T+1 / T+3 / T+5。</div>`:'<div class="short-empty">尚无候选快照，候选名单生成后会自动记录并跟踪 T+1 / T+3 / T+5。</div>';
+  }else{
+    statsBox.innerHTML=horizons.map(h=>{
+      const g=hs[h]||{}, t3=g.top3||{}, t5=g.top5||{}, all=g.all||{};
+      const row=(label,agg)=>`<div class="short-track-row"><span>${label}${agg.n?" · "+agg.n+" 条":""}</span><span>胜率 <b>${agg.win_rate==null?"—":Number(agg.win_rate).toFixed(0)+"%"}</b> · 超额 <b class="${clsOf(agg.avg_excess)}">${fmtPct(agg.avg_excess)}</b></span></div>`;
+      return `<div class="short-track-card"><h4>T+${h} <span>平均收益 Top3 ${fmtPct(t3.avg_ret)}</span></h4>${row("Top3",t3)}${row("Top5",t5)}${row("全部候选",all)}</div>`;
+    }).join("");
+  }
+  const recent=d.recent||[];
+  if(!histBox) return;
+  if(!recent.length){ histBox.innerHTML='<div class="short-empty">暂无历史候选快照</div>'; return; }
+  const rows=[];
+  recent.slice(0,10).forEach(s=>{
+    const cands=s.candidates||[], t3=s.top3||{}, tr=t3.ret||{}, te=t3.excess||{};
+    const top3txt=["1","3","5"].map(h=>tr[h]==null?"":`T+${h} ${fmtPct(tr[h])}（超额 ${fmtPct(te[h])}）`).filter(Boolean).join(" · ");
+    rows.push(`<tr class="short-hist-head"><td colspan="7">${escHtml(s.trade_date||"")} · ${escHtml(s.stage||"—")}${s.mood_restrict?" · 只观察":""} · ${cands.length} 只<span style="float:right;font-weight:400;color:var(--muted)">${top3txt?"Top3 均值 "+top3txt:"待回填"}</span></td></tr>`);
+    cands.forEach(c=>{
+      const r=c.returns||{};
+      const cell=h=>{ const x=r[h]; if(!x||x.ret==null) return '<td><span class="short-pending">待回填</span></td>'; return `<td><span class="${clsOf(x.ret)}">${fmtPct(x.ret)}</span><br><span class="${clsOf(x.excess)}" style="font-size:9px">超额 ${fmtPct(x.excess)}</span></td>`; };
+      rows.push(`<tr><td><span class="short-stock" data-kline="${escHtml(c.code)}" data-kn="${escHtml(c.name)}" data-kp="${Number(c.price)||0}" data-kc="${Number(c.change)||0}">${escHtml(c.name)} · ${escHtml(c.code)}</span></td><td>#${Number(c.rank)||"—"}</td><td>${Number(c.score||0).toFixed(1)}</td>${cell("1")}${cell("3")}${cell("5")}<td>${escHtml(c.industry||"—")}</td></tr>`);
+    });
+  });
+  histBox.innerHTML=`<table class="short-table"><thead><tr><th>个股</th><th>排名</th><th>观察分</th><th>T+1</th><th>T+3</th><th>T+5</th><th>板块</th></tr></thead><tbody>${rows.join("")}</tbody></table>`;
+}
+async function loadShortTrack(){
+  try{
+    const r=await fetch("/api/short-term/track?days=90"); const d=await r.json();
+    renderShortTrack(d);
+  }catch(e){
+    const box=document.getElementById("shortTrackStats");
+    if(box) box.innerHTML='<div class="short-empty">跟踪数据加载失败，稍后自动重试</div>';
+  }
+}
 async function loadShortTerm(force=false){
   try{
     const r=await fetch("/api/short-term"+(force?"?refresh=1":""));
     const d=await r.json();
     if(!r.ok||d.ok===false) throw new Error(d.error||"http "+r.status);
     renderShortTerm(d);
+    loadShortTrack();
   }catch(e){
     const gate=document.getElementById("shortGate"); if(gate){gate.textContent="数据不可用";gate.className="quality-chip bad";}
     const box=document.getElementById("shortCandidates"); if(box) box.innerHTML=`<div class="short-empty">短线候选加载失败：${escHtml(e.message||"未知错误")}</div>`;
   }
 }
-document.getElementById("shortRefreshBtn").addEventListener("click",()=>loadShortTerm(true));
+document.getElementById("shortRefreshBtn").addEventListener("click",async function(){
+  const btn=this; if(btn.disabled) return;
+  setBtnBusy(btn,true,"重排中…");
+  try{ await loadShortTerm(true); }
+  finally{ setBtnBusy(btn,false); }
+});
 document.getElementById("ffAiBtn").addEventListener("click",async function(){
-  const btn=this; btn.disabled=true; const old=btn.textContent; btn.textContent="AI 研判中…";
+  const btn=this; if(btn.disabled) return;
+  setBtnBusy(btn,true,"AI 研判中…");
   toast("正在调用 DeepSeek 综合资金/位置/新闻/涨停原因重排 31 个行业（约 10 秒）…");
   try{
     const r=await fetch("/api/sector/llm/refresh",{method:"POST"}); const d=await r.json();
     if(d.ok){ toast("AI 排序完成："+(d.main_line||"")); ffSortTouched=false; await loadFundFlow(); }
     else toast("AI 研判失败："+(d.error||"未知错误"));
   }catch(e){ toast("AI 研判失败："+e.message); }
-  finally{ btn.disabled=false; btn.textContent=old; }
+  finally{ setBtnBusy(btn,false); }
 });
 document.getElementById("ffRefreshBtn").addEventListener("click",async function(){
-  const btn=this; btn.disabled=true; const old=btn.textContent; btn.textContent="刷新中…";
+  const btn=this; if(btn.disabled) return;
+  setBtnBusy(btn,true,"刷新中…");
   toast("正在刷新板块资金流（首次可能较慢，需 backfill 历史）…");
   try{
     const r=await fetch("/api/fundflow/refresh",{method:"POST"}); const d=await r.json();
-    if(d.ok){ toast("资金流已更新："+d.count+"个板块"); loadFundFlow(); }
+    if(d.ok){ toast("资金流已更新："+d.count+"个板块"); await loadFundFlow(); }
     else toast("刷新失败："+d.error);
   }catch(e){ toast("刷新失败："+e.message); }
-  finally{ btn.disabled=false; btn.textContent=old; }
+  finally{ setBtnBusy(btn,false); }
 });
 // 盘前简报的「刷新简报 / 推送简报」按钮由 renderPremarketBrief 每次渲染生成，用事件委托绑定
 document.addEventListener("click",async function(e){
   const push=e.target.closest("#pmPushBtn");
   if(push){
-    const btn=push; btn.disabled=true; const old=btn.textContent; btn.textContent="推送中…";
+    const btn=push; if(btn.disabled) return;
+    setBtnBusy(btn,true,"推送中…");
     try{
       const r=await fetch("/api/fundflow/premarket/push",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({force:true})});
       const d=await r.json();
@@ -3231,15 +3468,16 @@ document.addEventListener("click",async function(e){
         loadPremarketConfig();
       } else toast("推送未完成："+(d.reason||"请检查通知渠道配置"));
     }catch(err){ toast("推送失败："+err.message); }
-    finally{ btn.disabled=false; btn.textContent=old; }
+    finally{ setBtnBusy(btn,false); }
     return;
   }
   const ref=e.target.closest("#pmRefreshBtn");
   if(ref){
-    const btn=ref; btn.disabled=true; const old=btn.textContent; btn.textContent="刷新中…";
+    const btn=ref; if(btn.disabled) return;
+    setBtnBusy(btn,true,"刷新中…");
     try{ await loadFundFlow(); await loadPremarketConfig(); toast("盘前简报已刷新"); }
     catch(err){ toast("刷新失败："+err.message); }
-    finally{ btn.disabled=false; btn.textContent=old; }
+    finally{ setBtnBusy(btn,false); }
   }
 });
 document.getElementById("pmJumpBtn").addEventListener("click",()=>switchTab("premarket"));
@@ -3251,6 +3489,38 @@ setInterval(()=>loadShortTerm(), 120000);  // 每2分钟根据最新 data-infra 
 
 /* ============ 盘中盯盘面板 ============ */
 function escHtml(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+async function loadLlmSignals(){
+  const box=document.getElementById("llmBody"); if(!box)return;
+  const upd=document.getElementById("llmUpd");
+  try{
+    const r=await fetch("/api/llm/deep-analysis?t="+Date.now());
+    const d=await r.json();
+    const sigs=d.signals||{}, keys=Object.keys(sigs);
+    if(upd) upd.textContent=d.updated_at||"—";
+    if(!keys.length){ box.innerHTML='<div class="mon-empty">暂无研判信号</div>'; return; }
+    box.innerHTML='<div class="llm-grid">'+keys.map(k=>{
+      const s=sigs[k]||{};
+      const pct=Number(s.pct!==undefined?s.pct:(s["涨跌%"]||0));
+      const cls=pct>0?"llm-up":(pct<0?"llm-down":"");
+      const conf=Math.round((Number(s.confidence)||0)*100);
+      const ev=(s.evidence||[]).map(x=>"<li>"+escHtml(x)+"</li>").join("");
+      const rk=(s.risk_flags||[]).map(x=>"<li>"+escHtml(x)+"</li>").join("");
+      const lv=s.key_levels||{};
+      const sup=Array.isArray(lv.support)?lv.support.join(" / "):(lv.support||"");
+      const res=Array.isArray(lv.resistance)?lv.resistance.join(" / "):(lv.resistance||"");
+      return '<div class="llm-card">'
+        +'<div class="llm-card-h"><b>'+escHtml(s.name||k)+'</b><span>'+escHtml(k)+'</span><span class="'+cls+'">'+(pct>0?"+":"")+pct+'%</span></div>'
+        +'<div class="llm-row"><span class="llm-tag">趋势 <b>'+escHtml(s.trend||"—")+'</b></span><span class="llm-tag">动作 <b>'+escHtml(s.action||"—")+'</b></span><span class="llm-conf">置信 '+conf+'%<i style="width:'+conf+'%"></i></span></div>'
+        +'<div class="llm-sec"><b>支撑</b> '+escHtml(sup)+'　<b>压力</b> '+escHtml(res)+'</div>'
+        +'<div class="llm-sec"><b>依据</b><ul>'+ev+'</ul></div>'
+        +'<div class="llm-sec"><b>风险</b><ul>'+rk+'</ul></div>'
+        +'<div class="llm-sec">'+escHtml(s.reasoning||"")+'</div>'
+        +'</div>';
+    }).join("")+'</div>';
+  }catch(e){ box.innerHTML='<div class="mon-empty">信号加载失败</div>'; }
+}
+const llmRefreshBtn=document.getElementById("llmRefreshBtn");
+if(llmRefreshBtn) llmRefreshBtn.addEventListener("click",loadLlmSignals);
 // 卡片时间：2026-12-05 01:32:42 -> 12-05 01:32:42（完整时间在 title）
 function fmtCardTime(t){
   if(!t) return "";
@@ -3270,17 +3540,18 @@ function fmtBlk(t){
 
 // 手动刷新数据（立即巡检 6 个标的并刷新报价）
 document.getElementById("scanBtn").addEventListener("click",async function(){
-  const btn=this; btn.disabled=true; btn.textContent="刷新中…";
+  const btn=this; if(btn.disabled) return;
+  setBtnBusy(btn,true,"刷新中…");
   toast("正在巡检 A股标的…");
   try{
     const r=await fetch("/api/monitor/inspect",{method:"POST"});
     const d=await r.json();
     if(d.ok){
       toast(`刷新完成：${d.anomalies||0} 条异常 · ${d.signal||"无信号"}`);
-      loadTech(); loadQuotes(); loadPulse();
+      await Promise.all([loadTech(),loadQuotes(),loadPulse()]);
     }else toast("刷新失败："+d.error);
   }catch(e){ toast("刷新失败："+e.message); }
-  finally{ btn.disabled=false; btn.textContent="↻ 刷新数据"; }
+  finally{ setBtnBusy(btn,false); }
 });
 
 document.getElementById("srcToggle").addEventListener("click",function(){

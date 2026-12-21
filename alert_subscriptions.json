@@ -1,10 +1,10 @@
 {
   "monitor": {
     "sh000688": false,
-    "sz399006": false,
+    "sz399006": true,
     "sh000001": true,
     "sh512480": false,
-    "sh512800": false,
+    "sh512800": true,
     "sz159928": false
   },
   "watchlist": {
@@ -12,7 +12,7 @@
     "okx_BTC-USDT": true,
     "okx_ETH-USDT": false,
     "okx_SOXL-USDT-SWAP": false,
-    "sh603236": false,
+    "sh603236": true,
     "sh600779": false,
     "sh600889": false,
     "sh603650": false,
@@ -20,5 +20,5 @@
     "sh688018": false,
     "sz300613": false
   },
-  "updated_at": "2026-12-20 10:03:12"
+  "updated_at": "2026-12-20 23:24:38"
 }

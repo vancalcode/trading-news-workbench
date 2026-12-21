@@ -9,12 +9,20 @@
   enabled: 是否开启自动推送
   channel: wecom / mail / both
   time: "HH:MM"（北京时间）
+
+设计约束（修复旧版可推送昨日/非交易日旧数据的 bug）：
+  - 只在交易日推送；启动时若处于目标时间后 30 分钟补跑窗口内且当日未推送，会补推一次
+  - 简报 data_date 必须等于上一交易日且 is_final=True，否则跳过并说明原因
+  - 手动推送（force=True）可显式 allow_stale=True 跳过校验（用于人工补发/测试）
 手动推送：POST /api/fundflow/premarket/push
 """
 import os
 import json
 import time
 from datetime import datetime, timedelta
+
+import trading_session
+import runlog
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 with open(os.path.join(BASE, "monitor_rules.json"), encoding="utf-8") as f:
@@ -134,51 +142,128 @@ def _push_once(brief, channel=None):
     return results
 
 
-def push(force=False, channel=None):
-    """对外入口。force=True 忽略同日去重。"""
-    brief = load_brief()
-    if not brief:
-        return {"ok": False, "reason": "简报未生成或已关闭"}
-    today = datetime.now().strftime("%Y-%m-%d")
-    state = _load_state()
-    if not force and state.get("last_push_date") == today:
-        return {"ok": False, "reason": "今日已推送", "skipped": True}
-    results = _push_once(brief, channel)
-    ok = any(r.get("ok") for r in results.values()) if results else False
-    if ok:
-        state["last_push_date"] = today
-        state["last_push_at"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        _save_state(state)
-    return {"ok": ok, "results": results, "brief": brief}
+def push(force=False, channel=None, allow_stale=False, trigger="manual"):
+    """对外入口。force=True 忽略同日去重；allow_stale=True 跳过交易日/数据日校验。"""
+    with runlog.trace("premarket", "push", trigger=trigger,
+                      input={"force": force, "channel": channel or PUSH_CFG.get("channel", "wecom"),
+                             "allow_stale": allow_stale}) as t:
+        brief = load_brief()
+        if not brief:
+            t.set_status("skipped"); t.set_output({"ok": False, "reason": "简报未生成或已关闭"})
+            return {"ok": False, "reason": "简报未生成或已关闭"}
+        today = datetime.now().strftime("%Y-%m-%d")
+        if not allow_stale:
+            ok_day, why = trading_session.is_trading_day()
+            if not ok_day:
+                t.set_status("skipped")
+                t.set_output({"ok": False, "reason": f"非交易日（{why}）不推送"})
+                return {"ok": False, "reason": f"非交易日（{why}）不推送", "skipped": True}
+            prev = trading_session.prev_trading_day()
+            data_date = str(brief.get("data_date") or "")
+            if not prev or data_date != prev:
+                reason = f"简报数据日 {data_date or '缺失'} 不是上一交易日 {prev or '未知'}，拒绝推送旧数据"
+                t.set_status("skipped")
+                t.set_output({"ok": False, "reason": reason,
+                              "brief_data_date": data_date, "prev_trading_day": prev})
+                return {"ok": False, "skipped": True, "reason": reason}
+            if not brief.get("is_final"):
+                t.set_status("skipped")
+                t.set_output({"ok": False, "reason": "简报数据尚未收盘定稿（is_final=false），拒绝推送",
+                              "brief_data_date": data_date})
+                return {"ok": False, "skipped": True,
+                        "reason": "简报数据尚未收盘定稿（is_final=false），拒绝推送"}
+        state = _load_state()
+        if not force and state.get("last_push_date") == today:
+            t.set_status("skipped")
+            t.set_output({"ok": False, "reason": "今日已推送", "last_push_at": state.get("last_push_at")})
+            return {"ok": False, "reason": "今日已推送", "skipped": True}
+        results = _push_once(brief, channel)
+        ok = any(r.get("ok") for r in results.values()) if results else False
+        if ok:
+            state["last_push_date"] = today
+            state["last_push_at"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            _save_state(state)
+        t.set_output({
+            "ok": ok,
+            "results": {k: {"ok": (v or {}).get("ok"), "mode": (v or {}).get("mode"),
+                            "reason": str((v or {}).get("reason") or "")[:120]}
+                        for k, v in results.items()},
+            "brief": {"data_date": brief.get("data_date"), "is_final": brief.get("is_final"),
+                      "generated_at": brief.get("generated_at")},
+            "last_push_at": state.get("last_push_at"),
+        })
+        if not ok:
+            t.set_status("error")
+        return {"ok": ok, "results": results, "brief": brief}
 
 
-def _next_run(target_hhmm):
-    """计算下一次目标时刻（北京时间），已过则顺延到明天。"""
-    now = datetime.now()
+def _next_run(target_hhmm, now=None):
+    """计算下一次目标时刻（北京时间）：跳过非交易日，已过则顺延。"""
+    now = now or datetime.now()
     hh, mm = [int(x) for x in target_hhmm.split(":")]
-    target = now.replace(hour=hh, minute=mm, second=0, microsecond=0)
-    if target <= now:
-        target += timedelta(days=1)
-    return target
+    for offset in range(0, 370):
+        day = (now + timedelta(days=offset)).date()
+        cand = datetime.combine(day, datetime.min.time()).replace(hour=hh, minute=mm)
+        if cand <= now:
+            continue
+        if trading_session.is_trading_day(cand)[0]:
+            return cand
+    return now + timedelta(hours=1)
 
 
 def scheduler_loop():
-    """后台线程：每天定点推送一次。"""
-    if not PUSH_CFG.get("enabled", False):
-        print("[盘前] 自动推送未开启")
-        return
+    """后台线程：交易日定点推送一次；启动/唤醒时处于 30 分钟补跑窗口内则立即补推。"""
+    scheduler_loop._last_target = None
     target_hhmm = PUSH_CFG.get("time", "08:30")
+    hh, mm = [int(x) for x in target_hhmm.split(":")]
+    runlog.log_event("premarket", "scheduler", event="startup", trigger="startup",
+                     input={"enabled": bool(PUSH_CFG.get("enabled", False)),
+                            "time": target_hhmm, "channel": PUSH_CFG.get("channel", "wecom"),
+                            "catch_up_min": 30})
     while True:
-        target = _next_run(target_hhmm)
-        wait = (target - datetime.now()).total_seconds()
-        print(f"[盘前] 下次推送 {target.strftime('%Y-%m-%d %H:%M')}（{int(wait)}秒后）")
-        time.sleep(max(1, wait))
         try:
-            r = push(force=False)
-            print(f"[盘前] 推送结果: {r.get('ok')} {r.get('reason', '')}")
+            if not PUSH_CFG.get("enabled", False):
+                time.sleep(60)
+                continue
+            now = datetime.now()
+            today_target = now.replace(hour=hh, minute=mm, second=0, microsecond=0)
+            state = _load_state()
+            # 补跑窗口：交易日目标时间后 30 分钟内且今日未推送
+            if (trading_session.is_trading_day(now)[0]
+                    and today_target <= now <= today_target + timedelta(minutes=30)
+                    and state.get("last_push_date") != now.strftime("%Y-%m-%d")):
+                print(f"[盘前] 进入补跑窗口 {now.strftime('%H:%M')}，尝试推送")
+                try:
+                    r = push(force=False, trigger="scheduler_catchup")
+                    print(f"[盘前] 补跑推送结果: {r.get('ok')} {r.get('reason', '')}")
+                except Exception as e:
+                    print(f"[盘前] 补跑推送失败: {type(e).__name__} {e}")
+                    runlog.log_exception("premarket", "catchup_push", e, trigger="scheduler")
+                time.sleep(60)
+                continue
+            target = _next_run(target_hhmm, now)
+            wait = (target - now).total_seconds()
+            if target != scheduler_loop._last_target:
+                scheduler_loop._last_target = target
+                print(f"[盘前] 下次推送 {target.strftime('%Y-%m-%d %H:%M')}（{int(wait)}秒后）")
+                runlog.log_event("premarket", "scheduler", event="sleep", status="skipped",
+                                 trigger="scheduler", detail=f"下次推送 {target:%Y-%m-%d %H:%M}")
+            time.sleep(max(1, min(wait, 60)))
+            if datetime.now() >= target:
+                runlog.log_event("premarket", "scheduler", event="fire", trigger="scheduler",
+                                 scheduled_for=target.strftime("%Y-%m-%d %H:%M"),
+                                 input={"slot": target_hhmm})
+                try:
+                    r = push(force=False, trigger="scheduler")
+                    print(f"[盘前] 推送结果: {r.get('ok')} {r.get('reason', '')}")
+                except Exception as e:
+                    print(f"[盘前] 推送失败: {type(e).__name__} {e}")
+                    runlog.log_exception("premarket", "push", e, trigger="scheduler")
+                time.sleep(60)  # 避免同一次唤醒重复推
         except Exception as e:
-            print(f"[盘前] 推送失败: {type(e).__name__} {e}")
-        time.sleep(60)  # 避免同一次唤醒重复推
+            print(f"[盘前] 调度异常: {type(e).__name__} {e}")
+            runlog.log_exception("premarket", "scheduler", e, trigger="scheduler")
+            time.sleep(30)
 
 
 if __name__ == "__main__":

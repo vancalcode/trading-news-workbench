@@ -32,6 +32,8 @@ import time
 import sqlite3
 from datetime import datetime
 
+import runlog
+
 BASE = os.path.dirname(os.path.abspath(__file__))
 OUT_PATH = os.path.join(BASE, "pulse_history.json")
 SIGNAL_PATH = os.path.join(BASE, "pulse_signals.json")
@@ -235,7 +237,13 @@ def load_or_build(ttl=_CACHE_TTL):
             return data
     except Exception:
         pass
-    return build()
+    with runlog.trace("pulse", "history_build", trigger="api", input={"ttl": ttl}) as t:
+        d = build()
+        t.set_output({"data_through": d.get("data_through"), "days": len(d.get("days") or []),
+                      "error": d.get("error")})
+        if d.get("error"):
+            t.set_status("degraded")
+        return d
 
 
 if __name__ == "__main__":

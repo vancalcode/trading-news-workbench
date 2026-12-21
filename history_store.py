@@ -231,9 +231,9 @@ def _stale(symbol, period, max_age_minutes=20):
 
 
 def _cn_session(now):
-    """A股连续竞价时段（含 11:30 / 15:00 收尾），集合竞价与午休不算。"""
-    hm = now.hour * 60 + now.minute
-    return (9 * 60 + 30 <= hm <= 11 * 60 + 30) or (13 * 60 <= hm <= 15 * 60)
+    """A股连续竞价时段（统一走 trading_session，含交易日/节假日判断）。"""
+    import trading_session
+    return trading_session.is_continuous(now)
 
 
 def _cn_bar_end(now, period):

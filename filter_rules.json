@@ -13,7 +13,7 @@
       "S",
       "A"
     ],
-    "refresh_seconds": 60
+    "refresh_seconds": 300
   },
   "source_weights": {
     "中国人民银行": 3,

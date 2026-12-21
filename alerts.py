@@ -6,7 +6,7 @@
   · 只在状态变化时触发（不重复报同一个压力位）
   · 阈值按 ATR 校准（A股 / 加密 / 美股，由 markets 适配器区分）
   · 每条规则独立冷却，状态落盘，重启不重复报
-  · 触发后汇总成一封邮件，避免每 30 秒一封
+  · 触发后汇总成一封邮件，避免每 5 分钟一封
 
 规则：
   P0 失效          价格反向穿过 invalidation
@@ -28,6 +28,7 @@ from datetime import datetime
 import subs
 import cost_store
 import markets
+import runlog
 import position_advice
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -90,9 +91,9 @@ def _stance_cat(stance):
 
 
 def _cn_session(now=None):
-    now = now or datetime.now()
-    hm = now.hour * 60 + now.minute
-    return (9 * 60 + 30 <= hm <= 11 * 60 + 30) or (13 * 60 <= hm <= 15 * 60)
+    """A股连续竞价时段（统一走 trading_session，含交易日/节假日判断）。"""
+    import trading_session
+    return trading_session.is_continuous(now or datetime.now())
 
 
 def _in_session(key, a_stale=False):
@@ -536,6 +537,36 @@ def _make_alert(v, rule, level, text):
 
 
 def evaluate(payload):
+    """评估一轮研判并记录运行日志（外层包装，逻辑在 _evaluate）。"""
+    views = (payload or {}).get("views") or {}
+    with runlog.trace("alerts", "evaluate", trigger="event",
+                      input={"updated_at": (payload or {}).get("updated_at"),
+                             "views": len(views)}) as t:
+        if not CFG.get("enabled", True):
+            t.set_status("skipped"); t.set_detail("个股预警已关闭")
+            t.set_output({"alerts": 0, "pushes": 0})
+            return []
+        if not views:
+            t.set_status("skipped"); t.set_detail("无研判数据")
+            t.set_output({"alerts": 0, "pushes": 0})
+            return []
+        res = _evaluate(payload)
+        if res is None:
+            t.set_status("skipped"); t.set_detail("同一快照已评估，跳过")
+            t.set_output({"alerts": 0, "pushes": 0})
+            return []
+        alerts, reports = res
+        t.set_output({
+            "alerts": [{"key": a.get("key"), "name": a.get("name"), "rule": a.get("rule"),
+                        "level": a.get("level"), "label": a.get("label"),
+                        "text": str(a.get("text") or "")[:80]} for a in alerts],
+            "pushes": len(reports),
+            "push_titles": [r.get("title") for r in reports],
+        })
+        return alerts
+
+
+def _evaluate(payload):
     """评估一轮研判，返回本轮触发的 alerts；持仓动作变化时异步推送。
 
     推送口径（持仓盯盘）：
@@ -546,17 +577,13 @@ def evaluate(payload):
       · 止损当日锁定，不再推送任何动作；低成交量时段暂停加减仓/做T；
       · 开盘/跨日第一轮只记基线。
     """
-    if not CFG.get("enabled", True):
-        return []
     views = (payload or {}).get("views") or {}
-    if not views:
-        return []
 
     reports = []
     with _lock:
         state = _load_json(STATE_PATH, {"symbols": {}})
         if state.get("last_view_updated_at") == payload.get("updated_at"):
-            return []
+            return None
 
         quotes = _load_json(QUOTES_PATH, {})
         a_stale = bool(quotes.get("a_stale"))
@@ -765,7 +792,7 @@ def evaluate(payload):
     if reports and CFG.get("email", True):
         for rep in reports:
             _enqueue(rep)
-    return alerts
+    return alerts, reports
 
 
 def _tone(a):
@@ -867,21 +894,31 @@ def _mail_worker():
     import notify
     while True:
         report = _q.get()
-        try:
-            r = notify.send(report)
-            wx, mail = r.get("wecom") or {}, r.get("mail") or {}
-            print(f"[个股预警] 企业微信 {wx.get('mode')} ok={wx.get('ok')} - {wx.get('reason', '')}"
-                  f" | 邮件 {mail.get('mode')} ok={mail.get('ok')}")
-        except Exception as e:
-            print(f"[个股预警] 邮件发送失败: {type(e).__name__} {e}")
-        finally:
-            _q.task_done()
+        with runlog.trace("alerts", "push", trigger="event",
+                          input={"title": report.get("title"),
+                                 "mode": report.get("mode"),
+                                 "blocks": len(report.get("blocks") or []),
+                                 "keys": [b.get("code") for b in (report.get("blocks") or [])]}) as t:
+            try:
+                r = notify.send(report)
+                wx, mail = r.get("wecom") or {}, r.get("mail") or {}
+                print(f"[个股预警] 企业微信 {wx.get('mode')} ok={wx.get('ok')} - {wx.get('reason', '')}"
+                      f" | 邮件 {mail.get('mode')} ok={mail.get('ok')}")
+                t.set_output({"wecom": {"ok": wx.get("ok"), "mode": wx.get("mode"), "reason": wx.get("reason")},
+                              "mail": {"ok": mail.get("ok"), "mode": mail.get("mode"), "reason": mail.get("reason")}})
+            except Exception as e:
+                print(f"[个股预警] 邮件发送失败: {type(e).__name__} {e}")
+            finally:
+                _q.task_done()
 
 
 def _enqueue(report):
     if os.environ.get("WB_ALERTS_DRY_RUN") == "1":
         print(f"[个股预警][dry-run] {report['title']}: " +
               " | ".join(b["text"] for b in report["blocks"]))
+        runlog.log_event("alerts", "enqueue", event="skip", status="dry-run", trigger="event",
+                         input={"title": report.get("title")},
+                         detail="WB_ALERTS_DRY_RUN=1，仅打印不发送")
         return
     _ensure_worker()
     _q.put(report)

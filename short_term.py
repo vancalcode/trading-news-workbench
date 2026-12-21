@@ -14,9 +14,25 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+import runlog
+
 BASE = Path(__file__).resolve().parent
 _CACHE = {"ts": 0.0, "data": None}
 _CACHE_TTL = 60
+_SHORTTERM = None
+
+
+def _shortterm_module():
+    """加载 data-infra 的 quantdata.sentiment.shortterm（候选快照 / T+N 回填 / 统计）。"""
+    global _SHORTTERM
+    if _SHORTTERM is not None:
+        return _SHORTTERM
+    src = os.environ.get("QUANTDATA_SRC", "/Users/yans67/Documents/小盘量化/data-infra/src")
+    if src not in sys.path:
+        sys.path.insert(0, src)
+    from quantdata.sentiment import shortterm
+    _SHORTTERM = shortterm
+    return _SHORTTERM
 
 
 def _data_paths():
@@ -105,12 +121,18 @@ def _market_context(sentiment_db, pulse, trade_date):
             "first_board_prem": round((breadth_row[8] or 0) * 100, 2),
         }
     if score_row and breadth_row and score_row[0] == breadth_row[0]:
-        context.update({"date": score_row[0], "strength": score_row[1], "effect": score_row[2],
+        ctx_date = str(score_row[0] or "")
+        context.update({"date": ctx_date, "strength": score_row[1], "effect": score_row[2],
                         "stage": score_row[3], "position_cap": score_row[4],
                         "confidence": score_row[5], "pending_switch": bool(score_row[6]),
                         "actionable": score_row[5] == "high", "reason": ""})
+        # 时间线校验：情绪表由盘后回填，盘中通常落后于当日行情；日期不一致时只观察
+        if trade_date and ctx_date != trade_date:
+            context.update({"actionable": False, "confidence": "低",
+                            "reason": f"情绪数据日期为 {ctx_date}，落后于当前数据日 {trade_date}，仅观察"})
     elif breadth_row:
-        context.update({"date": breadth_row[0], "reason": "情绪评分日期落后于市场广度，先按观察处理"})
+        context.update({"date": breadth_row[0], "actionable": False,
+                        "reason": "情绪评分日期落后于市场广度，先按观察处理"})
     pulse_sig = pulse.get("signal") or {}
     pulse_date = str(pulse.get("flow_time") or pulse.get("updated_at") or "")[:10]
     if pulse_sig and pulse_date == trade_date:
@@ -315,10 +337,40 @@ def _candidate_data(sentiment_db, stock_db, fund_db, sw_db, trade_date, sectors,
     return ranked[:40]
 
 
-def build(force=False):
+def build(force=False, trigger="api"):
     now = time.time()
     if not force and _CACHE["data"] is not None and now - _CACHE["ts"] < _CACHE_TTL:
+        runlog.log_event("short_term", "build", event="skip", status="skipped", trigger=trigger,
+                         input={"force": force},
+                         output={"reason": "缓存命中", "age_seconds": round(now - _CACHE["ts"], 1),
+                                 "data_date": (_CACHE["data"] or {}).get("data_date"),
+                                 "candidates": (_CACHE["data"] or {}).get("candidate_count")})
         return _CACHE["data"]
+    with runlog.trace("short_term", "build", trigger=trigger,
+                      input={"force": force, "cache_ttl": _CACHE_TTL}) as t:
+        out = _build(force=force)
+        track = out.get("track") if isinstance(out.get("track"), dict) else {}
+        t.set_output({
+            "updated_at": out.get("updated_at"), "data_date": out.get("data_date"),
+            "candidates": out.get("candidate_count"),
+            "top_candidates": [{"code": c.get("code"), "name": c.get("name"), "score": c.get("score")}
+                               for c in (out.get("candidates") or [])[:8]],
+            "mood_restrict": out.get("mood_restrict"),
+            "market_stage": (out.get("market") or {}).get("stage"),
+            "concepts": len(out.get("concepts") or []),
+            "warnings": out.get("warnings"),
+            "data_quality": out.get("data_quality"),
+            "track": {"ok": track.get("ok"), "recorded": track.get("recorded"),
+                      "skipped": track.get("skipped"), "error": track.get("error")} if track else None,
+            "tracking_snapshots": (out.get("tracking") or {}).get("snapshots"),
+        })
+        if out.get("warnings"):
+            t.set_status("degraded")
+        return out
+
+
+def _build(force=False):
+    now = time.time()
     sentiment_db, stock_db, sw_db, fund_db, data_dir = _data_paths()
     ff = _read_json(BASE / "fund_flow.json", {})
     pulse = _read_json(BASE / "market_pulse.json", {})
@@ -360,9 +412,50 @@ def build(force=False):
                          "concept_source": concept_report.get("source") or "同花顺概念快照"},
         "method": "主力净占成交、热点概念强度、申万板块机会分、个股位置与流动性加权；剔除二板以上/一字板/ST/过热/低流动性",
     }
+    # 闭环：候选快照只追加落库（同数据日候选无变化自动跳过），并回填已到期的 T+N 收益
+    if data_date and out["data_quality"]["concepts"] == "fresh" and out["data_quality"]["fund_flow"] == "fresh":
+        try:
+            st = _shortterm_module()
+            rec = st.record_snapshot({
+                "trade_date": data_date, "asof": out["updated_at"], "data_date": data_date,
+                "market": market, "mood_restrict": mood_restrict,
+                "warnings": out["warnings"], "data_quality": out["data_quality"],
+                "concept_count": len(concepts), "candidates": candidates,
+            })
+            out["track"] = rec
+            if rec.get("ok"):
+                try:
+                    out["track"]["evaluate"] = st.evaluate()
+                except Exception as exc:
+                    out["track"]["evaluate_error"] = f"{type(exc).__name__}: {str(exc)[:100]}"
+            tstats = st.stats(days=60, recent_limit=1)
+            out["tracking"] = {
+                "snapshots": tstats.get("snapshots", 0),
+                "horizons": tstats.get("horizons") or {},
+                "days": 60,
+            }
+        except Exception as exc:
+            out["track"] = {"ok": False, "error": f"{type(exc).__name__}: {str(exc)[:100]}"}
     _CACHE.update(ts=now, data=out)
     return out
 
 
+def track_summary(days=60):
+    """短线候选历史快照的 T+N 回填与命中率统计（读 data-infra 情绪库）。"""
+    try:
+        st = _shortterm_module()
+        try:
+            st.evaluate()
+        except Exception:
+            pass
+        return st.stats(days=days)
+    except Exception as exc:
+        return {"ok": False, "error": f"{type(exc).__name__}: {str(exc)[:100]}"}
+
+
 if __name__ == "__main__":
-    print(json.dumps(build(force=True), ensure_ascii=False, indent=2))
+    import sys as _sys
+    if len(_sys.argv) > 1 and _sys.argv[1] == "track":
+        print(json.dumps(track_summary(), ensure_ascii=False, indent=2))
+    else:
+        print(json.dumps(build(force=True), ensure_ascii=False, indent=2))

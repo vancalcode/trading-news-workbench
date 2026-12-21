@@ -797,12 +797,17 @@
       "min_stock_intensity": 3,
       "min_risk_main_yi": 1.0,
       "push": {
-        "enabled": false,
+        "enabled": true,
         "channel": "wecom",
         "time": "08:30"
       }
     },
-    "backfill_workers": 12
+    "backfill_workers": 12,
+    "postclose": {
+      "enabled": true,
+      "time": "15:10",
+      "gap_ratio": 0.9
+    }
   },
   "stock_rank": {
     "enabled": true,
@@ -873,9 +878,9 @@
     }
   },
   "refresh": {
-    "quote_seconds": 30,
-    "analysis_seconds": 30,
-    "quotes_ttl_seconds": 90,
+    "quote_seconds": 60,
+    "analysis_seconds": 60,
+    "quotes_ttl_seconds": 180,
     "daily_kline_ttl_seconds": 1800,
     "intraday_kline_ttl_seconds": 45,
     "kline_ttl_by_scale": {

@@ -11,6 +11,8 @@ import json
 from datetime import datetime
 
 import history_store
+import markets
+import runlog
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 
@@ -35,7 +37,6 @@ def latest_quote(key):
 
 def _fetch_period(key, period, limit):
     """按需拉一个周期的 K 线（由市场适配器决定数据源）。返回 (bars, source)。"""
-    import markets
     adapter = markets.for_key(key)
     if adapter is None:
         raise ValueError(f"无法识别的市场标的：{key}")
@@ -48,8 +49,28 @@ def available_periods(key):
 
 def bars(key, period="15m", limit=180):
     """返回 {ok, key, period, bars:[{t,o,h,l,c,v}], source, count, fetched_at, note}"""
+    key = str(key or "").strip()
+    with runlog.trace("kline", "bars", trigger="api",
+                      input={"key": key, "period": period, "limit": limit}) as t:
+        r = _bars(key, period, limit)
+        t.set_status("ok" if r.get("ok") else "error")
+        t.set_output({"ok": r.get("ok"), "key": r.get("key"), "period": r.get("period"),
+                      "count": r.get("count"), "source": r.get("source"),
+                      "note": r.get("note"), "error": r.get("error")})
+        return r
+
+
+def _bars(key, period="15m", limit=180):
     if period not in PERIODS:
         return {"ok": False, "error": f"不支持的周期：{period}"}
+    # 兼容裸 6 位代码（资金流/短线候选传入的 code 无 sh/sz 前缀）：统一解析成规范 key
+    if key and markets.for_key(key) is None:
+        try:
+            nk, _err = markets.normalize(key)
+            if nk:
+                key = nk
+        except Exception:
+            pass
     try:
         limit = max(30, min(int(limit or 180), 500))
     except (TypeError, ValueError):
@@ -65,11 +86,14 @@ def bars(key, period="15m", limit=180):
                 source = src
         except Exception as e:
             print(f"[K线] 补齐失败 {key} {period}: {type(e).__name__} {str(e)[:60]}")
+            runlog.log_exception("kline", "backfill", e, trigger="api",
+                                 input={"key": key, "period": period})
     else:
         try:
             history_store.sync_incremental(key, key)   # 自带 TTL 节流
         except Exception as e:
             print(f"[K线] 增量失败 {key}: {type(e).__name__} {str(e)[:60]}")
+            runlog.log_exception("kline", "incremental", e, trigger="api", input={"key": key})
     raw = history_store.series(key, period, limit, quote=latest_quote(key))
 
     out, seen = [], set()

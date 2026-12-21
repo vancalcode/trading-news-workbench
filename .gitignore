@@ -40,4 +40,13 @@ technical_view.json
 sector_schedule_state.json
 watchlist_quotes_other.json
 premarket_push_state.json
+postclose_state.json
+logs/fund_flow_refresh.log
+logs/fund_flow_refresh.lock
 logs/run/
+*.genie
+
+# 大模型盯盘模块运行期产物
+deep_analysis.json
+llm_monitor/deep_analysis_history.jsonl
+external_context.json

@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """板块 AI 排序研判（DeepSeek）。
 
-输入：fund_flow.json 的 31 个申万一级行业快照（不含成分股 Top5）+ data-infra 的板块新闻
-（同花顺 7x24 带行业/概念标签、东财快讯）+ 最近交易日涨停原因与个股，
-并由新闻关联个股和涨停名单构造候选池 stock_candidates。
+输入：统一输入快照 sector_input_snapshot（由 sector_snapshot.py 一轮采集写入），
+包含 31 个申万一级行业资金/位置/趋势（不含成分股 Top5）+ 同轮回采的板块新闻
+（同花顺 7x24 带行业/概念标签、东财快讯）+ 当日盘中涨停原因与个股，
+并由新闻关联个股和涨停名单构造候选池 stock_candidates。研判只读 aligned=1 快照，
+不再现场抓新闻，保证三类数据时点对齐。
 输出：LLM 对 31 个行业的完整排序（rank 1-31）、方向、置信度、催化、理由、风险，
 以及全局 top5_stocks（从候选池中选关联度最高的 5 只，带 code/name/sector/relevance/role/why）。
 个股候选不来自行业成分股 Top5，模型不得编造代码、名称或行业。
@@ -15,6 +17,7 @@
 - 成功结果写入 data-infra 的 sector_tracking.sqlite3（只追加快照），
   供后续 T+1/3/5 回填评估 AI 排序相对规则排序的命中率。
 - 缓存 sector_llm.json；同一数据日 30 分钟内不重复调用，force 穿透。
+- 调度：sector_schedule.json 的固定时点由 server 线程采集+研判；快照超龄跳过。
 """
 from __future__ import annotations
 
@@ -24,9 +27,12 @@ import re
 import sqlite3
 import sys
 import time
+import threading
 import urllib.request
 from datetime import datetime
 from pathlib import Path
+
+import runlog
 
 BASE = Path(__file__).resolve().parent
 CONFIG_PATH = BASE / "ai_config.local.json"
@@ -34,10 +40,14 @@ OUT_PATH = BASE / "sector_llm.json"
 CACHE_TTL = 1800
 
 _SECTOR_SRC = None
+_refresh_lock = threading.Lock()
 
 
 def _sector_module():
-    """加载 data-infra 的 quantdata.sector（新闻 / 跟踪库）。"""
+    """加载 data-infra 的 quantdata.sector（新闻 / 快照 / 跟踪库）。
+
+    返回 (config, news, snapshot, tracking)，与 sector_snapshot.py 解包顺序一致。
+    """
     global _SECTOR_SRC
     if _SECTOR_SRC is not None:
         return _SECTOR_SRC
@@ -46,8 +56,9 @@ def _sector_module():
         sys.path.insert(0, src)
     from quantdata import config as qconfig
     from quantdata.sector import news as sector_news
+    from quantdata.sector import snapshot as sector_snapshot
     from quantdata.sector import tracking as sector_tracking
-    _SECTOR_SRC = (qconfig, sector_news, sector_tracking)
+    _SECTOR_SRC = (qconfig, sector_news, sector_snapshot, sector_tracking)
     return _SECTOR_SRC
 
 
@@ -97,7 +108,7 @@ def _sector_payload(ff):
 def _limit_up_context():
     """最近交易日的涨停原因与题材词频（来自 data-infra 情绪流库）。"""
     try:
-        qconfig, _, _ = _sector_module()
+        qconfig, _, _, _ = _sector_module()
         p = qconfig.default_sentiment_database()
         if not Path(p).exists():
             return {}
@@ -131,16 +142,14 @@ def _limit_up_context():
         return {}
 
 
-def _news_context():
-    """刷新并读取最近 48 小时 A 股板块新闻（失败时读库内已有）。"""
-    _, sector_news, _ = _sector_module()
-    status = {}
-    try:
-        res = sector_news.refresh(pages_ths=3, pages_em=2)
-        status = res.get("sources") or {}
-    except Exception as exc:
-        status = {"error": f"{type(exc).__name__}: {str(exc)[:80]}"}
-    rows = sector_news.recent(hours=48, limit=160)
+def _news_context(rows=None):
+    """把新闻行转成 Prompt 用的紧凑结构。rows 来自统一快照；不指定时只读库（不再现场抓取）。
+
+    抓取职责已移到 sector_snapshot 采集器，研判阶段只读，避免时点错配。
+    """
+    if rows is None:
+        _, sector_news, _, _ = _sector_module()
+        rows = sector_news.recent(hours=48, limit=160)
     news = []
     for r in rows:
         item = {"t": (r.get("time") or "")[5:16], "title": (r.get("title") or "")[:110]}
@@ -152,7 +161,29 @@ def _news_context():
         if stocks:
             item["stocks"] = stocks[:3]
         news.append(item)
-    return news, status
+    return news
+
+
+def _load_snapshot(max_age_min=20, aligned_tol_min=3):
+    """读取最新 aligned=1 统一输入快照，校验未超龄。
+
+    返回 (payload, snap_meta, error)。payload 含 fund_flow/news_rows/limit_up。
+    超龄或缺失返回 error，调用方据此跳过本轮，不用过期数据研判。
+    """
+    _, _, sector_snapshot, _ = _sector_module()
+    snap = sector_snapshot.latest(aligned_only=True)
+    if not snap:
+        return None, None, "无对齐快照（aligned=1）"
+    try:
+        age = (datetime.now() - datetime.strptime(snap["asof"], "%Y-%m-%d %H:%M:%S")).total_seconds()
+    except (ValueError, TypeError, KeyError):
+        age = 1e9
+    if age > max_age_min * 60:
+        return None, snap, f"快照超龄（{int(age / 60)} 分钟 > {max_age_min}）"
+    payload = snap.get("payload") or {}
+    if not (payload.get("fund_flow") or {}).get("sectors"):
+        return None, snap, "快照内资金流数据缺失"
+    return payload, snap, ""
 
 
 def _norm_code(raw):
@@ -196,12 +227,15 @@ def _stock_candidates(news, limit_up, ff):
             cur["hits"] += 1
             if st.get("name"):
                 cur["name"] = str(st["name"]).strip()
+    # 涨停 reason 盘中为空时，用当日真实题材词频 hot_tags 兜底（不编造：来自其它涨停股的原因）
+    hot_hint = "+".join(str(t[0]) for t in (limit_up.get("hot_tags") or [])[:3])[:36]
     for code, reason in (limit_up.get("stocks") or []):
         code = _norm_code(code)
         if not code:
             continue
+        hint = str(reason or "").strip() or hot_hint
         cur = pool.setdefault(code, {"code": code, "name": "", "source": "limit_up",
-                                      "hint": str(reason or "")[:36], "hits": 0})
+                                      "hint": hint[:36], "hits": 0})
         cur["hits"] += 1
 
     out = []
@@ -223,9 +257,10 @@ SYSTEM_PROMPT = """你是A股板块轮动分析师。输入：31个申万一级�
 1. 只能引用输入中出现的事实与数字，不得编造新闻、涨跌幅、个股代码或名称。catalyst 无新闻/涨停依据时写"无公开催化"。
 2. rankings 必须覆盖输入的全部31个行业，name 必须与输入完全一致，rank 为 1-31 不重复（1=最看好）；rankings 内不再输出个股字段。
 3. top5_stocks 的 code 必须逐字取自 stock_candidates[].code，name 取自同一条候选（候选 name 为空时才依据 hint 补全），每只只出现一次，最多5只。候选不足5只时给全部。
-4. 每只个股给 sector（31个行业名之一，优先用候选自带的 sector）、relevance（0-100，与当前主线的关联度）、role（龙头/中军/弹性/其他）、why（<=28字，必须引用该股对应新闻标题或涨停原因中的词）。
-5. 不要简单照抄 score：新闻催化、涨停梯队、位置高低都应影响排名；与规则分差异大的要在 reason 里说明依据。
-6. 只输出 JSON，不要 markdown 代码块。格式：
+4. 每只个股给 sector（31个行业名之一，优先用候选自带的 sector）、relevance（0-100，与当前主线的关联度）、role（龙头/中军/弹性/其他）、why（<=28字，必须引用该股对应新闻标题、涨停原因或候选 hint 中的词）。
+5. 盘中涨停原因（limit_up.reasons）可能为空：此时个股候选的 hint 已用新闻行业标签（fields）兜底，why 必须引用该 hint 或新闻标题，不得编造涨停原因。
+6. 不要简单照抄 score：新闻催化、涨停梯队、位置高低都应影响排名；与规则分差异大的要在 reason 里说明依据。
+7. 只输出 JSON，不要 markdown 代码块。格式：
 {"main_line":"一句话主线判断，<=40字","rankings":[{"name":"行业名","rank":1,"direction":"看多|中性|谨慎","confidence":0-100,"catalyst":"催化摘要或'无公开催化'","reason":"<=60字，引用数字或新闻","risk":"<=30字"}],"top5_stocks":[{"code":"sh600000","name":"浦发银行","sector":"银行","relevance":85,"role":"龙头","why":"<=28字"}],"avoid":[{"name":"行业名","reason":"<=30字"}],"summary":"<=80字"}
 
 direction 口径：看多=资金/催化/位置综合占优；中性=有亮点但需确认；谨慎=资金流出或位置过高或缺乏支撑。"""
@@ -426,41 +461,51 @@ def load_cached():
     return d if isinstance(d, dict) and d.get("rankings") else None
 
 
-def refresh(force=False):
-    """生成一次 AI 排序研判。同一数据日 30 分钟内复用缓存（force 穿透）。"""
-    ff = _read(BASE / "fund_flow.json", {})
-    if not ff.get("sectors"):
-        return {"ok": False, "error": "fund_flow.json 无板块数据", "fallback": True}
-    cached = load_cached()
-    if not force and cached and not cached.get("fallback"):
-        same_day = cached.get("data_date") == ff.get("data_date")
-        try:
-            age = time.time() - datetime.strptime(cached.get("updated_at", ""), "%Y-%m-%d %H:%M:%S").timestamp()
-        except (ValueError, TypeError):
-            age = 1e9
-        if same_day and age < CACHE_TTL:
-            return cached
+def _judge_from_snapshot(payload, snap, degrade_note=""):
+    """用统一快照里的数据执行研判（不含采集），返回 out。"""
+    import sector_schedule
+    cfg = sector_schedule.load()
 
-    sectors = _sector_payload(ff)
-    news, news_status = _news_context()
-    limit_up = _limit_up_context()
+    ff = payload.get("fund_flow") or {}
+    news = _news_context(payload.get("news_rows"))
+    limit_up = payload.get("limit_up") or {}
+    news_status = payload.get("news_status") or {}
     candidates = _stock_candidates(news, limit_up, ff)
+    sectors = _sector_payload(ff)
     system, user = build_prompt(ff, sectors, news, limit_up, candidates)
+    _llm_t0 = time.time()
     res, err = call_llm(system, user)
+    runlog.log_event("sector", "llm_call", event="run",
+                     status="ok" if res else "error",
+                     input={"snapshot_id": (snap or {}).get("snapshot_id"),
+                            "sectors": len(sectors), "news": len(news),
+                            "candidates": len(candidates), "prompt_chars": len(user or "")},
+                     output={"ok": bool(res), "model": (res or {}).get("model"),
+                             "text_chars": len((res or {}).get("text") or ""),
+                             "usage": (res or {}).get("usage")},
+                     duration_ms=int((time.time() - _llm_t0) * 1000),
+                     error=str(err or "")[:200])
     if not res:
         out = _fallback(ff, err or "LLM 调用失败")
+        out["snapshot_id"] = snap.get("snapshot_id") if snap else None
         _write(OUT_PATH, out)
         return out
     try:
         norm = normalize(res["text"], ff, candidates)
     except Exception as exc:
+        runlog.log_exception("sector", "normalize", exc, trigger="event",
+                             input={"snapshot_id": (snap or {}).get("snapshot_id")})
         out = _fallback(ff, f"输出校验失败: {type(exc).__name__}: {str(exc)[:80]}")
+        out["snapshot_id"] = snap.get("snapshot_id") if snap else None
         _write(OUT_PATH, out)
         return out
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     out = {
         "ok": True, "fallback": False, "updated_at": now,
         "data_date": ff.get("data_date"), "trade_date": ff.get("data_date"),
+        "asof": (snap or {}).get("asof"),
+        "snapshot_id": (snap or {}).get("snapshot_id"),
+        "degraded": list((snap or {}).get("degraded") or []),
         "model": res.get("model"), "main_line": norm["main_line"], "summary": norm["summary"],
         "avoid": norm["avoid"], "rankings": norm["rankings"],
         "top5_stocks": norm["top5_stocks"], "candidate_count": len(candidates),
@@ -470,7 +515,7 @@ def refresh(force=False):
     }
     # 落库到 data-infra（失败不影响返回）
     try:
-        _, _, tracking = _sector_module()
+        _, _, _, tracking = _sector_module()
         rec = tracking.record_judgement({
             "trade_date": out["trade_date"], "asof": now, "data_date": out["data_date"],
             "model": out["model"], "main_line": out["main_line"], "summary": out["summary"],
@@ -478,7 +523,6 @@ def refresh(force=False):
             "top5_stocks": out["top5_stocks"],
         })
         out["track"] = rec
-        # 顺手回填历史快照的 T+1/3/5 收益（派生数据，可重复计算）
         try:
             out["track"]["evaluate"] = tracking.evaluate()
         except Exception as exc:
@@ -489,9 +533,92 @@ def refresh(force=False):
     return out
 
 
+def refresh(force=False, collect_first=False, trigger="auto"):
+    """生成一次 AI 排序研判（单飞锁：并发调用返回 busy，避免重复调用 DeepSeek）。"""
+    if not _refresh_lock.acquire(blocking=False):
+        runlog.log_event("sector", "llm_refresh", event="skip", status="busy", trigger=trigger,
+                         input={"force": force, "collect_first": collect_first},
+                         detail="上一轮研判仍在进行")
+        return {"ok": False, "fallback": False, "skipped": True, "busy": True,
+                "error": "上一轮研判仍在进行", "snapshot_id": None}
+    try:
+        with runlog.trace("sector", "llm_refresh", trigger=trigger,
+                          input={"force": force, "collect_first": collect_first}) as t:
+            out = _refresh_inner(force=force, collect_first=collect_first, trigger=trigger)
+            rankings = out.get("rankings") or []
+            t.set_output({
+                "ok": out.get("ok"), "fallback": out.get("fallback"),
+                "skipped": out.get("skipped"), "busy": out.get("busy"),
+                "snapshot_id": out.get("snapshot_id"), "data_date": out.get("data_date"),
+                "asof": out.get("asof"), "model": out.get("model"),
+                "main_line": out.get("main_line"),
+                "rankings": len(rankings),
+                "top5_rank": [f"{r.get('llm_rank')}.{r.get('name')}" for r in rankings[:5]],
+                "top5_stocks": [f"{s.get('name')}({s.get('code')})" for s in (out.get("top5_stocks") or [])],
+                "candidate_count": out.get("candidate_count"), "news_count": out.get("news_count"),
+                "usage": out.get("usage"), "degraded": out.get("degraded"),
+                "error": out.get("error"),
+                "track_ok": (out.get("track") or {}).get("ok") if isinstance(out.get("track"), dict) else None,
+            })
+            if out.get("busy"):
+                t.set_status("busy")
+            elif out.get("fallback"):
+                t.set_status("degraded")
+            elif out.get("skipped"):
+                t.set_status("skipped")
+            elif not out.get("ok"):
+                t.set_status("error")
+            return out
+    finally:
+        _refresh_lock.release()
+
+
+def _refresh_inner(force=False, collect_first=False, trigger="auto"):
+    """生成一次 AI 排序研判。
+
+    - collect_first=True：手动入口——先采一轮统一快照再研判（穿透缓存）。
+    - 否则：读最新 aligned=1 快照研判；超龄跳过并写降级结果，不用错配数据。
+    - 同一数据日且同一快照（snapshot_id 相同）时复用上次研判结果；force 穿透缓存。
+    """
+    import sector_schedule
+    cfg = sector_schedule.load()
+
+    if collect_first:
+        import sector_snapshot
+        col = sector_snapshot.collect(cfg=cfg, verbose=False, trigger=trigger)
+        if col.get("busy"):
+            return {"ok": False, "fallback": False, "skipped": True, "busy": True,
+                    "error": col.get("error") or "上一轮采集仍在进行", "snapshot_id": None}
+        if not col.get("aligned"):
+            out = _fallback(_read(BASE / "fund_flow.json", {}),
+                            f"采集未对齐: {col.get('errors') or '时点不齐'}")
+            out["collect"] = col
+            _write(OUT_PATH, out)
+            return out
+
+    payload, snap, err = _load_snapshot(
+        max_age_min=cfg["max_snap_age_min"], aligned_tol_min=cfg["aligned_tol_min"])
+    if err:
+        return {"ok": False, "error": err, "fallback": True, "skipped": True,
+                "snapshot_id": (snap or {}).get("snapshot_id")}
+
+    ff = payload.get("fund_flow") or {}
+    if not ff.get("sectors"):
+        return {"ok": False, "error": "快照内无板块数据", "fallback": True}
+
+    cached = load_cached()
+    if not force and cached and not cached.get("fallback"):
+        same_day = cached.get("data_date") == ff.get("data_date")
+        same_snap = cached.get("snapshot_id") == (snap or {}).get("snapshot_id")
+        if same_day and same_snap:
+            return cached
+
+    return _judge_from_snapshot(payload, snap)
+
+
 def track_summary(days=60):
     try:
-        _, _, tracking = _sector_module()
+        _, _, _, tracking = _sector_module()
         return tracking.stats(days=days)
     except Exception as exc:
         return {"ok": False, "error": f"{type(exc).__name__}: {str(exc)[:100]}"}
@@ -500,7 +627,10 @@ def track_summary(days=60):
 if __name__ == "__main__":
     import sys as _sys
     if len(_sys.argv) > 1 and _sys.argv[1] == "refresh":
-        print(json.dumps(refresh(force="--force" in _sys.argv), ensure_ascii=False, indent=2)[:4000])
+        # 手动刷新：先采一轮统一快照（--no-collect 可跳过，仅用现有快照研判）
+        collect_first = "--no-collect" not in _sys.argv
+        print(json.dumps(refresh(force="--force" in _sys.argv, collect_first=collect_first),
+                         ensure_ascii=False, indent=2)[:4000])
     elif len(_sys.argv) > 1 and _sys.argv[1] == "track":
         print(json.dumps(track_summary(), ensure_ascii=False, indent=2))
     else:

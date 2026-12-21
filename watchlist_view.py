@@ -22,6 +22,7 @@ import ictpa
 import watchlist
 import history_store
 import markets
+import runlog
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 VIEW_PATH = os.path.join(BASE, "watchlist_view.json")
@@ -232,108 +233,139 @@ def analyze_one(stock, quote, market_pct, btc_pct=0):
     return result
 
 
-def refresh_view(verbose=False):
+def refresh_view(verbose=False, trigger="event"):
     """刷新全部自选股研判并落盘（报价与研判同一时间戳）。"""
     with _lock:
-        # 增量同步本地 K 线库：只拉最近几根，历史已持久化无需全量重拉
-        try:
-            for _s in watchlist.load().get("stocks", []):
-                history_store.sync_incremental(_s["key"], _s["key"])
-        except Exception as e:
-            print(f"[个股研判] 历史增量同步失败: {type(e).__name__} {e}")
-
-        stocks = watchlist.load().get("stocks", [])
-        if not stocks:
-            payload = {"updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-                       "views": {}, "count": 0}
-            _write(payload)
-            return payload
-
-        # 大盘基准：上证涨跌幅。优先复用盯盘中心报价线程，避免重复打接口。
-        market_pct = 0
-        try:
-            import quotes as quotes_mod
-            p = quotes_mod.load() or {}
-            market_pct = (p.get("a", {}).get("sh000001") or {}).get("pct", 0)
-        except Exception:
-            pass
-
-        ql = watchlist.load_quotes()
-        btc_pct = 0
-        try:
-            btc_pct = ((ql or {}).get("quotes", {}).get("okx_BTC-USDT") or {}).get("pct", 0)
-        except Exception:
-            pass
-        quotes = (ql or {}).get("quotes", {})
-        if not quotes:
-            quotes = watchlist.fetch_all([s["key"] for s in stocks])
-
-        views = {}
-        for s in stocks:
-            key = s["key"]
-            q = quotes.get(key)
-            if not q:
-                continue
+        with runlog.trace("watchlist_view", "refresh_view", trigger=trigger,
+                          input={"verbose": verbose}) as t:
+            errors, hist_err = [], ""
+            # 仅处理 A 股自选股（OKX/美股已抽离到 watchlist_other.py）
+            stocks = watchlist.cn_stocks()
+            t.update_input(stocks=len(stocks))
+            # 增量同步本地 K 线库：只拉最近几根，历史已持久化无需全量重拉
             try:
-                views[key] = analyze_one(s, q, market_pct, btc_pct)
+                for _s in stocks:
+                    history_store.sync_incremental(_s["key"], _s["key"])
             except Exception as e:
-                print(f"[个股研判] {s.get('name') or key} 失败: {type(e).__name__} {e}")
+                hist_err = f"{type(e).__name__}: {e}"
+                print(f"[个股研判] 历史增量同步失败: {type(e).__name__} {e}")
+                runlog.log_exception("watchlist_view", "history_sync", e, trigger=trigger)
+            if not stocks:
+                payload = {"updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                           "views": {}, "count": 0}
+                _write(payload)
+                t.set_status("skipped")
+                t.set_output({"reason": "自选股为空", "count": 0})
+                return payload
 
-        # 补上名称（若行情未返回名称用配置里的）
-        for s in stocks:
-            if s["key"] in views and not views[s["key"]]["name"]:
-                views[s["key"]]["name"] = s.get("name") or s["key"]
+            # 大盘基准：上证涨跌幅。优先复用盯盘中心报价线程，避免重复打接口。
+            market_pct = 0
+            try:
+                import quotes as quotes_mod
+                p = quotes_mod.load() or {}
+                market_pct = (p.get("a", {}).get("sh000001") or {}).get("pct", 0)
+            except Exception:
+                pass
 
-        by_market = {}
-        for _v in views.values():
-            _mid = _v.get("market_id") or markets.market_id_of(_v.get("key"))
-            _stat = by_market.setdefault(_mid, {"label": _v.get("market") or _mid,
-                                                "total": 0, "count": 0})
-            _stat["total"] += 1
-            if _v.get("view"):
-                _stat["count"] += 1
+            ql = watchlist.load_quotes()
+            quotes = (ql or {}).get("quotes", {})
+            if not quotes:
+                quotes = watchlist.fetch_all([s["key"] for s in stocks])
 
-        # 持仓动作建议（大白话）：给页面卡片和推送共用同一份结论
-        try:
-            import cost_store
-            import position_advice
-            _holdings = cost_store.load()
-            _capital = cost_store.load_capital()
-            for _k, _v in views.items():
+            views = {}
+            for s in stocks:
+                key = s["key"]
+                q = quotes.get(key)
+                if not q:
+                    continue
                 try:
-                    _v["advice"] = position_advice.advise(_v, _holdings.get(_k), _capital)
-                except Exception as _e:
-                    print(f"[持仓建议] {_k} 失败: {type(_e).__name__} {_e}")
-        except Exception as _e:
-            print(f"[持仓建议] 生成失败: {type(_e).__name__} {_e}")
+                    views[key] = analyze_one(s, q, market_pct)
+                except Exception as e:
+                    errors.append(f"{key}: {type(e).__name__}: {str(e)[:80]}")
+                    print(f"[个股研判] {s.get('name') or key} 失败: {type(e).__name__} {e}")
 
-        # 时间戳取报价快照的时间——研判正是基于这份报价算的，保证语义一致
-        ql_quotes = watchlist.load_quotes() or {}
-        quote_asof = ql_quotes.get("updated_at") or datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        payload = {"updated_at": quote_asof,
-                   "quote_time": quote_asof,
-                   "views": views, "count": len(views),
-                   "by_market": by_market,
-                   "market_pct": round(market_pct, 2)}
-        _write(payload)
-        try:
-            import alerts
-            alerts.evaluate(payload)
-        except Exception as e:
-            print(f"[个股预警] 评估失败: {type(e).__name__} {e}")
+            # 补上名称（若行情未返回名称用配置里的）
+            for s in stocks:
+                if s["key"] in views and not views[s["key"]]["name"]:
+                    views[s["key"]]["name"] = s.get("name") or s["key"]
 
-        # 数据落盘后，若开启 AI 建议，立刻用这份快照生成建议（同一 5 分钟时点）
-        try:
-            import ai_advice
-            if ai_advice.load_config().get("enabled", True):
-                threading.Thread(target=ai_advice.refresh,
-                                 kwargs={"asof": payload.get("updated_at")},
-                                 daemon=True, name="ai-advice-round").start()
-        except Exception as e:
-            print(f"[AI建议] 触发失败: {type(e).__name__} {e}")
-        if verbose:
-            print(f"[个股研判] {len(views)} 只自选股已刷新")
-        return payload
+            by_market = {}
+            for _v in views.values():
+                _mid = _v.get("market_id") or markets.market_id_of(_v.get("key"))
+                _stat = by_market.setdefault(_mid, {"label": _v.get("market") or _mid,
+                                                    "total": 0, "count": 0})
+                _stat["total"] += 1
+                if _v.get("view"):
+                    _stat["count"] += 1
+
+            # 持仓动作建议（大白话）：给页面卡片和推送共用同一份结论
+            try:
+                import cost_store
+                import position_advice
+                _holdings = cost_store.load()
+                _capital = cost_store.load_capital()
+                for _k, _v in views.items():
+                    try:
+                        _v["advice"] = position_advice.advise(_v, _holdings.get(_k), _capital)
+                    except Exception as _e:
+                        print(f"[持仓建议] {_k} 失败: {type(_e).__name__} {_e}")
+                        runlog.log_exception("watchlist_view", "position_advice", _e,
+                                             trigger=trigger, input={"key": _k})
+            except Exception as _e:
+                print(f"[持仓建议] 生成失败: {type(_e).__name__} {_e}")
+                runlog.log_exception("watchlist_view", "position_advice", _e, trigger=trigger)
+
+            # 时间戳取报价快照的时间——研判正是基于这份报价算的，保证语义一致
+            ql_quotes = watchlist.load_quotes() or {}
+            quote_asof = ql_quotes.get("updated_at") or datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            payload = {"updated_at": quote_asof,
+                       "quote_time": quote_asof,
+                       "views": views, "count": len(views),
+                       "by_market": by_market,
+                       "market_pct": round(market_pct, 2)}
+            _write(payload)
+            triggered = []
+            try:
+                import alerts
+                triggered = alerts.evaluate(payload) or []
+            except Exception as e:
+                print(f"[个股预警] 评估失败: {type(e).__name__} {e}")
+                runlog.log_exception("alerts", "evaluate", e, trigger=trigger)
+
+            # 数据落盘后，若开启 AI 建议，立刻用这份快照生成建议（同一 5 分钟时点）
+            ai_triggered = False
+            try:
+                import ai_advice
+                if ai_advice.load_config().get("enabled", True):
+                    threading.Thread(target=ai_advice.refresh,
+                                     kwargs={"asof": payload.get("updated_at")},
+                                     daemon=True, name="ai-advice-round").start()
+                    ai_triggered = True
+            except Exception as e:
+                print(f"[AI建议] 触发失败: {type(e).__name__} {e}")
+                runlog.log_exception("ai_advice", "trigger", e, trigger=trigger)
+            if verbose:
+                print(f"[个股研判] {len(views)} 只自选股已刷新")
+            advice_counts = {}
+            for _v in views.values():
+                _a = str((_v.get("advice") or {}).get("action") or "-")
+                advice_counts[_a] = advice_counts.get(_a, 0) + 1
+            t.set_output({
+                "updated_at": quote_asof, "count": len(views), "market_pct": round(market_pct, 2),
+                "stocks": [{"key": k, "name": v.get("name"), "price": v.get("price"), "pct": v.get("pct"),
+                            "stance": (v.get("view") or {}).get("stance"),
+                            "advice": (v.get("advice") or {}).get("action"),
+                            "actionable": (v.get("decision_gate") or {}).get("actionable")}
+                           for k, v in views.items()],
+                "advice_counts": advice_counts,
+                "alerts": [{"key": a.get("key"), "rule": a.get("rule"), "level": a.get("level"),
+                            "label": a.get("label")} for a in triggered],
+                "ai_triggered": ai_triggered,
+                "errors": errors, "history_sync_error": hist_err,
+            })
+            if errors:
+                t.set_status("degraded")
+            return payload
 
 
 def _write(payload):
@@ -349,20 +381,6 @@ def load_view():
             return json.load(f)
     except Exception:
         return {"views": {}, "updated_at": "", "count": 0}
-
-
-def start_scheduler(interval=60):
-    def loop():
-        print(f"[个股] 研判线程启动，每 {interval} 秒刷新")
-        while True:
-            try:
-                refresh_view()
-            except Exception as e:
-                print(f"[个股] 研判刷新失败: {type(e).__name__} {e}")
-            time.sleep(interval)
-    t = threading.Thread(target=loop, daemon=True, name="watchlist-analysis-loop")
-    t.start()
-    return t
 
 
 if __name__ == "__main__":

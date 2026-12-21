@@ -5,8 +5,8 @@
 链路：定时巡检 → 技术面异常检测 → 追查触发消息 → 影响面判断 → 买卖参考 → 邮件推送 → 写日志
 
 调度：
-  - 固定时点（monitor_rules.json checkpoints）：09:25/09:35/09:40/10:00 + 每半小时
-  - 事件触发：两次巡检间急动超阈值时插入临时巡检
+  - 固定时点（monitor_rules.json checkpoints）：09:25/09:35/09:40/10:00 + 每半小时，共 11 个时点
+  - 技术研判（refresh_view）由报价线程落盘后同步触发（60 秒），不再单独起研判线程
 """
 import os
 import json
@@ -15,9 +15,11 @@ import threading
 from datetime import datetime, timedelta
 
 import technical
+import trading_session
 import mailer
 import fetch_news
 import subs
+import runlog
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 with open(os.path.join(BASE, "monitor_rules.json"), encoding="utf-8") as f:
@@ -29,7 +31,7 @@ TECH_VIEW_PATH = os.path.join(BASE, "technical_view.json")   # ICT+PA 技术研�
 
 # 消息检索关键词：按异常类型补充通用词
 EXTRA_KEYWORDS = ["突发", "紧急", "大涨", "大跌", "拉升", "跳水", "政策", "监管"]
-NEWS_CACHE = {"data": None, "time": None}
+_view_lock = threading.Lock()
 ED_CFG = RULES.get("event_driven", {})
 EVENT_PATTERNS = [p.lower() for p in ED_CFG.get("event_patterns", [])]
 
@@ -124,19 +126,12 @@ def save_snapshot(snap):
 # ---------- 消息追查 ----------
 
 def get_news():
-    """拉最新消息并缓存60秒，避免重复抓取"""
-    now = time.time()
-    if NEWS_CACHE["data"] and NEWS_CACHE["time"] and (now - NEWS_CACHE["time"] < 60):
-        return NEWS_CACHE["data"]
+    """读取最新消息：统一调用公共入口（5 分钟 TTL + 单飞锁），不再自行抓取上游。"""
     try:
-        # write=False：只拿消息不落盘，避免覆盖工作台的 news.json（含评分/刷新提示）
-        news = fetch_news.run(verbose=False, do_score=False, write=False)
-        NEWS_CACHE["data"] = news
-        NEWS_CACHE["time"] = now
-        return news
+        return fetch_news.get_news(verbose=False)
     except Exception as e:
-        print(f"  [消息追查] 抓取失败: {e}")
-        return NEWS_CACHE["data"] or {"messages": []}
+        print(f"  [消息追查] 获取失败: {e}")
+        return {"messages": []}
 
 
 def find_related_news(anomalies, ref_time=None, event_driven=True):
@@ -493,56 +488,66 @@ def _load_fresh_quotes():
         return None
 
 
-def refresh_view(verbose=False):
+def refresh_view(verbose=False, trigger="event"):
+    """刷新技术面视图并落盘；加锁避免报价线程与手动巡检/接口并发交错写。"""
+    with _view_lock:
+        return _refresh_view(verbose=verbose, trigger=trigger)
+
+
+def _refresh_view(verbose=False, trigger="event"):
     """
     刷新技术面视图（异动 + ICT/PA 研判）并落盘 technical_view.json。
-    不写日志、不发邮件 —— 供 analysis_loop 高频调用，也供 inspect() 复用，
+    不写日志、不发邮件 —— 供报价线程高频调用，也供 inspect() 复用，
     保证"页面上看到的"和"巡检判断的"是同一份数据。
     """
-    a_q = _load_fresh_quotes()
-    prev = load_snapshot()
-    try:
-        result = technical.analyze(prev_state=prev, quotes=a_q)
-    except Exception as e:
-        if verbose:
-            print(f"  行情拉取失败: {type(e).__name__} {e}")
-        return {"skipped": True, "reason": f"行情拉取失败: {type(e).__name__}: {e}"}
+    with runlog.trace("monitor", "refresh_view", trigger=trigger,
+                      input={"verbose": verbose}) as t:
+        a_q = _load_fresh_quotes()
+        prev = load_snapshot()
+        try:
+            result = technical.analyze(prev_state=prev, quotes=a_q)
+        except Exception as e:
+            if verbose:
+                print(f"  行情拉取失败: {type(e).__name__} {e}")
+            t.set_status("skipped")
+            t.set_output({"reason": f"行情拉取失败: {type(e).__name__}: {e}"})
+            return {"skipped": True, "reason": f"行情拉取失败: {type(e).__name__}: {e}"}
 
-    save_snapshot(result.get("snapshot", {}))
+        save_snapshot(result.get("snapshot", {}))
 
-    views = result.get("views", {})
-    payload = {
-        "updated_at": result["checked_at"],
-        "views": views,
-        "quotes": result.get("quotes", {}),
-        "anomalies": result.get("anomalies", []),
-        "trading_day": result.get("trading_day"),
-    }
-    tmp = TECH_VIEW_PATH + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(payload, f, ensure_ascii=False, indent=2)
-    os.replace(tmp, TECH_VIEW_PATH)
+        views = result.get("views", {})
+        payload = {
+            "updated_at": result["checked_at"],
+            "views": views,
+            "quotes": result.get("quotes", {}),
+            "anomalies": result.get("anomalies", []),
+            "trading_day": result.get("trading_day"),
+        }
+        tmp = TECH_VIEW_PATH + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(payload, f, ensure_ascii=False, indent=2)
+        os.replace(tmp, TECH_VIEW_PATH)
 
-    if verbose and views:
-        print(f"  技术研判：{len(views)} 个标的已刷新")
-    return result
+        if verbose and views:
+            print(f"  技术研判：{len(views)} 个标的已刷新")
+        t.set_output({"checked_at": result.get("checked_at"),
+                      "trading_day": result.get("trading_day"),
+                      "quotes": len(result.get("quotes") or {}),
+                      "views": len(views),
+                      "anomalies": len(result.get("anomalies") or []),
+                      "anomaly_types": [a.get("type") for a in (result.get("anomalies") or [])[:8]],
+                      "keys": list(views.keys())})
+        return result
 
 
 # ---------- 主巡检流程 ----------
 
 def _cn_reportable(now=None):
-    """A 股是否处于可推送『日内异动』的交易时段。
+    """A 股是否处于可推送『日内异动』的连续竞价时段。
 
     非交易日 / 收盘后的报价是当日 15:00 定格数据，不进入巡检报告与通知。
     """
-    now = now or datetime.now()
-    cal = RULES.get("trade_calendar", {})
-    if cal.get("skip_weekend", True) and now.weekday() >= 5:
-        return False
-    if now.strftime("%Y-%m-%d") in cal.get("holidays", []):
-        return False
-    hm = now.hour * 60 + now.minute
-    return (9 * 60 + 30 <= hm <= 11 * 60 + 30) or (13 * 60 <= hm <= 15 * 60)
+    return trading_session.is_continuous(now or datetime.now())
 
 
 def inspect(trigger="自动巡检", send_mail=True, verbose=True, result=None):
@@ -553,107 +558,129 @@ def inspect(trigger="自动巡检", send_mail=True, verbose=True, result=None):
     if verbose:
         print(f"\n[{datetime.now().strftime('%H:%M:%S')}] 开始巡检（{trigger}）")
 
-    if result is None:
-        result = refresh_view(verbose=verbose)
-    if result.get("skipped"):
-        return result
+    log_trig = "manual" if "手动" in str(trigger) else ("api" if "接口" in str(trigger) else "scheduler")
+    with runlog.trace("monitor", "inspect", trigger=log_trig,
+                      input={"label": trigger, "send_mail": send_mail,
+                             "reuse_result": result is not None}) as t:
+        if result is None:
+            result = refresh_view(verbose=verbose, trigger=log_trig)
+        if result.get("skipped"):
+            t.set_status("skipped")
+            t.set_output({"reason": result.get("reason")})
+            return result
 
-    anomalies = result.get("anomalies", [])
+        anomalies = result.get("anomalies", [])
 
-    sub_data = subs.load()
-    raw_count = len(anomalies)
+        sub_data = subs.load()
+        raw_count = len(anomalies)
 
-    # 非交易时段（收盘后/午休/节假日）的异动是当日定格数据，不推送
-    cn_stale = 0
-    if not _cn_reportable():
-        cn_stale = len(anomalies)
-        anomalies = []
+        # 非交易时段（收盘后/午休/节假日）的异动是当日定格数据，不推送
+        cn_stale = 0
+        if not _cn_reportable():
+            cn_stale = len(anomalies)
+            anomalies = []
 
-    anomalies = [a for a in anomalies if subs.is_on("monitor", a.get("symbol"), sub_data)]
-    muted = raw_count - cn_stale - len(anomalies)
-    sub_keys = [k for k in (result.get("views") or {}) if subs.is_on("monitor", k, sub_data)]
+        anomalies = [a for a in anomalies if subs.is_on("monitor", a.get("symbol"), sub_data)]
+        muted = raw_count - cn_stale - len(anomalies)
+        sub_keys = [k for k in (result.get("views") or {}) if subs.is_on("monitor", k, sub_data)]
 
-    if verbose:
-        print(f"  技术面：A股{len(result.get('quotes', {}))}标的/{len(anomalies)}异常"
-              + (f"（{cn_stale} 条收盘定格数据已跳过）" if cn_stale else "")
-              + (f"（另有 {muted} 条异动属未订阅标的，已跳过）" if muted else ""))
-
-    # 2. 无异常：只记一条精简日志，不发邮件
-    if not anomalies:
-        if cn_stale:
-            note = f"A股非交易时段，{cn_stale} 条收盘定格数据未推送"
-        elif not muted:
-            note = "各标的运行平稳，未触发阈值"
-        else:
-            note = f"{muted} 条异动属于未订阅邮件的标的，已跳过（未发邮件）"
-        save_log_entry({"time": result["checked_at"], "trigger": trigger, "anomalies": 0,
-                        "signal": "中性震荡", "report": None, "mail": None,
-                        "muted": muted, "cn_stale": cn_stale, "note": note})
-        return {"anomalies": 0, "signal": "中性震荡",
-                "mail": None, "muted": muted, "cn_stale": cn_stale}
-
-    # 3. 事件驱动只作为加分项，不作记录/发送门槛；技术异动必记
-    ref_time = parse_msg_time(result.get("checked_at"))
-    try:
-        related = find_related_news(anomalies, ref_time=ref_time, event_driven=True)
-    except Exception as e:
-        related = []
         if verbose:
-            print(f"  消息追查失败（降级为空）: {type(e).__name__} {e}")
-    if verbose:
-        print(f"  事件追查：命中 {len(related)} 条催化事件（加分项，不作门槛）")
+            print(f"  技术面：A股{len(result.get('quotes', {}))}标的/{len(anomalies)}异常"
+                  + (f"（{cn_stale} 条收盘定格数据已跳过）" if cn_stale else "")
+                  + (f"（另有 {muted} 条异动属未订阅标的，已跳过）" if muted else ""))
 
-    # 4. 影响面 + 买卖参考
-    news_data = get_news() or {}
-    liquidity = news_data.get("liquidity")
-    judgement = judge_impact(anomalies, related, liquidity)
+        # 2. 无异常：只记一条精简日志，不发邮件
+        if not anomalies:
+            if cn_stale:
+                note = f"A股非交易时段，{cn_stale} 条收盘定格数据未推送"
+            elif not muted:
+                note = "各标的运行平稳，未触发阈值"
+            else:
+                note = f"{muted} 条异动属于未订阅邮件的标的，已跳过（未发邮件）"
+            save_log_entry({"time": result["checked_at"], "trigger": trigger, "anomalies": 0,
+                            "signal": "中性震荡", "report": None, "mail": None,
+                            "muted": muted, "cn_stale": cn_stale, "note": note})
+            t.set_output({"checked_at": result.get("checked_at"), "anomalies": 0,
+                          "quotes": len(result.get("quotes") or {}), "muted": muted,
+                          "cn_stale": cn_stale, "notified": False, "note": note})
+            return {"anomalies": 0, "signal": "中性震荡",
+                    "mail": None, "muted": muted, "cn_stale": cn_stale}
 
-    # 5. 生成报告
-    report = build_report(result, anomalies, related, judgement, trigger, sub_keys=sub_keys)
-    report["event_driven"] = bool(related)
-    report["events"] = [{
-        "title": r["msg"].get("title", ""),
-        "time": r["msg"].get("time", ""),
-        "reason": r.get("reason", ""),
-        "level": r["msg"].get("level", "B"),
-        "url": r["msg"].get("url", ""),
-    } for r in related[:5]]
-
-    # 6. 邮件：有高级别异动 或 有 S 级事件时发；手动巡检默认不发
-    has_high = any(a.get("level") == "high" for a in anomalies)
-    has_s = any(r["msg"].get("level") == "S" for r in related)
-    mail_cfg = RULES.get("mail", {})
-    should_mail = bool(send_mail) and (
-        (has_high and mail_cfg.get("send_on_anomaly", True))
-        or (has_s and mail_cfg.get("send_on_s_news", True))
-        or (not has_high and not has_s and mail_cfg.get("send_on_normal", False))
-    )
-    notify_result = None
-    if should_mail:
-        import notify
-        notify_result = notify.send(report)
+        # 3. 事件驱动只作为加分项，不作记录/发送门槛；技术异动必记
+        ref_time = parse_msg_time(result.get("checked_at"))
+        try:
+            related = find_related_news(anomalies, ref_time=ref_time, event_driven=True)
+        except Exception as e:
+            related = []
+            runlog.log_exception("monitor", "find_related_news", e, trigger=log_trig)
+            if verbose:
+                print(f"  消息追查失败（降级为空）: {type(e).__name__} {e}")
         if verbose:
-            wx = (notify_result.get("wecom") or {}).get("mode")
-            ml = (notify_result.get("mail") or {}).get("mode")
-            print(f"  通知: 企业微信 {wx} / 邮件 {ml}")
-    elif verbose:
-        why = "手动巡检不通知" if not send_mail else "无高级别异动且无S级事件"
-        print(f"  通知: 跳过（{why}）")
+            print(f"  事件追查：命中 {len(related)} 条催化事件（加分项，不作门槛）")
 
-    save_log_entry({
-        "time": result["checked_at"], "trigger": trigger,
-        "anomalies": len(anomalies),
-        "muted": muted, "cn_stale": cn_stale,
-        "event_driven": bool(related), "event_count": len(related),
-        "signal": judgement["signal"],
-        "score": judgement["score"], "report": report, "mail": notify_result,
-    })
+        # 4. 影响面 + 买卖参考
+        news_data = get_news() or {}
+        liquidity = news_data.get("liquidity")
+        judgement = judge_impact(anomalies, related, liquidity)
 
-    return {"anomalies": len(anomalies),
-            "muted": muted,
+        # 5. 生成报告
+        report = build_report(result, anomalies, related, judgement, trigger, sub_keys=sub_keys)
+        report["event_driven"] = bool(related)
+        report["events"] = [{
+            "title": r["msg"].get("title", ""),
+            "time": r["msg"].get("time", ""),
+            "reason": r.get("reason", ""),
+            "level": r["msg"].get("level", "B"),
+            "url": r["msg"].get("url", ""),
+        } for r in related[:5]]
+
+        # 6. 邮件：有高级别异动 或 有 S 级事件时发；手动巡检默认不发
+        has_high = any(a.get("level") == "high" for a in anomalies)
+        has_s = any(r["msg"].get("level") == "S" for r in related)
+        mail_cfg = RULES.get("mail", {})
+        should_mail = bool(send_mail) and (
+            (has_high and mail_cfg.get("send_on_anomaly", True))
+            or (has_s and mail_cfg.get("send_on_s_news", True))
+            or (not has_high and not has_s and mail_cfg.get("send_on_normal", False))
+        )
+        notify_result = None
+        if should_mail:
+            import notify
+            notify_result = notify.send(report)
+            if verbose:
+                wx = (notify_result.get("wecom") or {}).get("mode")
+                ml = (notify_result.get("mail") or {}).get("mode")
+                print(f"  通知: 企业微信 {wx} / 邮件 {ml}")
+        elif verbose:
+            why = "手动巡检不通知" if not send_mail else "无高级别异动且无S级事件"
+            print(f"  通知: 跳过（{why}）")
+
+        save_log_entry({
+            "time": result["checked_at"], "trigger": trigger,
+            "anomalies": len(anomalies),
+            "muted": muted, "cn_stale": cn_stale,
             "event_driven": bool(related), "event_count": len(related),
-            "signal": judgement["signal"], "score": judgement["score"],
-            "mail": notify_result, "report": report}
+            "signal": judgement["signal"],
+            "score": judgement["score"], "report": report, "mail": notify_result,
+        })
+
+        t.set_output({
+            "checked_at": result.get("checked_at"),
+            "quotes": len(result.get("quotes") or {}),
+            "anomalies": [{"symbol": a.get("symbol"), "name": a.get("symbol_name"),
+                           "type": a.get("type"), "level": a.get("level"),
+                           "value": a.get("value")} for a in anomalies[:10]],
+            "anomaly_count": len(anomalies), "muted": muted, "cn_stale": cn_stale,
+            "event_count": len(related), "signal": judgement["signal"],
+            "score": judgement["score"], "notified": bool(notify_result),
+            "notify": {k: {"ok": (v or {}).get("ok"), "mode": (v or {}).get("mode")}
+                       for k, v in (notify_result or {}).items()} if notify_result else None,
+        })
+        return {"anomalies": len(anomalies),
+                "muted": muted,
+                "event_driven": bool(related), "event_count": len(related),
+                "signal": judgement["signal"], "score": judgement["score"],
+                "mail": notify_result, "report": report}
 
 
 # ---------- 定时调度 ----------
@@ -661,12 +688,6 @@ def inspect(trigger="自动巡检", send_mail=True, verbose=True, result=None):
 GRACE = timedelta(seconds=90)     # 时点容差：90 秒内仍算"刚到点"，避免睡过头就丢点
 _fired = set()
 _fired_order = []
-
-
-def generate_technical_view(verbose=True):
-    """轻量刷新研判并落盘（不写日志、不发邮件）。用于服务启动预生成。"""
-    r = refresh_view(verbose=verbose)
-    return {"ok": not r.get("skipped"), "count": len(r.get("views", {}))}
 
 
 def next_checkpoint(now=None):
@@ -698,6 +719,9 @@ def _mark_fired(key):
 def scheduler_loop():
     """后台线程：按固定时点巡检。20 秒粒度唤醒 + 90 秒容差 + 已触发去重。"""
     print("[盯盘] 调度线程启动")
+    runlog.log_event("monitor", "scheduler", event="startup", trigger="startup",
+                     input={"checkpoints": [f"{c.get('time')}·{c.get('label')}" for c in RULES.get("checkpoints", [])],
+                            "grace_seconds": int(GRACE.total_seconds())})
     while True:
         try:
             now = datetime.now()
@@ -711,34 +735,21 @@ def scheduler_loop():
                 time.sleep(20)
                 continue
             _mark_fired(key)
+            runlog.log_event("monitor", "scheduler", event="fire", trigger="scheduler",
+                             scheduled_for=target.strftime("%Y-%m-%d %H:%M"),
+                             input={"slot": label, "key": key})
             inspect(trigger=f"定时·{label}")
         except Exception as e:
             print(f"[盯盘] 巡检失败: {type(e).__name__} {e}")
+            runlog.log_exception("monitor", "scheduler", e, trigger="scheduler")
             time.sleep(30)
         time.sleep(5)
 
 
-def analysis_loop():
-    """后台线程：每 analysis_seconds 刷新一次异动与研判（不发邮件、不写日志）。"""
-    interval = max(10, int(REFRESH_CFG.get("analysis_seconds", 30)))
-    print(f"[盯盘] 研判线程启动，每 {interval} 秒刷新")
-    while True:
-        started = time.time()
-        try:
-            refresh_view()
-        except Exception as e:
-            print(f"[盯盘] 研判刷新失败: {type(e).__name__} {e}")
-        time.sleep(max(1, interval - (time.time() - started)))
-
-
-def start_scheduler(start_analysis=True):
-    """启动后台线程：时点巡检；start_analysis=True 时另起独立研判线程。"""
+def start_scheduler():
+    """启动后台线程：固定时点巡检（研判由报价线程落盘后同步触发，不再单独起研判线程）。"""
     t1 = threading.Thread(target=scheduler_loop, daemon=True, name="checkpoint-loop")
     t1.start()
-    if not start_analysis:
-        return
-    t2 = threading.Thread(target=analysis_loop, daemon=True, name="analysis-loop")
-    t2.start()
     return t1
 
 
@@ -759,6 +770,10 @@ if __name__ == "__main__":
         if r["mode"] == "preview":
             print(r["text"])
     elif args.loop:
+        import runtime
+        if runtime.server_running():
+            print("检测到 server.py 正在运行，已禁用独立循环（盯盘调度由服务端统一执行）")
+            raise SystemExit(1)
         start_scheduler()
         try:
             while True:

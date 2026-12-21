@@ -15,6 +15,8 @@ import time
 import threading
 import urllib.request
 
+import runlog
+
 BASE = os.path.dirname(os.path.abspath(__file__))
 CONFIG_PATH = os.path.join(BASE, "ai_config.local.json")
 CACHE_PATH = os.path.join(BASE, "ai_advice_cache.json")
@@ -50,8 +52,16 @@ def _save_cache(d):
 
 
 def get(key):
+    """读取建议：与当前研判快照不同步 / 已关闭 / 过期的建议一律不返回。"""
     item = (load_cache().get("items") or {}).get(key)
-    return item if item and item.get("text") else None
+    if not item or not item.get("text"):
+        return None
+    if not load_config().get("enabled", True):
+        return None
+    view_asof = (_read("watchlist_view.json", {}).get("updated_at") or "")
+    if not view_asof or item.get("asof") != view_asof:
+        return None
+    return item
 
 
 def _read(name, default=None):
@@ -186,7 +196,21 @@ def call_deepseek(system, user):
         return None, f"{type(e).__name__}: {str(e)[:80]}"
 
 
-def refresh(force=False, asof=None):
+def refresh(force=False, asof=None, trigger="event"):
+    """刷新 AI 建议（外层记录运行日志，逻辑在 _refresh）。"""
+    with runlog.trace("ai_advice", "refresh", trigger=trigger,
+                      input={"force": force, "asof": asof}) as t:
+        r = _refresh(force=force, asof=asof)
+        t.set_output({k: r.get(k) for k in ("ok", "updated", "skipped", "failed", "targets",
+                                            "reason", "interval_seconds", "asof") if k in r})
+        if not r.get("ok") or r.get("reason") == "上一轮还在生成":
+            t.set_status("skipped")
+        elif r.get("failed"):
+            t.set_status("degraded")
+        return r
+
+
+def _refresh(force=False, asof=None):
     """只刷新已开启预警通知的标的；每只按 interval_seconds 节流。
     asof: 本轮数据快照时间（来自 watchlist_view），用于保证 AI 与行情同一时点。"""
     cfg = load_config()
@@ -206,7 +230,7 @@ def refresh(force=False, asof=None):
         items = cache.setdefault("items", {})
         now = time.time()
         updated, skipped, failed = 0, 0, 0
-        keys = [s.get("key") for s in (watchlist.load().get("stocks") or []) if s.get("key")]
+        keys = [s.get("key") for s in watchlist.cn_stocks() if s.get("key")]
         targets = [k for k in keys if not only_sub or subs.is_on("watchlist", k)]
 
         for key in targets:
@@ -218,12 +242,23 @@ def refresh(force=False, asof=None):
             if not force and not asof and now - float(item.get("ts") or 0) < interval:
                 skipped += 1
                 continue
+            t_key = time.time()
             ctx = collect_context(key)
             if not (ctx.get("数据门槛") or {}).get("可操作"):
                 skipped += 1
+                runlog.log_event("ai_advice", "key", event="skip", status="skipped",
+                                 trigger="event", input={"key": key, "asof": asof},
+                                 output={"reason": "数据门槛不可操作"},
+                                 duration_ms=int((time.time() - t_key) * 1000))
                 continue
             s, u = build_prompt(ctx)
             text, err = call_deepseek(s, u)
+            runlog.log_event("ai_advice", "llm_call", event="run",
+                             status="ok" if text else "error", trigger="event",
+                             input={"key": key, "asof": asof, "prompt_chars": len(u or "")},
+                             output={"ok": bool(text), "text_chars": len(text or ""),
+                                     "error": str(err or "")[:160], "model": cfg.get("model")},
+                             duration_ms=int((time.time() - t_key) * 1000))
             if text:
                 items[key] = {"text": text, "ts": now, "model": cfg.get("model"),
                               "asof": asof or ctx.get("数据时间")}

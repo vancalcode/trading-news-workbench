@@ -1,0 +1,19 @@
+{
+  "enabled": true,
+  "times": [
+    "09:45",
+    "10:00",
+    "11:00",
+    "13:10",
+    "14:00",
+    "14:45"
+  ],
+  "catch_up_min": 15,
+  "aligned_tol_min": 3,
+  "max_snap_age_min": 20,
+  "limitup_fallback": "news_fields",
+  "news_hours": 48,
+  "pages_ths": 3,
+  "pages_em": 2,
+  "force_flow": true
+}
