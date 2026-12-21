@@ -6,7 +6,7 @@
 #
 # 它会在同一个窗口里同时启动：
 #   1) 网页服务（端口 30111）
-#   2) ngrok 内网穿透
+#   2) Cloudflare Quick Tunnel 内网穿透（统一入口 tunnel.py）
 # 然后打印手机访问链接。
 #
 # ⚠️ 这个窗口不能关。关掉窗口 = 服务停止。
@@ -28,13 +28,19 @@ echo ""
 # ---------- 1. 清理旧进程 ----------
 OLD="$(lsof -tiTCP:$PORT -sTCP:LISTEN 2>/dev/null | head -1)"
 if [ -n "$OLD" ]; then
-  echo "▶ 停止旧的网页服务（进程 $OLD）"
+  echo "▶ 停止旧的网页服务（进程 ${OLD}）"
   kill "$OLD" 2>/dev/null
   sleep 2
 fi
 if pgrep -f "ngrok http $PORT" >/dev/null 2>&1; then
-  echo "▶ 停止旧的隧道"
+  echo "▶ 停止旧的 ngrok 隧道"
   pkill -f "ngrok http $PORT" 2>/dev/null
+  sleep 2
+fi
+if pgrep -f "cloudflared tunnel.*--url" >/dev/null 2>&1; then
+  echo "▶ 停止旧的 Cloudflare 隧道"
+  pkill -f "cloudflared tunnel.*--url" 2>/dev/null
+  pkill -f "tunnel.py serve" 2>/dev/null
   sleep 2
 fi
 
@@ -48,7 +54,7 @@ else
 fi
 
 # ---------- 3. 启动网页服务 ----------
-echo "▶ 启动网页服务（端口 $PORT）..."
+echo "▶ 启动网页服务（端口 ${PORT}）..."
 PORT=$PORT WBN_TOKEN="$TK" nohup python3 server.py >> logs/server.log 2>&1 &
 SVC_PID=$!
 
@@ -61,21 +67,20 @@ for _ in $(seq 1 40); do
 done
 
 if curl -s --max-time 5 -o /dev/null "http://127.0.0.1:$PORT/"; then
-  echo "   ✅ 服务已就绪（进程 $SVC_PID）"
+  echo "   ✅ 服务已就绪（进程 ${SVC_PID}）"
 else
   echo "   ❌ 服务启动失败，查看日志："
   echo "      tail -20 logs/server.err.log"
 fi
 
-# ---------- 4. 启动隧道 ----------
-echo "▶ 启动内网穿透..."
-env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY -u all_proxy \
-  nohup ngrok http "$PORT" --log=stdout --log-format=logfmt > logs/tunnel.log 2>&1 &
+# ---------- 4. 启动隧道（统一走 tunnel.py） ----------
+echo "▶ 启动内网穿透（Cloudflare Quick Tunnel）..."
+nohup python3 tunnel.py serve >> logs/tunnel_manager.log 2>&1 &
 
-# 等待拿到地址（最多 30 秒）
+# 等待拿到地址（最多 40 秒），从 tunnel_url.json 读
 TUN_URL=""
-for _ in $(seq 1 30); do
-  TUN_URL="$(grep -ohE 'https://[a-z0-9-]+\.ngrok-free\.(app|dev)' logs/tunnel.log 2>/dev/null | tail -1)"
+for _ in $(seq 1 40); do
+  TUN_URL="$(python3 -c 'import json,sys;print((json.load(open("tunnel_url.json")) or {}).get("url",""))' 2>/dev/null)"
   [ -n "$TUN_URL" ] && break
   sleep 1
 done
@@ -88,7 +93,7 @@ if [ -n "$TUN_URL" ]; then
   echo ""
   echo " $TUN_URL/?token=$TK"
   echo ""
-  echo " 首次打开会看到 ngrok 提示页，点一次 Visit Site 即可。"
+  echo " 地址每次重启会变，新地址会自动发到你的邮箱。"
 else
   echo " ⚠️ 还没拿到外网地址"
   echo "=============================================="

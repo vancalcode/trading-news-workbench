@@ -20,6 +20,8 @@ launchctl bootout "gui/$(id -u)/$SVC_LABEL" 2>/dev/null && echo "   已停止" |
 
 echo "▶ 停止内网穿透..."
 launchctl bootout "gui/$(id -u)/$TUN_LABEL" 2>/dev/null && echo "   已停止" || echo "   未在运行"
+pkill -f "cloudflared tunnel.*--url" 2>/dev/null
+pkill -f "tunnel.py serve" 2>/dev/null
 
 echo ""
 echo "✅ 已卸载。数据文件、日志都保留，没有删除。"

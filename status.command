@@ -16,10 +16,10 @@ echo "=============================================="
 echo ""
 
 # ---------- 1. 本地服务 ----------
-echo "【1】本地服务（端口 $PORT）"
+echo "【1】本地服务（端口 ${PORT}）"
 PID="$(lsof -tiTCP:$PORT -sTCP:LISTEN 2>/dev/null | head -1)"
 if [ -n "$PID" ]; then
-  echo "   ✅ 正在运行（进程号 $PID）"
+  echo "   ✅ 正在运行（进程号 ${PID}）"
   if curl -s --max-time 8 -o /dev/null "http://127.0.0.1:$PORT/"; then
     echo "   ✅ 网页可访问：http://127.0.0.1:$PORT"
   else
@@ -41,8 +41,13 @@ fi
 
 # ---------- 3. 内网穿透 ----------
 echo ""
-echo "【3】内网穿透（ngrok）"
-TUN_URL="$(grep -ohE 'https://[a-z0-9-]+\.ngrok-free\.(app|dev)' "$PROJ_DIR/logs/tunnel.log" 2>/dev/null | tail -1)"
+echo "【3】内网穿透（Cloudflare Quick Tunnel）"
+TUN_URL="$(python3 -c 'import json,sys;print((json.load(open(sys.argv[1])) or {}).get("url",""))' "$PROJ_DIR/tunnel_url.json" 2>/dev/null)"
+if pgrep -f "cloudflared tunnel.*--url" >/dev/null 2>&1; then
+  echo "   ✅ 隧道进程在运行"
+else
+  echo "   ❌ 隧道进程没在跑（运行 start.command 或重装自启）"
+fi
 if [ -n "$TUN_URL" ]; then
   echo "   外网地址：$TUN_URL"
   TK="$(cat "$PROJ_DIR/.wbn_token.tmp" 2>/dev/null || echo '')"
@@ -53,13 +58,14 @@ if [ -n "$TUN_URL" ]; then
   else
     echo "   （未找到访问令牌文件 .wbn_token.tmp）"
   fi
+  echo "   （地址每次重启会变，新地址自动发到邮箱）"
   # 连通性自检
   if curl -s --max-time 12 -o /dev/null "$TUN_URL/"; then
     echo ""
     echo "   ✅ 外网可达"
   else
     echo ""
-    echo "   ⚠️  外网暂时不可达，检查 logs/tunnel.err.log"
+    echo "   ⚠️  外网暂时不可达，检查 logs/tunnel.log"
   fi
 else
   echo "   ⚠️  还没拿到外网地址"

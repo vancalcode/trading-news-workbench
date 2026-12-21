@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.yans67.trading-workbench</string>
+
+    <!-- 网页服务：Flask，端口 30111。用已装 flask 的 python（见 README 依赖说明）。 -->
+    <key>ProgramArguments</key>
+    <array>
+        <string>/Users/yans67/.workbuddy-ai/binaries/python/versions/3.13.12/bin/python3</string>
+        <string>server.py</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/Users/yans67/WorkBuddy AI/2026-12-06-00-44-25/trading-news-workbench</string>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PORT</key>
+        <string>30111</string>
+        <key>WBN_TOKEN</key>
+        <string>0pifvyukum</string>
+        <key>PATH</key>
+        <string>/opt/homebrew/bin:/usr/local/bin:/opt/anaconda3/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+        <key>LANG</key>
+        <string>zh_CN.UTF-8</string>
+        <key>PYTHONUNBUFFERED</key>
+        <string>1</string>
+    </dict>
+
+    <key>RunAtLoad</key>
+    <true/>
+
+    <key>KeepAlive</key>
+    <dict>
+        <key>SuccessfulExit</key>
+        <false/>
+    </dict>
+
+    <key>ThrottleInterval</key>
+    <integer>15</integer>
+
+    <key>StandardOutPath</key>
+    <string>/Users/yans67/WorkBuddy AI/2026-12-06-00-44-25/trading-news-workbench/logs/server.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/yans67/WorkBuddy AI/2026-12-06-00-44-25/trading-news-workbench/logs/server.err.log</string>
+</dict>
+</plist>

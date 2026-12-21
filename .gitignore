@@ -19,6 +19,7 @@ ai_config.local.json
 ai_advice_cache.json
 
 # 运行期产物
+tunnel_url.json
 pulse_history.json
 pulse_signals.json
 portfolio.json
@@ -35,3 +36,8 @@ news.json
 technical_view.json
 .workbuddy/
 .workbuddy-ai/
+.server.lock
+sector_schedule_state.json
+watchlist_quotes_other.json
+premarket_push_state.json
+logs/run/

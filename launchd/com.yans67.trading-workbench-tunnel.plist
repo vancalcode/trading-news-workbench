@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.yans67.trading-workbench-tunnel</string>
+
+    <!-- 隧道统一走 tunnel.py serve：内部拉起 Cloudflare Quick Tunnel +
+         抓地址落盘 + 地址变化发邮件。不要在这里直接写 ngrok/cloudflared 命令。 -->
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/bin/python3</string>
+        <string>/Users/yans67/WorkBuddy AI/2026-12-06-00-44-25/trading-news-workbench/tunnel.py</string>
+        <string>serve</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/Users/yans67/WorkBuddy AI/2026-12-06-00-44-25/trading-news-workbench</string>
+
+    <!-- 不设 http_proxy/https_proxy：cloudflared 走 QUIC/443，带代理会被拦。 -->
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key>
+        <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+        <key>HOME</key>
+        <string>/Users/yans67</string>
+        <key>PYTHONUNBUFFERED</key>
+        <string>1</string>
+    </dict>
+
+    <key>RunAtLoad</key>
+    <true/>
+
+    <key>KeepAlive</key>
+    <dict>
+        <key>SuccessfulExit</key>
+        <false/>
+    </dict>
+
+    <key>ThrottleInterval</key>
+    <integer>30</integer>
+
+    <key>StandardOutPath</key>
+    <string>/Users/yans67/WorkBuddy AI/2026-12-06-00-44-25/trading-news-workbench/logs/tunnel_manager.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/yans67/WorkBuddy AI/2026-12-06-00-44-25/trading-news-workbench/logs/tunnel.err.log</string>
+</dict>
+</plist>

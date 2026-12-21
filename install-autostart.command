@@ -8,7 +8,7 @@
 #
 # 作用：注册两个 macOS 后台服务（LaunchAgent）
 #   - com.yans67.trading-workbench          网页服务，端口 30111
-#   - com.yans67.trading-workbench-tunnel   ngrok 内网穿透
+#   - com.yans67.trading-workbench-tunnel   Cloudflare Quick Tunnel（统一入口 tunnel.py）
 # 注册后：登录电脑自动启动，进程崩溃自动重启。
 # ============================================================
 
@@ -18,6 +18,8 @@ PROJ_DIR="$(cd "$(dirname "$0")" && pwd)"
 AGENTS_DIR="$HOME/Library/LaunchAgents"
 SVC_PLIST="$AGENTS_DIR/com.yans67.trading-workbench.plist"
 TUN_PLIST="$AGENTS_DIR/com.yans67.trading-workbench-tunnel.plist"
+SVC_TPL="$PROJ_DIR/launchd/com.yans67.trading-workbench.plist"
+TUN_TPL="$PROJ_DIR/launchd/com.yans67.trading-workbench-tunnel.plist"
 SVC_LABEL="com.yans67.trading-workbench"
 TUN_LABEL="com.yans67.trading-workbench-tunnel"
 PORT=30111
@@ -37,16 +39,22 @@ if [ ! -f "$PROJ_DIR/server.py" ]; then
   exit 1
 fi
 
-if [ ! -f "$SVC_PLIST" ] || [ ! -f "$TUN_PLIST" ]; then
-  echo "❌ 缺少 LaunchAgent 配置文件："
-  echo "   $SVC_PLIST"
-  echo "   $TUN_PLIST"
+if [ ! -f "$SVC_TPL" ] || [ ! -f "$TUN_TPL" ]; then
+  echo "❌ 缺少 LaunchAgent 模板："
+  echo "   $SVC_TPL"
+  echo "   $TUN_TPL"
   echo ""
-  echo "请先把这两个 .plist 文件放到 $AGENTS_DIR 目录下。"
+  echo "这两个模板在项目的 launchd/ 目录下，请勿删除。"
   echo ""
   read -r -p "按回车键退出..." _
   exit 1
 fi
+
+# plist 模板随项目走：每次安装都从模板覆盖，保证启动方式和代码里的一致
+mkdir -p "$AGENTS_DIR"
+cp "$SVC_TPL" "$SVC_PLIST"
+cp "$TUN_TPL" "$TUN_PLIST"
+echo "▶ 已从 launchd/ 模板刷新两个 plist"
 
 if [ ! -f "$PROJ_DIR/.wbn_token.tmp" ]; then
   echo "⚠️  没有找到访问令牌文件 .wbn_token.tmp"
@@ -64,6 +72,8 @@ if [ -n "$OLD_PID" ]; then
   echo "   已停止旧服务进程 $OLD_PID"
 fi
 pkill -f "ngrok http $PORT" 2>/dev/null && echo "   已停止旧 ngrok 隧道"
+pkill -f "cloudflared tunnel.*--url" 2>/dev/null && echo "   已停止旧 Cloudflare 隧道"
+pkill -f "tunnel.py serve" 2>/dev/null
 sleep 2
 
 # ---------- 3. 注册服务 ----------
@@ -103,7 +113,7 @@ else
   echo "   稍后查看日志：$PROJ_DIR/logs/server.err.log"
 fi
 
-TUN_URL="$(grep -ohE 'https://[a-z0-9-]+\.ngrok-free\.(app|dev)' "$PROJ_DIR/logs/tunnel.log" 2>/dev/null | tail -1)"
+TUN_URL="$(python3 -c 'import json,sys;print((json.load(open(sys.argv[1])) or {}).get("url",""))' "$PROJ_DIR/tunnel_url.json" 2>/dev/null)"
 if [ -n "$TUN_URL" ]; then
   TK="$(cat "$PROJ_DIR/.wbn_token.tmp" 2>/dev/null || echo '')"
   echo "✅ 外网地址：$TUN_URL"
@@ -112,6 +122,7 @@ if [ -n "$TUN_URL" ]; then
     echo "   手机访问链接（含令牌）："
     echo "   $TUN_URL/?token=$TK"
   fi
+  echo "   （地址每次重启会变，新地址自动发到邮箱）"
 else
   echo "⚠️  还没拿到外网地址，稍等 10 秒后运行："
   echo "   bash \"$PROJ_DIR/status.command\""
