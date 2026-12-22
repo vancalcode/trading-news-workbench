@@ -18,7 +18,6 @@ import threading
 from datetime import datetime
 
 import technical
-import ictpa
 import watchlist
 import history_store
 import markets
@@ -125,8 +124,12 @@ def stock_metrics(key, quote, daily_bars, market_pct, rel_name="大盘"):
     return out
 
 
-def _decision_gate(quote, daily, m60, intra, m5, view):
-    """把行情新鲜度与多周期样本覆盖度变成显式的可研判门槛。"""
+def _decision_gate(quote, daily, m60, intra, m5, view=None):
+    """客观数据门槛：行情新鲜度 + 多周期样本覆盖度。
+
+    研判层的置信度不再参与门槛——立场/关键位已交大模型（deep_analysis.json），
+    这里只判断「客观数据是否够用」，避免用规则引擎的结论卡住大模型研判。
+    """
     samples = {"daily": len(daily), "60m": len(m60), "15m": len(intra), "5m": len(m5)}
     reasons = []
     if quote.get("quote_stale") is not False:
@@ -138,15 +141,9 @@ def _decision_gate(quote, daily, m60, intra, m5, view):
                                    ("5m", 20, "5分钟样本不足20根")):
         if samples[period] < minimum:
             reasons.append(label)
-    if not view:
-        reasons.append("缺少盘中结构研判")
-    conf = ((view or {}).get("view") or {}).get("confidence", "低")
-    if conf == "低":
-        reasons.append("策略置信度低")
     actionable = not reasons
-    quality = "高" if actionable and conf == "中高" else ("中" if actionable else "低")
     return {"actionable": actionable, "status": "数据完整" if actionable else "观察中",
-            "quality": quality, "reasons": reasons, "samples": samples,
+            "quality": "高" if actionable else "低", "reasons": reasons, "samples": samples,
             "quote_asof": quote.get("asof", ""),
             "quote_age_seconds": quote.get("age_seconds")}
 
@@ -175,21 +172,10 @@ def analyze_one(stock, quote, market_pct, btc_pct=0):
 
     atr15 = _atr(intra)
     vr15 = _vol_ratio(intra)
-    multi = {
-        "ma": ictpa.build_ma_states(daily, m60, intra),
-        "entry": ictpa.entry_points(m5),
-        "daily_bars": daily,
-    }
-
-    # PA + 多周期均线研判
-    view = None
-    if len(intra) >= 20:
-        view = ictpa.analyze_symbol(base_sym, q, intra, tf=15, multi=multi)
-    elif len(daily) >= 12:
-        view = ictpa.analyze_symbol(base_sym, q, daily, tf=240, multi=multi)
-
     metrics = stock_metrics(key, q, daily, rel_base, rel_name)
 
+    # 客观数据快照：立场/关键位/结构等研判结论已全部交由大模型（deep_analysis.json），
+    # 本地规则引擎 ictpa 不再参与研判。这里只产出客观量价 + 数据门槛。
     result = {
         "key": key,
         "market": adapter.label,
@@ -197,6 +183,8 @@ def analyze_one(stock, quote, market_pct, btc_pct=0):
         "name": sym["name"],
         "price": q.get("price"), "pct": round(q.get("pct", 0), 2),
         "amplitude": q.get("amplitude"), "open": q.get("open"), "prev_close": q.get("prev_close"),
+        "high": q.get("high"), "low": q.get("low"),
+        "day_high": q.get("high"), "day_low": q.get("low"),
         "asof": q.get("asof") or ((q.get("quote_date", "") + " " if q.get("quote_date") else "") + q.get("quote_time", "")),
         "quote_time": q.get("quote_time", ""),
         "quote_source": q.get("quote_source", ""),
@@ -207,29 +195,8 @@ def analyze_one(stock, quote, market_pct, btc_pct=0):
         "atr15": round(atr15, 4) if atr15 else None,
         "atr_pct": round(atr15 / q["price"] * 100, 2) if atr15 and q.get("price") else None,
         "vol_ratio_15m": round(vr15, 2) if vr15 else None,
-        "data_level": (view or {}).get("data_level", "limited"),
     }
-    if view:
-        result.update({
-            "view": view.get("view", {}),
-            "zones": view.get("zones", {}),
-            "structure": view.get("structure", {}),
-            "ma": view.get("ma", {}),
-            "entry": view.get("entry"),
-            "range_pos": view.get("range_pos"),
-            "levels": view.get("levels") or {},
-            "reaction": view.get("reaction"),
-            "tf_label": view.get("tf_label", ""),
-            "day_high": view.get("day_high"), "day_low": view.get("day_low"),
-        })
-    else:
-        result["view"] = {"stance": "样本不足", "confidence": "低",
-                          "headline": f"{sym['name']} K线数据不足，暂不研判",
-                          "reasoning": "行情接口未返回足够K线", "trigger": "—",
-                          "target": "—", "invalidation": "—"}
-    result["decision_gate"] = _decision_gate(q, daily, m60, intra, m5, view)
-    if not result["decision_gate"]["actionable"] and result.get("view"):
-        result["view"]["confidence"] = "低"
+    result["decision_gate"] = _decision_gate(q, daily, m60, intra, m5)
     return result
 
 
@@ -295,7 +262,7 @@ def refresh_view(verbose=False, trigger="event"):
                 _stat = by_market.setdefault(_mid, {"label": _v.get("market") or _mid,
                                                     "total": 0, "count": 0})
                 _stat["total"] += 1
-                if _v.get("view"):
+                if _v.get("decision_gate", {}).get("actionable"):
                     _stat["count"] += 1
 
             # 持仓动作建议（大白话）：给页面卡片和推送共用同一份结论
@@ -327,7 +294,9 @@ def refresh_view(verbose=False, trigger="event"):
             triggered = []
             try:
                 import alerts
-                triggered = alerts.evaluate(payload) or []
+                # 告警结论改由大模型研判提供（融合层：客观量价 + LLM 关键位），
+                # 不再用 ictpa 的 stance/关键位；无参调用让 alerts 自行构建融合 payload。
+                triggered = alerts.evaluate() or []
             except Exception as e:
                 print(f"[个股预警] 评估失败: {type(e).__name__} {e}")
                 runlog.log_exception("alerts", "evaluate", e, trigger=trigger)
@@ -353,7 +322,6 @@ def refresh_view(verbose=False, trigger="event"):
             t.set_output({
                 "updated_at": quote_asof, "count": len(views), "market_pct": round(market_pct, 2),
                 "stocks": [{"key": k, "name": v.get("name"), "price": v.get("price"), "pct": v.get("pct"),
-                            "stance": (v.get("view") or {}).get("stance"),
                             "advice": (v.get("advice") or {}).get("action"),
                             "actionable": (v.get("decision_gate") or {}).get("actionable")}
                            for k, v in views.items()],
@@ -391,4 +359,4 @@ if __name__ == "__main__":
     r = refresh_view(verbose=True)
     for k, v in r["views"].items():
         m = v["metrics"]
-        print(f"{v['name']:<8} {v['price']:>8.2f} {v['pct']:+6.2f}% | {v['view']['stance']:<8} | {m['ma_align']} | {m['vol_price']} | {m['relative']}")
+        print(f"{v['name']:<8} {v['price']:>8.2f} {v['pct']:+6.2f}% | {m['ma_align']} | {m['vol_price']} | {m['relative']}")

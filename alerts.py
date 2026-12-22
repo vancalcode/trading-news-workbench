@@ -536,12 +536,25 @@ def _make_alert(v, rule, level, text):
     }
 
 
-def evaluate(payload):
-    """评估一轮研判并记录运行日志（外层包装，逻辑在 _evaluate）。"""
+def evaluate(payload=None):
+    """评估一轮研判并记录运行日志（外层包装，逻辑在 _evaluate）。
+
+    payload 为空时，自动用融合层构建：客观量价取实时报价，研判结论（立场/关键位/
+    目标/失效位/结构）取大模型落盘结果 deep_analysis.json。这样告警结论全部来自
+    LLM，规则引擎 ictpa 不再参与研判类告警。
+    """
+    if not payload:
+        try:
+            import llm_alert_view
+            payload = llm_alert_view.build_alerts_payload()
+        except Exception as e:
+            print(f"[个股预警] 融合层构建失败，退回读快照: {type(e).__name__} {e}")
+            payload = _load_json(VIEW_PATH, {})
     views = (payload or {}).get("views") or {}
     with runlog.trace("alerts", "evaluate", trigger="event",
                       input={"updated_at": (payload or {}).get("updated_at"),
-                             "views": len(views)}) as t:
+                             "views": len(views),
+                             "source": "llm" if payload.get("deep_updated_at") else "snapshot"}) as t:
         if not CFG.get("enabled", True):
             t.set_status("skipped"); t.set_detail("个股预警已关闭")
             t.set_output({"alerts": 0, "pushes": 0})
@@ -697,83 +710,85 @@ def _evaluate(payload):
                            "last_action_push": 0, "stop_locked": False,
                            "stable_levels": {}, "last_risk_push": 0,
                            "last_report_text": "", "last_report_ts": 0})
-            adv = position_advice.advise(v, holding, capital, events, state={
-                "action": st.get("action_state"),
-                "stable_levels": st.get("stable_levels") or {},
-            })
-            st["stable_levels"] = adv.get("stable_levels") or {}
-            st["last_advice"] = {"action": adv["action"], "label": adv["label"],
-                                 "headline": adv["headline"]}
-
-            if holding and holding.get("cost") and not st.get("stop_locked"):
-                committed = st.get("action_state")
-                if committed is None:
-                    st["action_state"] = adv["action"]
-                    st["candidate_action"] = None
-                    st["candidate_rounds"] = 0
-                elif adv["action"] != committed:
-                    rank_new = position_advice.ACTION_RANK.get(adv["action"], 9)
-                    rank_old = position_advice.ACTION_RANK.get(committed, 9)
-                    escalate = rank_new < rank_old
-                    severe = escalate and adv["action"] in ("stop", "panic")
-                    need = 1 if severe else int(act_cfg.get("entry_confirm_rounds", 3))
-                    rounds = (int(st.get("candidate_rounds") or 0) + 1
-                              if st.get("candidate_action") == adv["action"] else 1)
-                    st["candidate_action"] = adv["action"]
-                    st["candidate_rounds"] = rounds
-                    dwell_ok = severe or (now - float(st.get("last_action_push") or 0)
-                                          >= float(act_cfg.get("min_dwell_seconds", 1800)))
-                    if rounds >= need and dwell_ok:
-                        # 「持有」不单独推送：风险档回落时改推一条「风险解除」
-                        reportable = (not adv.get("liquidity_paused")
-                                      and adv["action"] != "observe"
-                                      and (adv["action"] != "hold"
-                                           or committed in position_advice.RISK_ACTIONS))
-                        push_adv = adv
-                        if reportable and adv["action"] in ("hold", "add", "t") \
-                                and committed in position_advice.RISK_ACTIONS \
-                                and st.get("last_risk_push"):
-                            push_adv = dict(adv)
-                            stop_at = (adv.get("levels") or {}).get("stop")
-                            tail = f"跌破 {_fmt(stop_at)} 再处理" if stop_at else "继续看关键位"
-                            push_adv.update({
-                                "action": "relief", "label": position_advice.ACTION_LABEL["relief"],
-                                "tone": position_advice.ACTION_TONE["relief"],
-                                "headline": (f"风险信号已解除（此前：{position_advice.ACTION_LABEL.get(committed, committed)}），"
-                                             f"走势回到正常区间；继续持有，{tail}"),
-                            })
-                        # 基线档位的风险没有被真正推送过，回落时也不该推「风险解除」
-                        if adv["action"] == "hold" and not st.get("last_risk_push"):
-                            reportable = False
-                        headline = push_adv["headline"]
-                        duplicate = (headline == st.get("last_report_text")
-                                     and now - float(st.get("last_report_ts") or 0) < 14400)
-                        if reportable and not duplicate:
-                            reports.append(position_advice.to_report(push_adv))
-                            alerts.append({
-                                "key": key, "name": push_adv["name"], "market": push_adv["market"],
-                                "market_id": push_adv.get("market_id") or markets.market_id_of(key) or "",
-                                "rule": "action_" + push_adv["action"], "label": push_adv["label"],
-                                "level": {"stop": "P0", "panic": "P1", "trim": "P1",
-                                          "add": "P1", "t": "P2", "relief": "P2",
-                                          "hold": "P2", "observe": "P2"}[push_adv["action"]],
-                                "text": push_adv["headline"], "price": push_adv["price"],
-                                "pct": push_adv["pct"], "stance": push_adv["stance"],
-                                "score": push_adv["score"],
-                            })
-                            st["last_action_push"] = now
-                            st["last_report_text"] = headline
-                            st["last_report_ts"] = now
-                            if adv["action"] in position_advice.RISK_ACTIONS:
-                                st["last_risk_push"] = now
-                            if adv["action"] == "stop":
-                                st["stop_locked"] = True   # 当日不再推送任何动作
+            # 建议层已交 LLM（position_advice.enabled=false）：关闭时只记基线，不生成/推送动作
+            if act_cfg.get("enabled", True):
+                adv = position_advice.advise(v, holding, capital, events, state={
+                    "action": st.get("action_state"),
+                    "stable_levels": st.get("stable_levels") or {},
+                })
+                st["stable_levels"] = adv.get("stable_levels") or {}
+                st["last_advice"] = {"action": adv["action"], "label": adv["label"],
+                                     "headline": adv["headline"]}
+    
+                if holding and holding.get("cost") and not st.get("stop_locked"):
+                    committed = st.get("action_state")
+                    if committed is None:
                         st["action_state"] = adv["action"]
                         st["candidate_action"] = None
                         st["candidate_rounds"] = 0
-                else:
-                    st["candidate_action"] = None
-                    st["candidate_rounds"] = 0
+                    elif adv["action"] != committed:
+                        rank_new = position_advice.ACTION_RANK.get(adv["action"], 9)
+                        rank_old = position_advice.ACTION_RANK.get(committed, 9)
+                        escalate = rank_new < rank_old
+                        severe = escalate and adv["action"] in ("stop", "panic")
+                        need = 1 if severe else int(act_cfg.get("entry_confirm_rounds", 3))
+                        rounds = (int(st.get("candidate_rounds") or 0) + 1
+                                  if st.get("candidate_action") == adv["action"] else 1)
+                        st["candidate_action"] = adv["action"]
+                        st["candidate_rounds"] = rounds
+                        dwell_ok = severe or (now - float(st.get("last_action_push") or 0)
+                                              >= float(act_cfg.get("min_dwell_seconds", 1800)))
+                        if rounds >= need and dwell_ok:
+                            # 「持有」不单独推送：风险档回落时改推一条「风险解除」
+                            reportable = (not adv.get("liquidity_paused")
+                                          and adv["action"] != "observe"
+                                          and (adv["action"] != "hold"
+                                               or committed in position_advice.RISK_ACTIONS))
+                            push_adv = adv
+                            if reportable and adv["action"] in ("hold", "add", "t") \
+                                    and committed in position_advice.RISK_ACTIONS \
+                                    and st.get("last_risk_push"):
+                                push_adv = dict(adv)
+                                stop_at = (adv.get("levels") or {}).get("stop")
+                                tail = f"跌破 {_fmt(stop_at)} 再处理" if stop_at else "继续看关键位"
+                                push_adv.update({
+                                    "action": "relief", "label": position_advice.ACTION_LABEL["relief"],
+                                    "tone": position_advice.ACTION_TONE["relief"],
+                                    "headline": (f"风险信号已解除（此前：{position_advice.ACTION_LABEL.get(committed, committed)}），"
+                                                 f"走势回到正常区间；继续持有，{tail}"),
+                                })
+                            # 基线档位的风险没有被真正推送过，回落时也不该推「风险解除」
+                            if adv["action"] == "hold" and not st.get("last_risk_push"):
+                                reportable = False
+                            headline = push_adv["headline"]
+                            duplicate = (headline == st.get("last_report_text")
+                                         and now - float(st.get("last_report_ts") or 0) < 14400)
+                            if reportable and not duplicate:
+                                reports.append(position_advice.to_report(push_adv))
+                                alerts.append({
+                                    "key": key, "name": push_adv["name"], "market": push_adv["market"],
+                                    "market_id": push_adv.get("market_id") or markets.market_id_of(key) or "",
+                                    "rule": "action_" + push_adv["action"], "label": push_adv["label"],
+                                    "level": {"stop": "P0", "panic": "P1", "trim": "P1",
+                                              "add": "P1", "t": "P2", "relief": "P2",
+                                              "hold": "P2", "observe": "P2"}[push_adv["action"]],
+                                    "text": push_adv["headline"], "price": push_adv["price"],
+                                    "pct": push_adv["pct"], "stance": push_adv["stance"],
+                                    "score": push_adv["score"],
+                                })
+                                st["last_action_push"] = now
+                                st["last_report_text"] = headline
+                                st["last_report_ts"] = now
+                                if adv["action"] in position_advice.RISK_ACTIONS:
+                                    st["last_risk_push"] = now
+                                if adv["action"] == "stop":
+                                    st["stop_locked"] = True   # 当日不再推送任何动作
+                            st["action_state"] = adv["action"]
+                            st["candidate_action"] = None
+                            st["candidate_rounds"] = 0
+                    else:
+                        st["candidate_action"] = None
+                        st["candidate_rounds"] = 0
 
             st.update({
                 "last_price": price, "last_ts": now,

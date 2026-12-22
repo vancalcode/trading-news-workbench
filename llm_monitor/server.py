@@ -24,6 +24,7 @@ from mcp.server.mcpserver import MCPServer  # noqa: E402
 import bridge  # noqa: E402
 import external_context as ec  # noqa: E402
 import objective_context as oc  # noqa: E402
+import push as push_mod  # noqa: E402
 import store  # noqa: E402
 
 mcp = MCPServer("trading-news-workbench")
@@ -126,6 +127,19 @@ def get_deep_analysis(key: str = "") -> dict:
 def get_signal_history(key: str = "", limit: int = 10) -> list[dict]:
     """读取研判历史，用于复盘命中率。key 为空时返回全部标的最近记录。"""
     return store.signal_history(key, limit)
+
+
+@mcp.tool()
+def push_wecom(signals: list[dict], title: str = "大模型盯盘",
+               min_confidence: float = 0.7, actions: list[str] | None = None) -> dict:
+    """把研判结果下发到企业微信（替代邮件）。
+
+    只下发动作属于 加仓/减仓/止损/规避/止盈 且 confidence>=min_confidence 的信号，
+    其余静默。signals 是 save_deep_analysis 用的信号对象数组（含 key/name/action/
+    confidence/trend/key_levels/evidence/risk_flags/reasoning）。走项目统一企微通道，
+    不发邮件。返回 {'ok','sent','total','reason'}。
+    """
+    return push_mod.push(signals, title=title, min_confidence=min_confidence, actions=actions)
 
 
 if __name__ == "__main__":

@@ -5,7 +5,44 @@
 核心思路：**不是做全量新闻流，而是把海量快讯压缩成能指导决策的信号。**
 拉快讯 → 关键词闸门过滤 → S/A/B 分级 → 按市场分栏展示；同时用硬数据 + 消息推断算出四个市场的资金流动性评分（1-100分）。
 
-额外提供**盘中准实时盯盘助手**：交易时段盯盘中心报价与研判每 60 秒刷新，A股自选股报价与多周期研判每 5 分钟同步，消息流每 5 分钟统一抓取，关键点位定时巡检 → 识别技术面异常 → 追查触发消息 → 判断影响面 → 给出买卖参考 → 主动发邮件提醒。定位是**辅助决策，不自动下单**。
+额外提供**盘中准实时盯盘助手**：交易时段盯盘中心报价每 60 秒刷新，A股自选股客观数据每 5 分钟同步，研判由大模型按收盘时点产出，消息流每 5 分钟统一抓取。定位是**辅助决策，不自动下单**。
+
+---
+
+## 研判架构（重要 · 给后续 Agent 的约定）
+
+**规则引擎只出客观数据，研判与操作建议全部由大模型（WorkBuddy）给出。** `ictpa.py` 已从主链路移除（文件保留但不再被调用）。
+
+链路分两层：
+
+```
+链路 A · 本地常驻服务（只采客观数据，全 HTTP）
+  quotes.py / technical.py / fund_flow → 快照文件（watchlist_quotes.json、K线库、fund_flow.json）
+  watchlist_view.py  → 只产客观量价 + 数据门槛，无 stance/关键位/建议
+  llm_alert_view.py  → 融合层：客观量价(实时) + 研判结论(大模型落盘) → 告警
+
+链路 B · WorkBuddy 自动化（定时 + MCP + 模型推理）
+  10:30 / 11:30 / 14:00 / 15:00(收盘定稿) / 17:00(盘后复盘) 五个自动化
+  MCP 取数(get_price_bars 等) → 模型推理 → save_deep_analysis 落盘 deep_analysis.json
+  → push_wecom 下发企业微信（不再发邮件）
+```
+
+关键文件：
+
+| 文件 | 职责 |
+|---|---|
+| `llm_monitor/objective_context.py` | L1 客观数据层：现价/持仓/各周期 OHLCV，无研判结论 |
+| `llm_monitor/server.py` | 本地 MCP server，暴露 `list_watchlist`/`get_price_bars`/`save_deep_analysis`/`push_wecom` 等工具 |
+| `llm_monitor/push.py` | 研判结果下发企业微信：过滤（只推 加仓/减仓/止损/规避/止盈 且置信≥0.7）+ markdown 渲染 |
+| `deep_analysis.json` | 大模型研判信号落盘（唯一研判来源），前端卡片与告警都读它 |
+| `llm_alert_view.py` | 告警融合层：客观量价取实时报价，立场/关键位/目标/失效位取大模型研判 |
+| `alerts.py` | 告警规则（失效位/关键位突破/目标/快速波动/量价/振幅/均线）——结论来自 LLM；持仓动作推送已停用（交 LLM） |
+
+**约束**：
+- 不要再在主链路调用 `ictpa.py` 或让规则引擎产出买卖/加减仓/做T建议。
+- 大模型研判**不发邮件**，一律走 `push_wecom`（企业微信 webhook，配置在 `notify_config.local.json`）。
+- 网页"持仓盯盘"是唯一研判展示 tab（卡片内嵌大模型研判），原"大模型盯盘"独立 tab 已合并移除。
+- 告警规则保留，但研判字段必须来自 `deep_analysis.json`，客观量价才用实时报价。
 
 ---
 
@@ -113,6 +150,8 @@ PORT=30111 WBN_TOKEN="$(cat .wbn_token.tmp)" python3 server.py
 
 隧道用 **Cloudflare Quick Tunnel**，统一由 `tunnel.py` 管理。免费、不需要账号和域名、
 没有流量上限（ngrok 免费版会因 `ERR_NGROK_725` 流量超限而拦截），也没有 ngrok 的拦截提示页。
+`cloudflared` 固定用 `--protocol http2`（TCP）：本机代理 TUN 模式下 QUIC/UDP 常拨号超时，
+HTTP2 更稳定；地址解析会排除 `api.trycloudflare.com`（申请接口地址，不是隧道地址）。
 
 > **给后续 Agent / 维护者的约定**：隧道只有**一个入口** `tunnel.py`。
 > `start.command`、`install-autostart.command` 和 LaunchAgent 都调它，
@@ -154,7 +193,7 @@ https://xxxx-yyyy-zzzz.trycloudflare.com
 
 #### 3. 拼出手机访问链接
 
-链接必须带访问令牌，否则接口返回 401、页面空白。令牌在 `.wbn_token.tmp`：
+公网链接必须带访问令牌，否则接口返回 401、页面空白。本机 `localhost` / `127.0.0.1` 直连无需令牌。令牌在 `.wbn_token.tmp`：
 
 ```bash
 cat .wbn_token.tmp
@@ -276,8 +315,8 @@ launchctl load -w ~/Library/LaunchAgents/com.yans67.trading-workbench-tunnel.pli
 
 这个服务会在公网暴露，**里面包含你的持仓成本和自选股**。已做两层保护：
 
-1. **访问令牌**：所有 `/api/*` 接口都校验 `X-WBN-Token`。没有令牌只能看到页面外壳，拿不到任何数据（返回 401）。
-2. **令牌存储**：存在 `.wbn_token.tmp`，前端首次带 `?token=` 访问后存进浏览器会话。
+1. **访问令牌**：公网访问的 `/api/*` 接口都校验 `X-WBN-Token`；本机 `localhost`/`127.0.0.1` 直连放行（按 Host 判断，隧道转发的公网域名仍需令牌）。缺少令牌时页面顶部显示红色提示，不再静默空白。
+2. **令牌存储**：存在 `.wbn_token.tmp`，前端首次带 `?token=` 访问后同时存入 sessionStorage 与 localStorage，关掉标签页再打开仍可用。
 
 **不要做的事**：
 

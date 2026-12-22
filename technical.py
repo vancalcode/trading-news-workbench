@@ -317,41 +317,11 @@ def analyze(prev_state=None, quotes=None):
     snapshot = {k: {"price": v["price"], "time": datetime.now().strftime("%H:%M:%S")}
                 for k, v in quotes.items()}
 
-    # PA + 多周期均线研判（日线/60分定趋势，15分定方向，5分定点位）
-    views = {}
-    if RULES.get("ictpa", {}).get("enabled", True):
-        try:
-            import ictpa
-            stock_klines = getattr(analyze, "_klines", {})  # analyze 内用局部缓存
-            intra_cfg = RULES.get("ictpa", {}).get("intraday", {})
-            intra_tf = intra_cfg.get("tf", 15)
-            intra_bars = intra_cfg.get("bars", 120)
-            ma_cfg = RULES.get("ictpa", {}).get("ma", {})
-            use_multi = bool(ma_cfg.get("enabled", True) and intra_cfg.get("enabled", True))
-
-            def _fetch_multi(k):
-                return {
-                    "daily": fetch_kline_cached(k, datalen=65),
-                    "m60": fetch_intraday_cached(k, 60, 120),
-                    "m15": fetch_intraday_cached(k, intra_tf, intra_bars),
-                    "m5": fetch_intraday_cached(k, 5, 120),
-                }
-
-            views = ictpa.build_view_all(
-                quotes,
-                lambda k: stock_klines.get(k, []) or fetch_kline_cached(k),
-                fetch_quotes_fn=fetch_quotes,
-                fetch_intraday_fn=(lambda k: fetch_intraday_cached(k, intra_tf, intra_bars))
-                                  if intra_cfg.get("enabled", True) else None,
-                fetch_multi_fn=_fetch_multi if use_multi else None,
-                intra_tf=intra_tf,
-            )
-        except Exception as e:
-            print(f"  [PA] 研判生成失败: {type(e).__name__} {e}")
-
+    # 研判层（立场/关键位/结构）已全部交由大模型（deep_analysis.json），
+    # 本地规则引擎 ictpa 不再产出研判视图。这里只保留客观行情 quotes / anomalies / snapshot。
     return {"trading_day": ok, "a_share_reason": reason,
             "quotes": quotes, "anomalies": anomalies,
-            "views": views,
+            "views": {},
             "snapshot": snapshot, "checked_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S")}
 
 
