@@ -381,31 +381,6 @@
   .ff-upd{font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
   .ff-upd{font-size:10.5px;color:var(--muted)}
   .ff-body{padding:12px 16px 16px;overflow-x:auto}
-  .sector-ext{padding:11px 16px 13px;border-top:1px solid var(--line);background:#fafcff}
-  .sector-ext.ext-inline{border:1px dashed var(--line);border-radius:9px;padding:9px 11px;margin:0 0 10px}
-  .sector-ext .se-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-  .sector-ext .se-title{font-size:11px;font-weight:700;color:var(--primary);margin-bottom:8px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-  .sector-ext .se-head .se-title{margin-bottom:0}
-  .sector-ext .se-title i{width:7px;height:7px;border-radius:2px;background:var(--green);display:inline-block}
-  .sector-ext .se-sub{font-weight:400;color:var(--muted);font-size:10px}
-  .sector-ext .se-toggle{border:1px solid var(--line);background:var(--surface);color:var(--primary);border-radius:14px;padding:3px 10px;font:inherit;font-size:10px;cursor:pointer}
-  .sector-ext .se-toggle:hover{background:var(--surface-2)}
-  .sector-ext .se-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px;margin-top:10px}
-  .sector-ext .se-list[hidden]{display:none}
-  .ext-inline .se-list{margin-top:6px}
-  .sector-ext .se-card{border:1px solid var(--line);border-radius:9px;padding:9px 11px;background:var(--surface)}
-  .sector-ext .se-name{font-size:12px;font-weight:700;color:var(--primary);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-  .sector-ext .se-tags{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
-  .sector-ext .se-stale{font-size:9.5px;font-weight:400;color:#b8860b;background:#fff7e6;border:1px solid #f0dca8;border-radius:8px;padding:1px 6px}
-  .sector-ext .se-unhit{font-size:9px;font-weight:400;color:var(--muted);background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:0 5px}
-  .sector-ext .se-link{border:0;background:none;color:var(--accent);font:inherit;font-size:10px;font-weight:400;cursor:pointer;padding:0}
-  .sector-ext .se-link:hover{text-decoration:underline}
-  .sector-ext .se-row{font-size:10.5px;color:var(--muted);margin-top:5px;line-height:1.55}
-  .sector-ext .se-row b{color:var(--ink);font-weight:600}
-  .sector-ext .se-meta{font-size:9.5px;color:var(--muted);margin-top:6px;font-variant-numeric:tabular-nums}
-  .ext-chip{display:inline-block;margin-left:5px;padding:0 4px;border-radius:4px;background:var(--purple-bg);color:var(--purple);font-size:9px;font-weight:600;vertical-align:1px}
-  .ext-inline-t{font-size:10px;font-weight:700;color:var(--primary);margin-bottom:2px}
-  .ff-row-flash td{background:#fff7e0!important;transition:background .3s}
   .ff-table{width:100%;border-collapse:collapse;font-size:11.5px;min-width:900px}
   .ff-table th{background:var(--surface-2);color:var(--primary);font-weight:700;text-align:right;padding:9px 10px;border-bottom:2px solid var(--line);white-space:nowrap;position:sticky;top:0}
   .ff-table th.sortable{cursor:pointer;user-select:none;transition:background .15s}
@@ -745,18 +720,24 @@
   .sub-btn:disabled{opacity:.55;cursor:default}
   .sub-btn i{font-style:normal;display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--gray);margin-right:4px;vertical-align:1px}
   .sub-btn.on i{background:var(--blue)}
-  /* 个股卡片内的行业信息入口 */
+  /* 个股卡片内的行业信息入口（点击弹窗展示） */
   .wl-se-btn{margin-left:auto;border:1px solid var(--line);background:var(--surface);color:var(--muted);font-size:9.5px;font-family:inherit;cursor:pointer;padding:2px 8px;border-radius:10px;line-height:1.6;white-space:nowrap}
   .wl-se-btn+.sub-btn{margin-left:0}
-  .wl-se-btn:hover,.wl-se-btn.on{border-color:var(--purple);background:var(--purple-bg);color:var(--purple)}
+  .wl-se-btn:hover{border-color:var(--purple);background:var(--purple-bg);color:var(--purple)}
   .wl-se-new,.wl-se-old{display:inline-block;margin-left:4px;padding:0 4px;border-radius:4px;font-size:9px;font-weight:700;vertical-align:1px}
   .wl-se-new{background:var(--red-bg);color:var(--red)}
   .wl-se-old{background:var(--orange-bg);color:var(--orange)}
   .wl-se-btn[disabled]{opacity:.55;cursor:default}
-  .wl-se-panel{margin-top:8px}
-  .wl-se-panel .se-list{grid-template-columns:1fr;gap:6px;margin-top:6px}
-  .wl-se-panel .se-card{padding:8px 10px}
-  .wl-se-panel .se-row{margin-top:4px}
+  .wl-se-modal .se-lead{font-size:11px;color:var(--muted);margin-bottom:8px}
+  .wl-se-modal .se-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px}
+  .wl-se-modal .se-card{border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:var(--surface-2)}
+  .wl-se-modal .se-name{font-size:12.5px;font-weight:700;color:var(--primary);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .wl-se-modal .se-tags{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+  .wl-se-modal .se-stale{font-size:9.5px;font-weight:400;color:var(--orange);background:var(--orange-bg);border-radius:8px;padding:1px 6px}
+  .wl-se-modal .se-unhit{font-size:9px;font-weight:400;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:0 5px}
+  .wl-se-modal .se-row{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.6}
+  .wl-se-modal .se-row b{color:var(--ink);font-weight:600}
+  .wl-se-modal .se-meta{font-size:9.5px;color:var(--muted);margin-top:7px;font-variant-numeric:tabular-nums}
 
   /* ===== K 线弹窗 ===== */
   .kl-mask{display:none;position:fixed;inset:0;z-index:90;background:rgba(10,22,38,.48);align-items:center;justify-content:center;padding:22px;backdrop-filter:blur(2px)}
@@ -1191,6 +1172,15 @@
             <div class="mon-empty" style="grid-column:1/-1">暂无自选股。在上方输入 A 股代码或名称（如 600519 / 贵州茅台）添加，即可开始盯盘。</div>
           </div>
         </div>
+
+        <!-- 个股「行业信息」弹窗（外部缓存，仅作背景参考） -->
+        <div class="help-modal wl-se-modal" id="wlSectorModal" hidden>
+          <div class="help-mask" data-wlse-close></div>
+          <div class="help-dialog" role="dialog" aria-modal="true" aria-labelledby="wlSectorTitle" style="width:min(780px,100%)">
+            <div class="help-dialog-h"><b id="wlSectorTitle">行业信息</b><button class="help-close" data-wlse-close type="button" aria-label="关闭">×</button></div>
+            <div class="help-dialog-b" id="wlSectorBody"></div>
+          </div>
+        </div>
       </section><!-- /pane-stock -->
 
       <!-- ===== 板块观察 ===== -->
@@ -1211,7 +1201,6 @@
           <div class="ff-body" id="ffBody">
             <div class="mon-empty">板块数据加载中…</div>
           </div>
-          <div class="sector-ext" id="sectorExt" hidden></div>
         </div>
       </section><!-- /pane-fund -->
 
@@ -1828,7 +1817,7 @@ document.addEventListener("click",e=>{
   if(hb){ e.preventDefault(); e.stopPropagation(); openHelp(hb.dataset.help); return; }
   if(e.target.closest("#helpClose")||e.target.closest(".help-mask")) closeHelp();
 },true);
-document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&helpModal&&!helpModal.hidden) closeHelp(); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"){ if(helpModal&&!helpModal.hidden) closeHelp(); if(typeof wlSectorModal!=="undefined"&&wlSectorModal&&!wlSectorModal.hidden) closeWlSector(); } });
 
 function renderPulse(d){
   if(!d) return;
@@ -2155,10 +2144,12 @@ setInterval(loadPulseHist, 300000); // 日频回看 5 分钟拉取（data-infra 
 
 /* ============ 持仓盯盘 ============ */
 let wlCache=null;
-// 个股卡片内的行业信息： wlExtCache 来自 /api/llm/external-context，按个股 sector 字段找对应行业
+// 个股「行业信息」弹窗：wlExtCache 来自 /api/llm/external-context，按个股 sector 字段找对应行业
 let wlExtCache={stocks:{},sectors:{}};
 let wlSeen={};                       // 行业名 -> 已读内容签名，localStorage 持久化
-const wlSeOpen=new Set();            // 展开中的个股 key
+// 外部缓存 key 可能是申万二级/细分行业名，归入对应一级行业
+const SECTOR_EXT_ALIAS={"汽车零部件":"汽车","休闲食品":"食品饮料","半导体":"电子","通信设备":"通信","软件开发":"计算机","电池":"电力设备","光伏设备":"电力设备","医疗器械":"医药生物","白酒":"食品饮料","证券":"非银金融"};
+const wlSectorModal=document.getElementById("wlSectorModal");
 function wlExtSig(r){
   const s=JSON.stringify([r&&r.asof,r&&r.source,_extText(r&&r.info),_extText(r&&r.sentiment),
     _extText(r&&r.catalyst),_extText(r&&r.risk)]);
@@ -2195,20 +2186,44 @@ function wlSectorStatus(key){
   });
   return {has:!!g.length,isNew,stale};
 }
-function wlSectorHtml(key){
+function _extText(x){ if(!x) return ""; if(typeof x==="string") return x; return String(x.summary||x.overview||x.sentiment||x.mood||x.tone||""); }
+function sectorExtCardHtml(key,v,opts){
+  opts=opts||{};
+  const sentiment=_extText(v.sentiment);
+  const info=_extText(v.info);
+  const catalyst=_extText(v.catalyst);
+  const risk=_extText(v.risk);
+  const lines=[];
+  if(sentiment) lines.push(`<div class="se-row"><b>情绪</b> ${escHtml(sentiment)}</div>`);
+  if(info&&info!==sentiment) lines.push(`<div class="se-row"><b>概况</b> ${escHtml(info)}</div>`);
+  if(catalyst) lines.push(`<div class="se-row"><b>催化</b> ${escHtml(catalyst)}</div>`);
+  if(risk) lines.push(`<div class="se-row"><b>风险</b> ${escHtml(risk)}</div>`);
+  const stale=(v.freshness||{}).stale;
+  const meta=`${escHtml(v.source||"—")} · ${escHtml(v.asof||"—")}`;
+  const alias=opts.alias?`<span class="se-unhit">细分行业 · 归入${escHtml(opts.l1)}</span>`:"";
+  return `<div class="se-card"><div class="se-name"><span>${escHtml(key)} ${alias}</span>${stale?'<span class="se-stale">待更新</span>':""}</div>${lines.join("")||'<div class="se-row">—</div>'}<div class="se-meta">${meta}</div></div>`;
+}
+function openWlSector(key){
   const g=wlSectorGroup(key);
-  if(!g.length) return '<div class="wl-se-panel sector-ext"><div class="se-row">暂无该股所属行业的信息缓存（盘后研判补数后显示）</div></div>';
-  return `<div class="wl-se-panel sector-ext"><div class="ext-inline-t">行业信息 · ${escHtml(g[0].name)}</div><div class="se-list">${g.map(x=>sectorExtCardHtml(x.name,x.rec,{})).join("")}</div></div>`;
+  const name=(wlCache&&(wlCache.views||{})[key]&&wlCache.views[key].name)||key;
+  const sectors=g.map(x=>x.name).join(" / ");
+  document.getElementById("wlSectorTitle").textContent=`行业信息 · ${name}${sectors?" · "+sectors:""}`;
+  document.getElementById("wlSectorBody").innerHTML=g.length
+    ? `<div class="se-lead">外部行业信息（连接器与公开检索补充 · 不参与研判与评分，仅作背景参考）</div>
+       <div class="se-list">${g.map(x=>sectorExtCardHtml(x.name,x.rec,{})).join("")}</div>`
+    : '<div class="se-row">暂无该股所属行业的信息缓存（盘后研判补数后显示）</div>';
+  wlSectorModal.hidden=false;
+  g.forEach(({name,rec})=>{ wlSeen[name]=wlExtSig(rec); });
+  wlSaveSeen();
+  // 仅清掉「新」角标，不重建整张卡片，避免打断输入与滚动
+  document.querySelectorAll(`[data-se="${key}"]`).forEach(btn=>{
+    btn.innerHTML='行业信息'+(wlSectorStatus(key).stale?'<span class="wl-se-old">待更新</span>':'');
+  });
 }
-function toggleWlSector(key){
-  if(wlSeOpen.has(key)) wlSeOpen.delete(key);
-  else{
-    wlSeOpen.add(key);
-    wlSectorGroup(key).forEach(({name,rec})=>{ wlSeen[name]=wlExtSig(rec); });
-    wlSaveSeen();
-  }
-  if(wlCache) renderWatchlist(wlCache);
-}
+function closeWlSector(){ if(wlSectorModal) wlSectorModal.hidden=true; }
+document.addEventListener("click",e=>{
+  if(e.target.closest("[data-wlse-close]")) closeWlSector();
+});
 function fmtMa(v){ return (v==null)?"—":(Number(v)>=100?v.toFixed(1):v.toFixed(v<10?3:2)); }
 function wlMsg(txt,cls){
   const el=document.getElementById("wlMsg");
@@ -2265,12 +2280,11 @@ function renderWatchlist(d){
     const turn=(m.turnover!=null)?`<span class="ta-chip liq">换手 ${Number(m.turnover).toFixed(2)}%</span>`:"";
     const pe=(m.pe!=null&&m.pe>0)?`<span class="ta-chip liq">PE ${Number(m.pe).toFixed(1)}</span>`:"";
 
-    // ---------- 行业信息（外部缓存，按个股所属行业的按钮展开） ----------
+    // ---------- 行业信息（外部缓存，点击弹窗查看，不塞进卡片） ----------
     const seStatus=mid==="cn"?wlSectorStatus(k):null;
     const seNames=seStatus?wlSectorGroup(k).map(x=>x.name).join(" / "):"";
     const seTitle=!seStatus?"":(!seStatus.has?"暂无该股所属行业的信息缓存（盘后研判补数后显示）":`查看 ${seNames} 行业信息 · 有更新会提示`);
-    const seBtn=seStatus?`<button class="wl-se-btn${wlSeOpen.has(k)?" on":""}" data-se="${escHtml(k)}" title="${escHtml(seTitle)}">行业信息${seStatus.isNew?'<span class="wl-se-new">新</span>':""}${seStatus.stale?'<span class="wl-se-old">待更新</span>':""}</button>`:"";
-    const sePanel=(seStatus&&wlSeOpen.has(k))?wlSectorHtml(k):"";
+    const seBtn=seStatus?`<button class="wl-se-btn" data-se="${escHtml(k)}" title="${escHtml(seTitle)}">行业信息${seStatus.isNew?'<span class="wl-se-new">新</span>':""}${seStatus.stale?'<span class="wl-se-old">待更新</span>':""}</button>`:"";
 
     // ---------- 大模型研判（唯一研判来源） ----------
     let llmBlock="", stanceCls="neutral", stanceTxt="待研判";
@@ -2324,7 +2338,6 @@ function renderWatchlist(d){
       </div>
       <div class="ta-card-b">
         ${llmBlock}
-        ${sePanel}
         ${costRow}
         <div class="wl-metrics">${maChips}${turn}${pe}</div>
         <div class="wl-metrics">${extra}</div>
@@ -2342,7 +2355,6 @@ async function loadWatchlist(){
     ]);
     if(er&&er.sectors){
       wlExtCache={stocks:er.stocks||{},sectors:er.sectors};
-      sectorExtCache=er.sectors;      // 与板块观察共用同一份缓存，避免重复请求
       wlLoadSeen();
     }
     if(wr.ok){
@@ -2460,9 +2472,9 @@ document.addEventListener("click",e=>{
 document.getElementById("wlName").addEventListener("keydown",e=>{ if(e.key==="Enter") wlAdd(); });
 document.getElementById("wlBody").addEventListener("click",e=>{
   // 表单控件区域不触发 K 线（之前只排除了成本框，点股数框/成本行文字也会误弹 K 线）
-  if(e.target.closest("input,select,textarea,.wl-cost,.wl-shares,.wl-se-panel")) return;
+  if(e.target.closest("input,select,textarea,.wl-cost,.wl-shares")) return;
   const seBtn=e.target.closest("[data-se]");
-  if(seBtn){ toggleWlSector(seBtn.dataset.se); return; }
+  if(seBtn){ openWlSector(seBtn.dataset.se); return; }
   const sideBtn=e.target.closest("[data-side]");
   if(sideBtn){ toggleSide(sideBtn); return; }
   const sub=e.target.closest("[data-sub]");
@@ -2770,8 +2782,6 @@ let stockSortKey="intensity";    // 成分股排序口径：intensity=资金强�
 let ffSort={key:"opportunity_score",dir:-1}; // 默认展示观察优先级
 let ffFilter="all";
 let sectorLlm=null;        // 最近一次 AI 板块排序（/api/fundflow 附带）
-let sectorExtCache={};     // 外部行业信息（连接器补充，按行业名缓存，不参与评分）
-let sectorExtExpanded=false; // 底部「外部行业信息」区是否展开（默认收起，避免打断主表）
 let ffSortTouched=false;   // 用户手动点过排序后不再自动切到 AI 排序
 const expandedSectors=new Set(); // 当前展开的板块 key（成分股）
 let pdModalChart=null;           // 研判弹窗当前 K 线实例（关闭时销毁）
@@ -3041,7 +3051,7 @@ function closeTrendModal(){
   if(body) body.innerHTML="";
 }
 // 成分股明细表：按当前口径排序渲染
-function renderStockTable(s, extMap){
+function renderStockTable(s){
   const board=(fundFlowCache&&fundFlowCache.board)||{};
   const secScore=(board.sectors||{})[s.name]||{};
   const boardSec=(board.leaders||{})[s.name]||[];
@@ -3062,14 +3072,9 @@ function renderStockTable(s, extMap){
         <td>${Number(r.beat_days||0)}/5</td></tr>`;
     }).join("")}</tbody></table>
   </div>`:"";
-  const extList=(extMap&&extMap[s.name])||[];
-  const extHtml=extList.length?`<div class="sector-ext ext-inline">
-    <div class="ext-inline-t">外部行业信息（连接器补充，不参与观察分与 AI 排序）</div>
-    <div class="se-list">${extList.map(e=>sectorExtCardHtml(e.key,e.rec,{l1:s.name,alias:e.alias})).join("")}</div>
-  </div>`:"";
   const st=s.stocks;
   if(!st||!st.top||!st.top.length){
-    return extHtml+'<div class="stk-empty">暂无成分股数据</div>';
+    return '<div class="stk-empty">暂无成分股数据</div>';
   }
   const list=[...st.top].sort((a,b)=>(b[stockSortKey]||0)-(a[stockSortKey]||0));
   const label={intensity:"资金强度‰(相对市值)",main_ratio:"主力净占比%",main_net:"主力净额(绝对)"};
@@ -3092,7 +3097,7 @@ function renderStockTable(s, extMap){
     <div class="ai-panel-row"><b>风险</b>：${escHtml(ai.risk||"—")}</div>
     ${(ai.stocks&&ai.stocks.length)?`<div class="ai-panel-row"><b>关注个股</b>：${ai.stocks.map(x=>`<span class="ai-stk">${escHtml(x.name)} <em>${escHtml(x.role||"")} · ${escHtml(x.why||"")}</em></span>`).join("")}</div>`:""}
   </div>`:"";
-  return aiHtml+extHtml+leaderHtml+`<div class="stk-wrap">
+  return aiHtml+leaderHtml+`<div class="stk-wrap">
     <div class="stk-bar">
       <span class="stk-title">▸ ${escHtml(s.name)} · 成分股相对资金流 Top${list.length}</span>
       <span class="stk-method">默认按「资金强度」排序（已剔除市值大小影响）· 点右侧切换口径对比</span>
@@ -3250,77 +3255,6 @@ function renderAiBanner(){
     ${top5?`<div class="ff-ai-stocks-t">关联个股 Top5</div><div class="ff-ai-stocks">${top5}</div>`:""}
     ${avoid?`<div class="ff-ai-avoid">${avoid}</div>`:""}`;
 }
-// ---- 外部行业信息（连接器补充）----
-// 外部缓存的 key 可能是申万二级/细分行业名，展示时挂靠到对应一级行业行内。
-const SECTOR_EXT_ALIAS={"汽车零部件":"汽车","休闲食品":"食品饮料","半导体":"电子","通信设备":"通信","软件开发":"计算机","电池":"电力设备","光伏设备":"电力设备","医疗器械":"医药生物","白酒":"食品饮料","证券":"非银金融"};
-function sectorExtL1(name, allL1){
-  if(!name) return "";
-  if(allL1.includes(name)) return name;
-  if(SECTOR_EXT_ALIAS[name]&&allL1.includes(SECTOR_EXT_ALIAS[name])) return SECTOR_EXT_ALIAS[name];
-  return allL1.find(x=>x&&x.length>=2&&(name.startsWith(x)||x.startsWith(name)))||"";
-}
-function sectorExtMap(){
-  const allL1=(fundFlowCache&&fundFlowCache.sectors||[]).map(s=>s.name);
-  const map={};
-  Object.entries(sectorExtCache||{}).forEach(([k,v])=>{
-    const l1=sectorExtL1(k,allL1);
-    if(!l1) return;
-    (map[l1]=map[l1]||[]).push({key:k,rec:v,alias:k!==l1});
-  });
-  return map;
-}
-function _extText(x){ if(!x) return ""; if(typeof x==="string") return x; return String(x.summary||x.overview||x.sentiment||x.mood||x.tone||""); }
-function sectorExtCardHtml(key,v,opts){
-  opts=opts||{};
-  const sentiment=_extText(v.sentiment);
-  const info=_extText(v.info);
-  const catalyst=_extText(v.catalyst);
-  const risk=_extText(v.risk);
-  const lines=[];
-  if(sentiment) lines.push(`<div class="se-row"><b>情绪</b> ${escHtml(sentiment)}</div>`);
-  if(info&&info!==sentiment) lines.push(`<div class="se-row"><b>概况</b> ${escHtml(info)}</div>`);
-  if(catalyst) lines.push(`<div class="se-row"><b>催化</b> ${escHtml(catalyst)}</div>`);
-  if(risk) lines.push(`<div class="se-row"><b>风险</b> ${escHtml(risk)}</div>`);
-  const stale=(v.freshness||{}).stale;
-  const meta=`${escHtml(v.source||"—")} · ${escHtml(v.asof||"—")}`;
-  const l1=opts.l1||"";
-  const jump=l1?`<button class="se-link" data-ext-jump="${escHtml(l1)}">定位到「${escHtml(l1)}」</button>`:"";
-  const alias=opts.alias?`<span class="se-unhit">细分行业 · 归入${escHtml(l1)}</span>`:(opts.unmatched?'<span class="se-unhit">未匹配一级行业</span>':"");
-  return `<div class="se-card"><div class="se-name"><span>${escHtml(key)} ${alias}</span><span class="se-tags">${stale?'<span class="se-stale">待更新</span>':""}${jump}</span></div>${lines.join("")||'<div class="se-row">—</div>'}<div class="se-meta">${meta}</div></div>`;
-}
-function renderSectorExt(){
-  const box=document.getElementById("sectorExt"); if(!box) return;
-  const entries=Object.entries(sectorExtCache||{});
-  if(!entries.length){ box.hidden=true; box.innerHTML=""; return; }
-  const allL1=(fundFlowCache&&fundFlowCache.sectors||[]).map(s=>s.name);
-  const order=new Map((fundFlowCache?visibleSectors(fundFlowCache):[]).map((s,i)=>[s.name,i]));
-  entries.sort((a,b)=>{
-    const la=sectorExtL1(a[0],allL1), lb=sectorExtL1(b[0],allL1);
-    const ia=order.has(la)?order.get(la):999, ib=order.has(lb)?order.get(lb):999;
-    return ia-ib||a[0].localeCompare(b[0]);
-  });
-  const cards=entries.map(([name,v])=>{
-    const l1=sectorExtL1(name,allL1);
-    return sectorExtCardHtml(name,v,{l1,alias:!!l1&&l1!==name,unmatched:!l1});
-  }).join("");
-  box.hidden=false;
-  box.innerHTML=`<div class="se-head">
-      <div class="se-title"><i></i>外部行业信息 <span class="se-sub">连接器与公开检索补充 · 不参与观察分与 AI 排序，仅作背景参考</span></div>
-      <button class="se-toggle" id="seToggle">${sectorExtExpanded?"收起":"展开"}（${entries.length} 个行业）</button>
-    </div>
-    <div class="se-list" ${sectorExtExpanded?"":"hidden"}>${cards}</div>`;
-}
-function jumpToSector(name){
-  if(!fundFlowCache) return;
-  const target=(fundFlowCache.sectors||[]).find(s=>s.name===name);
-  if(!target) return;
-  ffFilter="all";
-  expandedSectors.add(target.key);
-  renderFundFlow(fundFlowCache);
-  const idx=visibleSectors(fundFlowCache).findIndex(s=>s.key===target.key);
-  const row=document.querySelector(`.ff-row[data-idx="${idx}"]`);
-  if(row){ row.scrollIntoView({behavior:"smooth",block:"center"}); row.classList.add("ff-row-flash"); setTimeout(()=>row.classList.remove("ff-row-flash"),1600); }
-}
 function renderFundFlow(d){
   const body=document.getElementById("ffBody");
   if(!d||!d.sectors||!d.sectors.length){
@@ -3348,7 +3282,6 @@ function renderFundFlow(d){
   dateEl.classList.toggle("quality-warn",!!delayed.length||qualityUnknown);
 
   const sorted=visibleSectors(d);  // 展开与排序均按当前筛选后的行号
-  const extMap=sectorExtMap();
   const countStatus=(x)=>d.sectors.filter(s=>(s.opportunity||{}).status===x).length;
   const summary=document.getElementById("ffSummary");
   if(summary){
@@ -3365,7 +3298,6 @@ function renderFundFlow(d){
     const d3=s.d3?`${fmtYi(s.d3.recent)} <span style="color:var(--muted);font-size:10px">vs前 ${fmtYi(s.d3.previous)}</span>`:"—";
     const d5=s.d5?`${fmtYi(s.d5.recent)} <span style="color:var(--muted);font-size:10px">vs前 ${fmtYi(s.d5.previous)}</span>`:"—";
     const isOpen=expandedSectors.has(s.key);
-    const hasExt=(extMap[s.name]||[]).length>0;
     const opp=s.opportunity||{};
     const oppCls=opp.status==="重点观察"?"focus":(opp.status==="等待确认"?"wait":(["风险规避","数据延迟"].includes(opp.status)?"risk":""));
     const scoreHtml=`<span class="opp-score" title="${escHtml((opp.reasons||[]).join("；"))}">${Number(s.opportunity_score||0)}<i><b style="width:${Math.max(0,Math.min(100,Number(s.opportunity_score||0)))}%"></b></i></span>`;
@@ -3381,7 +3313,7 @@ function renderFundFlow(d){
     }
     const aiCells=sectorLlm?`<td>${aiRankHtml}</td><td class="ai-cat-cell">${aiCatHtml}</td>`:"";
     rows+=`<tr class="ff-row" data-idx="${idx}">
-      <td class="ff-name ${s.stocks?'clickable':''} ${isOpen?'open':''}" data-toggle="${idx}"><span class="caret">▸</span>${escHtml(s.name)}${hasExt?'<span class="ext-chip" title="有外部行业信息，展开本行查看">外部</span>':""}</td>
+      <td class="ff-name ${s.stocks?'clickable':''} ${isOpen?'open':''}" data-toggle="${idx}"><span class="caret">▸</span>${escHtml(s.name)}</td>
       ${aiCells}
       <td>${scoreHtml}</td>
       <td><span class="opp-badge ${oppCls}" data-pos="${idx}" title="点击查看位置研判">${escHtml(opp.status||"观察")}</span></td>
@@ -3392,7 +3324,7 @@ function renderFundFlow(d){
       <td>${d5}</td>
     </tr>`;
     if(isOpen){
-      rows+=`<tr class="ff-detail-row" data-detail="${idx}"><td colspan="${cols.length}">${renderStockTable(s, extMap)}</td></tr>`;
+      rows+=`<tr class="ff-detail-row" data-detail="${idx}"><td colspan="${cols.length}">${renderStockTable(s)}</td></tr>`;
     }
   });
   const sortKey=typeof ffSort.key==="string"?ffSort.key:"";
@@ -3476,33 +3408,17 @@ document.addEventListener("click",function(e){
     if(fundFlowCache) renderFundFlow(fundFlowCache);
   }
 });
-// 板块观察复用：外部信息缓存（连接器取数后由盯盘/会话写入，不参与评分）
-async function loadSectorExternal(){
-  try{
-    const r=await fetch("/api/llm/external-context"); const d=await r.json();
-    sectorExtCache=(d&&d.sectors)||{};
-  }catch(e){ /* 保留上一次缓存 */ }
-  renderSectorExt();
-}
 async function loadFundFlow(){
   try{
-    const [r]=await Promise.all([fetch("/api/fundflow"),loadSectorExternal()]);
+    const r=await fetch("/api/fundflow");
     const d=await r.json();
     renderPremarketBrief(d);
     renderFundFlow(d);
-    renderSectorExt();  // 行业表就绪后按表内排序重排外部信息卡
   }catch(e){
     const box=document.getElementById("pmBrief");
     if(box&&!fundFlowCache) box.innerHTML='<div class="pm-empty">盘前简报加载失败，稍后自动重试</div>';
   }
 }
-// 外部信息区：展开/收起 + 定位到行业行
-document.addEventListener("click",function(e){
-  const tg=e.target.closest("#seToggle");
-  if(tg){ sectorExtExpanded=!sectorExtExpanded; renderSectorExt(); return; }
-  const jp=e.target.closest("[data-ext-jump]");
-  if(jp){ jumpToSector(jp.getAttribute("data-ext-jump")); return; }
-});
 function renderShortTerm(d){
   const gate=document.getElementById("shortGate"), meta=document.getElementById("shortMeta");
   const mood=d.market||{}, breadth=mood.breadth||{};
