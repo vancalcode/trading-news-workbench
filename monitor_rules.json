@@ -956,6 +956,7 @@
     }
   },
   "position_advice": {
+    "enabled": false,
     "risk_budget_pct": 1.0,
     "market_filter_enabled": true,
     "hysteresis_pct": 0.5,

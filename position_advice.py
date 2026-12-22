@@ -344,6 +344,15 @@ def advise(v, holding=None, capital=0, events=None, state=None):
                     f"按当前价到失效位估算风险约占账户 {risk_pct_capital:.2f}%，"
                     f"高于 {risk_limit:.2f}% 参考线")
 
+    # 操作建议总开关（2026-12-22）：规则引擎退出操作建议层，只保留客观数据/key levels。
+    # 关闭后 action 归为 observe、headline 置空：前端 advBlock 不渲染，推送侧 observe 档不推送。
+    # 买卖/加减仓/做T/持有等操作建议一律交给 LLM（WorkBuddy）给出。
+    if not c.get("enabled", True):
+        action = "observe"
+        headline = ""
+        why = []
+        risk = ""
+
     return {
         "key": v.get("key", ""), "name": v.get("name", ""),
         "market": v.get("market", ""), "market_id": market_id,
