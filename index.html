@@ -402,11 +402,11 @@
   .opp-badge.focus{background:var(--red-bg);color:var(--red)}
   .opp-badge.wait{background:var(--orange-bg);color:var(--orange)}
   .opp-badge.risk{background:var(--green-bg);color:var(--green)}
-  .leader-wrap{margin-top:10px;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+  .leader-wrap{margin-top:10px;border:1px solid var(--line);border-radius:9px;overflow-x:auto}
   .leader-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 11px;background:var(--surface-2);border-bottom:1px solid var(--line)}
   .leader-bar b{font-size:11px;color:var(--primary)}
   .leader-bar span{font-size:9.5px;color:var(--muted)}
-  .leader-table{width:100%;border-collapse:collapse;font-size:10.5px}
+  .leader-table{width:100%;min-width:1080px;border-collapse:collapse;font-size:10.5px}
   .leader-table th{background:#fafcff;color:var(--primary);font-weight:700;text-align:right;padding:7px 9px;border-bottom:1px solid var(--line);white-space:nowrap}
   .leader-table td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   .leader-table th:first-child,.leader-table td:first-child,.leader-table td:nth-child(2){text-align:left}
@@ -456,6 +456,7 @@
   @media(max-width:720px){.short-mood{grid-template-columns:repeat(2,1fr)}.short-bar{padding:12px 14px}.short-track-stats{grid-template-columns:1fr}}
   .ff-name{font-weight:700;color:var(--primary)}
   .ff-chg{font-weight:700;padding:2px 7px;border-radius:4px;font-size:10.5px}
+  .ff-vs{display:block;margin-top:2px;font-size:10px;font-weight:400;color:var(--muted);white-space:nowrap;line-height:1.3}
   .ff-chg.up{background:var(--red-bg);color:var(--red)}
   .ff-chg.down{background:var(--green-bg);color:var(--green)}
   .ff-pos{color:var(--red);font-weight:600}
@@ -541,26 +542,6 @@
   .tf-leg{font-size:10px;color:var(--muted);margin-bottom:6px}
   .tf-stat{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px dashed var(--line)}
   .tf-stat b{font-weight:600;font-variant-numeric:tabular-nums}
-  .ff-ai{padding:10px 16px;border-bottom:1px solid var(--line);background:#f5f8ff;font-size:11px;line-height:1.6}
-  .ff-ai-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
-  .ff-ai-tag{background:var(--primary);color:#fff;border-radius:4px;padding:1px 6px;font-size:9.5px;font-weight:600}
-  .ff-ai-line{font-weight:600;color:var(--primary);font-size:12px}
-  .ff-ai-meta{color:var(--muted);font-size:10px;margin-left:auto;white-space:nowrap}
-  .ff-ai-deg{color:#b26a00;background:#fff4e0;border:1px solid #ffd9a0;border-radius:4px;padding:0 5px;font-size:9.5px}
-  .ff-ai-sum{color:#3d4a5c}
-  .ff-ai-avoid{margin-top:4px;color:var(--muted);font-size:10.5px}
-  .ff-ai-chip{display:inline-block;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:0 6px;margin:0 4px 2px 0;font-size:10px}
-  .ff-ai-stocks-t{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);font-weight:600;color:var(--primary);font-size:10px}
-  .ff-ai-stocks{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:4px 10px}
-  .ff-ai-stk{display:flex;align-items:center;gap:5px;font-size:10px;min-width:0}
-  .ff-ai-stk-r{width:14px;height:14px;flex:none;border-radius:50%;background:var(--primary);color:#fff;text-align:center;line-height:14px;font-size:9px}
-  .ff-ai-stk-n{cursor:pointer;color:var(--primary);font-weight:600;white-space:nowrap}
-  .ff-ai-stk-n:hover{text-decoration:underline}
-  .ff-ai-stk-n em{font-style:normal;color:var(--muted);font-weight:400;margin-left:3px;font-size:9px}
-  .ff-ai-stk-s{color:var(--muted);white-space:nowrap}
-  .ff-ai-rel{width:30px;height:4px;flex:none;border-radius:2px;background:var(--line);overflow:hidden}
-  .ff-ai-rel i{display:block;height:100%;background:var(--primary)}
-  .ff-ai-stk-w{color:#3d4a5c;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
   .ai-dir{display:inline-block;border-radius:4px;padding:1px 5px;font-size:9.5px;font-weight:600;white-space:nowrap}
   .ai-dir.bull{background:#fdeceb;color:#c0392b}.ai-dir.neu{background:#f0f2f5;color:#5f6b7a}.ai-dir.bear{background:#eaf6ee;color:#1e8449}
   .ai-delta{font-size:9.5px;margin-left:3px}
@@ -571,30 +552,12 @@
   .ai-panel-t{font-size:10.5px;font-weight:600;color:var(--primary);margin-bottom:4px}
   .ai-panel-row{font-size:10.5px;color:#3d4a5c;line-height:1.6}
   .ai-panel-row b{color:var(--primary)}
-  .ai-stk{display:inline-block;margin:2px 6px 2px 0;padding:1px 6px;border-radius:4px;background:var(--surface-2);font-size:10px}
-  .ai-stk em{font-style:normal;color:var(--muted);margin-left:4px}
   .ff-name.clickable{cursor:pointer;user-select:none;color:var(--primary)}
   .ff-name.clickable:hover{color:var(--accent)}
   .ff-name .caret{display:inline-block;width:12px;color:var(--muted);font-size:9px;transition:transform .15s}
   .ff-name.open .caret{transform:rotate(90deg)}
   .ff-detail-row>td{padding:0!important;background:#f7f9fc;border-bottom:1px solid var(--line)}
-  .stk-wrap{padding:12px 16px}
-  .stk-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:9px}
-  .stk-bar .stk-title{font-size:11px;color:var(--primary);font-weight:700}
-  .stk-bar .stk-method{font-size:9.5px;color:var(--muted)}
-  .stk-sort{display:flex;gap:4px;margin-left:auto}
-  .stk-sort button{font-size:9.5px;padding:3px 8px;border:1px solid var(--line);background:var(--surface);border-radius:5px;cursor:pointer;color:var(--muted);font-family:inherit}
-  .stk-sort button.active{background:var(--primary);color:#fff;border-color:var(--primary)}
-  .stk-table{width:100%;border-collapse:collapse;font-size:10.5px}
-  .stk-table th{background:#eef2f7;color:var(--primary);font-weight:700;text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap;font-size:9.5px}
-  .stk-table th:nth-child(1),.stk-table th:nth-child(2),.stk-table td:nth-child(1),.stk-table td:nth-child(2){text-align:left}
-  .stk-table td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-  .stk-table tr:last-child td{border-bottom:none}
-  .stk-table tr:hover td{background:#fff}
-  .stk-rank{display:inline-block;width:16px;height:16px;line-height:16px;text-align:center;border-radius:4px;background:var(--gray-bg);color:var(--muted);font-size:9px;font-weight:700}
-  .stk-rank.top{background:var(--red);color:#fff}
   .stk-code{color:var(--muted);font-size:9px;margin-left:5px}
-  .stk-strong{font-weight:700}
   .stk-empty{font-size:10.5px;color:var(--muted);padding:10px;text-align:center}
 
   /* ===== 标的研判卡片 ===== */
@@ -1191,12 +1154,10 @@
             <div class="ff-actions">
               <span class="ff-upd" id="ffUpd">—</span>
               <span class="ff-data-date" id="ffDataDate">—</span>
-              <button class="btn" id="ffAiBtn" title="调用 DeepSeek 综合资金、位置、新闻与涨停原因重排 31 个行业">✦ AI 研判</button>
               <button class="btn" id="ffRefreshBtn">↻ 更新板块数据</button>
               <button class="btn-ghost" id="pmJumpBtn">← 查看盘前简报</button>
             </div>
           </div>
-          <div class="ff-ai" id="ffAiBanner" hidden></div>
           <div class="sector-summary" id="ffSummary"></div>
           <div class="ff-body" id="ffBody">
             <div class="mon-empty">板块数据加载中…</div>
@@ -2778,7 +2739,6 @@ document.addEventListener("keydown",e=>{ if(e.key==="Escape") klClose(); });
 /* ============ 板块观察看板 ============ */
 const TREND_CLS={"持续增强":"strong-up","转为增强":"up","增强":"up","震荡":"flat","持平":"flat","转为减弱":"down","减弱":"down","持续减弱":"strong-down"};
 let fundFlowCache=null;          // 缓存完整资金流数据（含成分股）
-let stockSortKey="intensity";    // 成分股排序口径：intensity=资金强度(相对市值) / main_ratio=净占比 / main_net=绝对额
 let ffSort={key:"opportunity_score",dir:-1}; // 默认展示观察优先级
 let ffFilter="all";
 let sectorLlm=null;        // 最近一次 AI 板块排序（/api/fundflow 附带）
@@ -3050,68 +3010,39 @@ function closeTrendModal(){
   const body=document.getElementById("tfModalBody");
   if(body) body.innerHTML="";
 }
-// 成分股明细表：按当前口径排序渲染
+// 成分股明细：按图2评分体系只保留一个「板内个股评分」榜
 function renderStockTable(s){
   const board=(fundFlowCache&&fundFlowCache.board)||{};
   const secScore=(board.sectors||{})[s.name]||{};
   const boardSec=(board.leaders||{})[s.name]||[];
   const leaderHtml=boardSec.length?`<div class="leader-wrap">
-    <div class="leader-bar"><b>▸ 板内龙头评分 · ${boardSec.length} 只</b><span>强度 ${secScore.score_v2==null?"—":Number(secScore.score_v2).toFixed(1)} · 广度 MA20 ${secScore.breadth_ma20==null?"—":Number(secScore.breadth_ma20).toFixed(0)}% / MA60 ${secScore.breadth_ma60==null?"—":Number(secScore.breadth_ma60).toFixed(0)}% · ${escHtml(secScore.lifecycle||"—")}${secScore.theme_age!=null?" · 第"+Number(secScore.theme_age)+"天":""}${secScore.crowding!=null?" · 拥挤 "+Number(secScore.crowding).toFixed(1):""}</span></div>
-    <table class="leader-table"><thead><tr><th>#</th><th>个股</th><th>角色</th><th>强度分</th><th>近5日</th><th>近3日</th><th>5日资金</th><th>占成交</th><th>成交额</th><th>连流入</th><th>跑赢板块</th></tr></thead><tbody>${boardSec.map(r=>{
+    <div class="leader-bar"><b>▸ ${escHtml(s.name)} · 板内个股评分 Top${boardSec.length}</b><span>强度 ${secScore.score_v2==null?"—":Number(secScore.score_v2).toFixed(1)} · 广度 MA20 ${secScore.breadth_ma20==null?"—":Number(secScore.breadth_ma20).toFixed(0)}% / MA60 ${secScore.breadth_ma60==null?"—":Number(secScore.breadth_ma60).toFixed(0)}% · ${escHtml(secScore.lifecycle||"—")}${secScore.theme_age!=null?" · 第"+Number(secScore.theme_age)+"天":""}${secScore.crowding!=null?" · 拥挤 "+Number(secScore.crowding).toFixed(1):""}</span></div>
+    <table class="leader-table"><thead><tr><th>#</th><th>个股</th><th>角色</th><th>强度分</th><th>今日</th><th>近5日</th><th>近3日</th><th>当日主力</th><th>5日资金</th><th>占成交</th><th>成交额</th><th>换手</th><th>连流入</th><th>跑赢板块</th></tr></thead><tbody>${boardSec.map(r=>{
       const cls=r.role==="龙头"?"long":"";
       return `<tr><td>${Number(r.rank)||"—"}</td>
         <td class="stk-name-click" data-kline="${escHtml(r.code)}" data-kn="${escHtml(r.name)}" data-kp="${Number(r.price)||0}" data-kc="${Number(r.change)||0}">${escHtml(r.name)}<span class="stk-code">${escHtml((r.code||"").replace(/^(sh|sz|bj)/,""))}</span></td>
         <td><span class="leader-role ${cls}">${escHtml(r.role||"—")}</span></td>
         <td><b>${Number(r.score||0).toFixed(1)}</b></td>
+        <td class="${clsOf(r.change||0)}">${r.change==null?"—":fmtPct(r.change)}</td>
         <td class="${clsOf(r.ret5||0)}">${r.ret5==null?"—":fmtPct(r.ret5)}</td>
         <td class="${clsOf(r.ret3||0)}">${r.ret3==null?"—":fmtPct(r.ret3)}</td>
+        <td class="${clsOf(r.main_yi||0)}">${r.main_yi==null?"—":fmtYi(r.main_yi)}</td>
         <td class="${clsOf(r.flow5_yi||0)}">${fmtYi(r.flow5_yi)}</td>
         <td>${Number(r.flow5_ratio||0).toFixed(1)}%</td>
         <td>${Number(r.amount_yi||0).toFixed(1)}亿</td>
+        <td>${Number(r.turnover||0).toFixed(1)}%</td>
         <td>${Number(r.streak||0)}天</td>
         <td>${Number(r.beat_days||0)}/5</td></tr>`;
     }).join("")}</tbody></table>
-  </div>`:"";
-  const st=s.stocks;
-  if(!st||!st.top||!st.top.length){
-    return '<div class="stk-empty">暂无成分股数据</div>';
-  }
-  const list=[...st.top].sort((a,b)=>(b[stockSortKey]||0)-(a[stockSortKey]||0));
-  const label={intensity:"资金强度‰(相对市值)",main_ratio:"主力净占比%",main_net:"主力净额(绝对)"};
-  const rows=list.map((r,i)=>`<tr>
-    <td><span class="stk-rank ${i<3?'top':''}">${i+1}</span></td>
-    <td class="stk-name-click" data-kline="${escHtml(r.code)}" data-kn="${escHtml(r.name)}" data-kp="${Number(r.price)||0}" data-kc="${Number(r.change)||0}" title="点击查看日 K 线">${escHtml(r.name)}<span class="stk-code">${escHtml((r.code||"").replace(/^(sh|sz)/,""))}</span></td>
-    <td class="${clsOf(r.change)}">${r.change>=0?"+":""}${Number(r.change).toFixed(2)}%</td>
-    <td class="stk-strong ${clsOf(r.main_net)}">${fmtYi(r.main_net)}</td>
-    <td class="stk-strong ${clsOf(r.intensity)}">${r.intensity>=0?"+":""}${Number(r.intensity).toFixed(2)}‰</td>
-    <td class="${clsOf(r.main_ratio)}">${r.main_ratio>=0?"+":""}${Number(r.main_ratio).toFixed(1)}%</td>
-    <td>${Number(r.float_cap).toFixed(0)}亿</td>
-    <td>${Number(r.amount).toFixed(2)}亿</td>
-    <td>${Number(r.turnover).toFixed(1)}%</td>
-  </tr>`).join("");
+  </div>`:'<div class="stk-empty">暂无符合评分门槛的板内个股</div>';
   const ai=s._llm;
   const aiHtml=ai?`<div class="ai-panel">
-    <div class="ai-panel-t">AI 研判 · ${escHtml(ai.direction||"中性")}${ai.confidence!=null?" · 置信度 "+Number(ai.confidence).toFixed(0):""} · 规则第 ${ai.rule_rank} 名 → AI 第 ${ai.llm_rank} 名</div>
+    <div class="ai-panel-t">WorkBuddy 研判 · ${escHtml(ai.direction||"中性")}${ai.confidence!=null?" · 置信度 "+Number(ai.confidence).toFixed(0):""} · 规则第 ${ai.rule_rank} 名 → WorkBuddy 第 ${ai.llm_rank} 名</div>
     <div class="ai-panel-row"><b>催化</b>：${escHtml(ai.catalyst||"—")}</div>
     <div class="ai-panel-row"><b>理由</b>：${escHtml(ai.reason||"—")}</div>
     <div class="ai-panel-row"><b>风险</b>：${escHtml(ai.risk||"—")}</div>
-    ${(ai.stocks&&ai.stocks.length)?`<div class="ai-panel-row"><b>关注个股</b>：${ai.stocks.map(x=>`<span class="ai-stk">${escHtml(x.name)} <em>${escHtml(x.role||"")} · ${escHtml(x.why||"")}</em></span>`).join("")}</div>`:""}
   </div>`:"";
-  return aiHtml+leaderHtml+`<div class="stk-wrap">
-    <div class="stk-bar">
-      <span class="stk-title">▸ ${escHtml(s.name)} · 成分股相对资金流 Top${list.length}</span>
-      <span class="stk-method">默认按「资金强度」排序（已剔除市值大小影响）· 点右侧切换口径对比</span>
-      <span class="stk-sort">
-        <button data-sort="intensity" class="${stockSortKey==='intensity'?'active':''}">资金强度</button>
-        <button data-sort="main_ratio" class="${stockSortKey==='main_ratio'?'active':''}">净占比</button>
-        <button data-sort="main_net" class="${stockSortKey==='main_net'?'active':''}">绝对额</button>
-      </span>
-    </div>
-    <table class="stk-table">
-      <thead><tr><th>#</th><th>个股</th><th>涨跌</th><th>主力净额</th><th>资金强度‰</th><th>主力净占比</th><th>流通市值</th><th>成交额</th><th>换手</th></tr></thead>
-      <tbody>${rows}</tbody>
-    </table>
-  </div>`;
+  return aiHtml+leaderHtml;
 }
 // 表头定义：key=排序字段, label=显示, sortable=可点击
 const FF_COLS=[
@@ -3125,8 +3056,8 @@ const FF_COLS=[
   {key:"d5",label:"近5日(对比前5日)",sortable:"d5.recent"},
 ];
 const FF_AI_COLS=[
-  {key:"llm_rank",label:"AI排名",sortable:"llm_rank"},
-  {key:"llm_catalyst",label:"AI 催化 / 研判",sortable:false},
+  {key:"llm_rank",label:"WorkBuddy 序",sortable:"llm_rank"},
+  {key:"llm_catalyst",label:"WorkBuddy 催化 / 研判",sortable:false},
 ];
 function ffCols(){
   if(!sectorLlm) return FF_COLS;
@@ -3226,35 +3157,6 @@ async function loadPremarketConfig(){
       <span class="pm-cfg-note">修改位置：monitor_rules.json → fund_flow.premarket</span>`;
   }catch(e){}
 }
-function renderAiBanner(){
-  const el=document.getElementById("ffAiBanner"); if(!el) return;
-  if(!sectorLlm){ el.hidden=true; el.innerHTML=""; return; }
-  const l=sectorLlm;
-  const avoid=(l.avoid||[]).map(a=>`<span class="ff-ai-chip"><b style="color:var(--green)">规避</b> ${escHtml(a.name)}${a.reason?" · "+escHtml(a.reason):""}</span>`).join("");
-  const stockInfo={};
-  (fundFlowCache?.sectors||[]).forEach(s=>((s.stocks||{}).top||[]).forEach(x=>{ if(x.code) stockInfo[x.code]=x; }));
-  const top5=(l.top5_stocks||[]).map((x,i)=>{
-    const q=stockInfo[x.code]||{};
-    const rel=Math.max(0,Math.min(100,Number(x.relevance)||0));
-    return `<div class="ff-ai-stk">
-      <span class="ff-ai-stk-r">${i+1}</span>
-      <span class="ff-ai-stk-n" data-kline="${escHtml(x.code)}" data-kn="${escHtml(x.name)}" data-kp="${Number(q.price)||0}" data-kc="${Number(q.change)||0}" title="点击查看日 K 线">${escHtml(x.name)}<em>${escHtml((x.code||"").replace(/^(sh|sz|bj)/,""))}</em></span>
-      <span class="ff-ai-stk-s">${escHtml(x.sector||"—")}</span>
-      <span class="ff-ai-rel"><i style="width:${rel}%"></i></span><b>${rel}</b>
-      <span class="ff-ai-stk-w" title="${escHtml(x.why||"")}">${escHtml(x.why||"")}</span>
-    </div>`;
-  }).join("");
-  el.hidden=false;
-  el.innerHTML=`<div class="ff-ai-head">
-      <span class="ff-ai-tag">AI 排序</span>
-      <span class="ff-ai-line">${escHtml(l.main_line||"")}</span>
-      <span class="ff-ai-meta">${l.asof?`数据截至 ${escHtml(l.asof.slice(5,16))} · `:""}${escHtml(l.model||"")} · 生成 ${escHtml((l.updated_at||"").slice(5,16))} · 新闻 ${Number(l.news_count||0)} 条${l.fallback?" · 已降级为规则排序":""}</span>
-      ${(l.degraded||[]).length?`<span class="ff-ai-deg" title="${escHtml((l.degraded||[]).join("；"))}">${(l.degraded||[]).length} 项降级</span>`:""}
-    </div>
-    ${l.summary?`<div class="ff-ai-sum">${escHtml(l.summary)}</div>`:""}
-    ${top5?`<div class="ff-ai-stocks-t">关联个股 Top5</div><div class="ff-ai-stocks">${top5}</div>`:""}
-    ${avoid?`<div class="ff-ai-avoid">${avoid}</div>`:""}`;
-}
 function renderFundFlow(d){
   const body=document.getElementById("ffBody");
   if(!d||!d.sectors||!d.sectors.length){
@@ -3270,10 +3172,10 @@ function renderFundFlow(d){
   }else{
     d.sectors.forEach(s=>{s._llm=null;});
   }
-  renderAiBanner();
   document.getElementById("ffUpd").textContent="更新 "+(d.updated_at||"").slice(5);
   const quality=d.data_quality||{};
-  const delayed=Object.entries(quality).filter(([,v])=>v.status!=="fresh").map(([k])=>k);
+  const Q_NAME={flow:"资金流快照",quotes:"行情快照",industry_map:"行业分类",local_price:"板块涨跌"};
+  const delayed=Object.entries(quality).filter(([,v])=>v.status!=="fresh").map(([k])=>Q_NAME[k]||k);
   const qualityUnknown=Object.keys(quality).length===0;
   const dateLabel="数据 "+(d.data_date||"—")+(d.is_final?" · 收盘定稿":" · 盘中快照");
   const dateEl=document.getElementById("ffDataDate");
@@ -3286,7 +3188,7 @@ function renderFundFlow(d){
   const summary=document.getElementById("ffSummary");
   if(summary){
     const filters=[["all","全部"],["focus","重点观察"],["flow","资金转强"],["risk","风险/低优先"]];
-    const sortMode=sectorLlm?"AI 排名优先 · 点表头可切回规则分":"按规则观察分排序";
+    const sortMode=sectorLlm?"WorkBuddy 排序（11:00 / 14:30）· 点表头可切回规则分":"按规则观察分排序（WorkBuddy 排序未生成）";
     summary.innerHTML=`<span class="tip"><b>行业排序</b> · ${sortMode} · 重点观察 ${countStatus("重点观察")} 个 · 等待确认 ${countStatus("等待确认")} 个 · 风险规避 ${countStatus("风险规避")} 个</span>
       <span class="sector-filters">${filters.map(([k,label])=>`<button data-fffilter="${k}" class="${ffFilter===k?"on":""}">${label}</button>`).join("")}</span>`;
   }
@@ -3295,8 +3197,8 @@ function renderFundFlow(d){
   sorted.forEach((s,idx)=>{
     const chgCls=s.change>=0?"up":"down";
     const trCls=TREND_CLS[s.trend]||"flat";
-    const d3=s.d3?`${fmtYi(s.d3.recent)} <span style="color:var(--muted);font-size:10px">vs前 ${fmtYi(s.d3.previous)}</span>`:"—";
-    const d5=s.d5?`${fmtYi(s.d5.recent)} <span style="color:var(--muted);font-size:10px">vs前 ${fmtYi(s.d5.previous)}</span>`:"—";
+    const d3=s.d3?`${fmtYi(s.d3.recent)}<span class="ff-vs">vs前 ${fmtYi(s.d3.previous)}</span>`:"—";
+    const d5=s.d5?`${fmtYi(s.d5.recent)}<span class="ff-vs">vs前 ${fmtYi(s.d5.previous)}</span>`:"—";
     const isOpen=expandedSectors.has(s.key);
     const opp=s.opportunity||{};
     const oppCls=opp.status==="重点观察"?"focus":(opp.status==="等待确认"?"wait":(["风险规避","数据延迟"].includes(opp.status)?"risk":""));
@@ -3400,12 +3302,6 @@ document.addEventListener("click",function(e){
       });
     }
     return;
-  }
-  // 4. 成分股口径切换
-  const sortBtn=t.closest("[data-sort]");
-  if(sortBtn){
-    stockSortKey=sortBtn.getAttribute("data-sort");
-    if(fundFlowCache) renderFundFlow(fundFlowCache);
   }
 });
 async function loadFundFlow(){
@@ -3522,17 +3418,6 @@ document.getElementById("shortRefreshBtn").addEventListener("click",async functi
   const btn=this; if(btn.disabled) return;
   setBtnBusy(btn,true,"重排中…");
   try{ await loadShortTerm(true); }
-  finally{ setBtnBusy(btn,false); }
-});
-document.getElementById("ffAiBtn").addEventListener("click",async function(){
-  const btn=this; if(btn.disabled) return;
-  setBtnBusy(btn,true,"AI 研判中…");
-  toast("正在调用 DeepSeek 综合资金/位置/新闻/涨停原因重排 31 个行业（约 10 秒）…");
-  try{
-    const r=await fetch("/api/sector/llm/refresh",{method:"POST"}); const d=await r.json();
-    if(d.ok){ toast("AI 排序完成："+(d.main_line||"")); ffSortTouched=false; await loadFundFlow(); }
-    else toast("AI 研判失败："+(d.error||"未知错误"));
-  }catch(e){ toast("AI 研判失败："+e.message); }
   finally{ setBtnBusy(btn,false); }
 });
 document.getElementById("ffRefreshBtn").addEventListener("click",async function(){

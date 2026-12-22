@@ -876,6 +876,27 @@ def fetch_sector_changes(members_by_sector, trade_date=None, prev_date=None):
     return out, trade_date, prev_date
 
 
+def sector_changes_from_quotes(members_by_sector, quotes):
+    """用行情快照（新浪 changepercent）算板块等权涨跌幅兜底。
+    本地 stock_daily 还没回填当日时（盘中 / 盘后自动化跑之前），避免整板被判「数据延迟」。
+    返回 {sector_key: change_pct}；全部板块都没数据时返回 {}。"""
+    out = {}
+    for key, members in (members_by_sector or {}).items():
+        rets = []
+        for sym in (members or {}):
+            q = quotes.get(sym) or {}
+            cp = q.get("changepercent")
+            if cp is None or cp == "":
+                continue
+            try:
+                rets.append(float(cp))
+            except (TypeError, ValueError):
+                continue
+        if rets:
+            out[key] = round(sum(rets) / len(rets), 2)
+    return out
+
+
 CLOSE_FINAL_MIN = 15 * 60 + 5  # 15:05 之后当日数据视为收盘定稿
 
 
@@ -1029,16 +1050,26 @@ def _build_inner(force=False, force_cache=False):
                               for k in ("flow", "quotes", "industry_map"))
 
         changes, chg_date, chg_prev = fetch_sector_changes(sector_members)
+        price_src = "stock_daily"
+        if not (chg_date == latest_date and changes):
+            # 本地日线未到最新资金流日期（盘中 / 盘后回填前）：用实时行情快照兜底，避免全部板块误判「数据延迟」
+            live_changes = sector_changes_from_quotes(sector_members, quotes) if flow_status == "fresh" else {}
+            if live_changes:
+                changes, price_src = live_changes, "live_quotes"
+                chg_date = latest_date
+                print("  [涨跌幅] 本地日线未到当日，改用实时行情快照计算板块等权涨跌")
+        price_status = "fresh" if (chg_date == latest_date and changes) else ("stale" if chg_date else "missing")
         result["data_quality"]["local_price"] = {
-            "status": "fresh" if chg_date == latest_date and bool(changes) else ("stale" if chg_date else "missing"),
+            "status": price_status,
             "asof": chg_date,
+            "source": price_src,
         }
         if chg_date:
             result["change_date"] = chg_date
             if chg_date != latest_date:
                 print(f"  [涨跌幅] 行情日期 {chg_date} 与资金流日期 {latest_date} 不一致")
                 result["stale"] = True
-        if result["data_quality"]["local_price"]["status"] != "fresh":
+        if price_status != "fresh":
             result["stale"] = True
 
         need = max(HISTORY_DAYS, 20)  # 近20日趋势图（3/5日窗口仍取前段，不受影响）
