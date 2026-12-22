@@ -90,18 +90,33 @@ def load_config():
 
 # ---------- 数据收集 ----------
 
-def _sector_payload(ff):
+def _sector_payload(ff, board=None):
+    """板块输入。board=board_metrics.sector_scores() 的客观增强评分（失败时为 None）。"""
     out = []
     for s in ff.get("sectors") or []:
         pos = s.get("position") or {}
-        out.append({
-            "name": s.get("name"), "change": s.get("change"), "main_yi": s.get("today_main"),
+        nm = s.get("name")
+        bm = (board or {}).get(nm) or {}
+        item = {
+            "name": nm, "change": s.get("change"), "main_yi": s.get("today_main"),
             "d3": (s.get("d3") or {}).get("recent"), "d5": (s.get("d5") or {}).get("recent"),
             "trend": s.get("trend"), "score": s.get("opportunity_score"),
             "status": (s.get("opportunity") or {}).get("status"),
             "pos_pct": pos.get("pos_pct"), "pos_action": pos.get("action"),
             "hist5": [h.get("main") for h in (s.get("history_5d") or [])],
-        })
+        }
+        if bm:
+            # 图1 客观评分：广度是防「少数股拉指数」的核心；拥挤/生命周期用于降级高位主线
+            item["board_score"] = bm.get("score_v2")
+            item["breadth_ma20"] = bm.get("breadth_ma20")
+            item["breadth_ma60"] = bm.get("breadth_ma60")
+            item["crowding"] = bm.get("crowding")
+            item["lifecycle"] = bm.get("lifecycle")
+            item["theme_age"] = bm.get("theme_age")
+            item["overnight"] = bm.get("overnight")
+            item["five_day_flow_yi"] = bm.get("five_day_flow_yi")
+            item["five_day_main_ratio"] = bm.get("five_day_main_ratio")
+        out.append(item)
     return out
 
 
@@ -260,7 +275,8 @@ SYSTEM_PROMPT = """你是A股板块轮动分析师。输入：31个申万一级�
 4. 每只个股给 sector（31个行业名之一，优先用候选自带的 sector）、relevance（0-100，与当前主线的关联度）、role（龙头/中军/弹性/其他）、why（<=28字，必须引用该股对应新闻标题、涨停原因或候选 hint 中的词）。
 5. 盘中涨停原因（limit_up.reasons）可能为空：此时个股候选的 hint 已用新闻行业标签（fields）兜底，why 必须引用该 hint 或新闻标题，不得编造涨停原因。
 6. 不要简单照抄 score：新闻催化、涨停梯队、位置高低都应影响排名；与规则分差异大的要在 reason 里说明依据。
-7. 只输出 JSON，不要 markdown 代码块。格式：
+7. board_score 是独立的客观评分（满分100），breadth_ma20/ma60 是成分股站上均线的比例。若 board_score 高但 breadth_ma20 或 ma60 低于 30，说明只有少数股拉指数、主线基础不牢，应下调排名并在 reason 说明；若两者都在 60 以上，说明板块普涨、基础扎实。crowding 越高越拥挤（>6 明显拥挤）、lifecycle 为题材阶段（启动/发酵/高潮/退潮）、theme_age 为题材持续天数，高潮/退潮阶段或拥挤度高时应更谨慎，不要在 reason 里推荐追高。
+8. 只输出 JSON，不要 markdown 代码块。格式：
 {"main_line":"一句话主线判断，<=40字","rankings":[{"name":"行业名","rank":1,"direction":"看多|中性|谨慎","confidence":0-100,"catalyst":"催化摘要或'无公开催化'","reason":"<=60字，引用数字或新闻","risk":"<=30字"}],"top5_stocks":[{"code":"sh600000","name":"浦发银行","sector":"银行","relevance":85,"role":"龙头","why":"<=28字"}],"avoid":[{"name":"行业名","reason":"<=30字"}],"summary":"<=80字"}
 
 direction 口径：看多=资金/催化/位置综合占优；中性=有亮点但需确认；谨慎=资金流出或位置过高或缺乏支撑。"""
@@ -310,6 +326,15 @@ def _clamp(v, lo=0.0, hi=100.0, default=50.0):
         return default
 
 
+def _board_fields(board, name):
+    """把 board_metrics 的客观评分字段透传给前端（不存在时返回空 dict）。"""
+    b = (board or {}).get(name) or {}
+    keys = ("score_v2", "breadth_ma20", "breadth_ma60", "crowding", "overnight",
+            "lifecycle", "theme_age", "lifecycle_coef", "five_day_flow_yi",
+            "five_day_main_ratio", "five_day_ret", "three_day_ret", "sub")
+    return {k: b.get(k) for k in keys if k in b}
+
+
 def _top5_stocks(raw_stocks, candidates, ff):
     """个股只接受候选池内的代码；名称与行业以候选池/成分股映射为准。"""
     by_code = {str(c.get("code") or ""): c for c in candidates}
@@ -348,7 +373,7 @@ def _top5_stocks(raw_stocks, candidates, ff):
     return out
 
 
-def normalize(raw_text, ff, candidates):
+def normalize(raw_text, ff, candidates, board=None):
     """校验 LLM 输出；个股只在候选池内选，缺失行业按规则顺序补在末尾。"""
     data = json.loads(raw_text)
     if not isinstance(data, dict) or not isinstance(data.get("rankings"), list):
@@ -400,6 +425,7 @@ def normalize(raw_text, ff, candidates):
             "main_yi": s.get("today_main"), "change": s.get("change"),
             "trend": s.get("trend"), "pos_pct": pos.get("pos_pct"),
             "final_rank": i, "final_score": conf,
+            **_board_fields(board, name),
         })
     missing = [s["name"] for s in sectors if s["name"] not in llm_items]
     for name in missing:
@@ -415,6 +441,7 @@ def normalize(raw_text, ff, candidates):
             "main_yi": s.get("today_main"), "change": s.get("change"),
             "trend": s.get("trend"), "pos_pct": pos.get("pos_pct"),
             "final_rank": len(rankings) + 1, "final_score": 0.0,
+            **_board_fields(board, name),
         })
     avoid = []
     for a in data.get("avoid") or []:
@@ -428,14 +455,15 @@ def normalize(raw_text, ff, candidates):
     }
 
 
-def _fallback(ff, error):
+def _fallback(ff, error, board=None):
     sectors = ff.get("sectors") or []
     rankings = []
     for i, s in enumerate(sectors, 1):
         pos = s.get("position") or {}
         opp = s.get("opportunity") or {}
+        name = s.get("name")
         rankings.append({
-            "name": s["name"], "llm_rank": i, "rule_rank": i, "adjust": 0,
+            "name": name, "llm_rank": i, "rule_rank": i, "adjust": 0,
             "direction": "看多" if opp.get("status") == "重点观察" else ("谨慎" if opp.get("status") == "风险规避" else "中性"),
             "confidence": None, "catalyst": "规则降级（AI 不可用）",
             "reason": "；".join(opp.get("reasons") or [])[:120], "risk": opp.get("risk") or "",
@@ -444,6 +472,7 @@ def _fallback(ff, error):
             "main_yi": s.get("today_main"), "change": s.get("change"),
             "trend": s.get("trend"), "pos_pct": pos.get("pos_pct"),
             "final_rank": i, "final_score": s.get("opportunity_score"),
+            **_board_fields(board, name),
         })
     return {
         "ok": False, "fallback": True, "error": error,
@@ -471,7 +500,15 @@ def _judge_from_snapshot(payload, snap, degrade_note=""):
     limit_up = payload.get("limit_up") or {}
     news_status = payload.get("news_status") or {}
     candidates = _stock_candidates(news, limit_up, ff)
-    sectors = _sector_payload(ff)
+    # 图1 客观评分增强：失败时降级为原输入，不影响研判主链路
+    try:
+        import board_metrics
+        board = board_metrics.sector_scores()
+    except Exception as exc:
+        board = {}
+        runlog.log_event("sector", "board_metrics", event="skip", status="error",
+                         detail=f"{type(exc).__name__}: {str(exc)[:120]}")
+    sectors = _sector_payload(ff, board)
     system, user = build_prompt(ff, sectors, news, limit_up, candidates)
     _llm_t0 = time.time()
     res, err = call_llm(system, user)
@@ -486,16 +523,16 @@ def _judge_from_snapshot(payload, snap, degrade_note=""):
                      duration_ms=int((time.time() - _llm_t0) * 1000),
                      error=str(err or "")[:200])
     if not res:
-        out = _fallback(ff, err or "LLM 调用失败")
+        out = _fallback(ff, err or "LLM 调用失败", board=board)
         out["snapshot_id"] = snap.get("snapshot_id") if snap else None
         _write(OUT_PATH, out)
         return out
     try:
-        norm = normalize(res["text"], ff, candidates)
+        norm = normalize(res["text"], ff, candidates, board=board)
     except Exception as exc:
         runlog.log_exception("sector", "normalize", exc, trigger="event",
                              input={"snapshot_id": (snap or {}).get("snapshot_id")})
-        out = _fallback(ff, f"输出校验失败: {type(exc).__name__}: {str(exc)[:80]}")
+        out = _fallback(ff, f"输出校验失败: {type(exc).__name__}: {str(exc)[:80]}", board=board)
         out["snapshot_id"] = snap.get("snapshot_id") if snap else None
         _write(OUT_PATH, out)
         return out

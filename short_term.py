@@ -199,6 +199,21 @@ def _mood_factor(stage, market=None):
 def _candidate_data(sentiment_db, stock_db, fund_db, sw_db, trade_date, sectors, concepts, market):
     if not concepts or not Path(fund_db).exists():
         return []
+    # 图2 板内龙头评分：只作标注（不改后排观察分），失败时降级为空
+    board_leaders = {}
+    try:
+        import board_metrics
+        _bd = board_metrics.build_all()
+        if str(_bd.get("data_date") or "") == str(trade_date or ""):
+            for _nm, _list in (_bd.get("leaders") or {}).items():
+                for _r in _list or []:
+                    _bcfg = {"rank": _r.get("rank"), "score": _r.get("score"),
+                             "role": _r.get("role"), "sector": _nm}
+                    _code = str(_r.get("code") or "")
+                    board_leaders[_code] = _bcfg
+                    board_leaders[_code[2:] if _code.startswith(("sh", "sz", "bj")) else _code] = _bcfg
+    except Exception:
+        board_leaders = {}
     conn = _ro(sentiment_db)
     try:
         concept_rows = conn.execute(
@@ -332,6 +347,7 @@ def _candidate_data(sentiment_db, stock_db, fund_db, sw_db, trade_date, sectors,
             "status": "后排观察", "reasons": reasons, "risks": risks,
             "data_date": day, "watch_only": True,
             "limit_event": event,
+            "board_rank": board_leaders.get(code),
         })
     ranked.sort(key=lambda x: (-x["score"], -x["main_ratio"], -x["concept_heat"]))
     return ranked[:40]

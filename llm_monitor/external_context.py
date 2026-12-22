@@ -54,14 +54,32 @@ def load_all() -> dict:
 
 
 def _freshness(rec: dict) -> dict:
-    """按 asof + ttl_minutes 判定缓存新鲜度，给会话侧决定是否重取。"""
+    """按 asof + ttl_minutes 判定缓存新鲜度，给会话侧决定是否重取。
+
+    asof 允许三种写法：完整秒、到分钟、只有日期。历史缓存里后两种较多，
+    旧版只认秒级格式，导致明明当天写入的数据也被判为 stale。
+    只有日期时按当日 23:59:59 处理，避免当天数据一早就过期。
+    """
     asof = str(rec.get("asof") or "")
     try:
         ttl = max(1, int(rec.get("ttl_minutes") or DEFAULT_TTL["stocks"]))
-        age = time.time() - time.mktime(time.strptime(asof, "%Y-%m-%d %H:%M:%S"))
+        parsed = None
+        for fmt, is_date_only in (("%Y-%m-%d %H:%M:%S", False),
+                                  ("%Y-%m-%d %H:%M", False),
+                                  ("%Y-%m-%d", True)):
+            try:
+                parsed = datetime.strptime(asof, fmt)
+                if is_date_only:
+                    parsed = parsed.replace(hour=23, minute=59, second=59)
+                break
+            except ValueError:
+                continue
+        if parsed is None:
+            raise ValueError("unsupported asof format")
+        age = max(0.0, time.time() - parsed.timestamp())
         return {"asof": asof, "age_minutes": round(age / 60, 1),
                 "ttl_minutes": ttl, "stale": age > ttl * 60}
-    except (ValueError, TypeError):
+    except (ValueError, TypeError, OverflowError):
         return {"asof": asof, "age_minutes": None, "ttl_minutes": None, "stale": True}
 
 

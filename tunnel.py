@@ -40,7 +40,8 @@ LOG = os.path.join(BASE, "logs", "tunnel.log")
 STATE = os.path.join(BASE, "tunnel_url.json")
 CF_BIN = "/opt/homebrew/bin/cloudflared"
 PORT = 30111
-RE_URL = re.compile(r"https://[a-z0-9-]+\.trycloudflare\.com")
+# 排除 api.trycloudflare.com（cloudflared 预检/申请接口地址，不是隧道地址）
+RE_URL = re.compile(r"https://(?!api\.)[a-z0-9-]+\.trycloudflare\.com")
 
 _PROC = None
 
@@ -151,7 +152,9 @@ def _spawn_cloudflared():
     with open(LOG, "wb"):
         pass
     logf = open(LOG, "ab", buffering=0)
-    cmd = [CF_BIN, "tunnel", "--no-autoupdate", "--url", f"http://127.0.0.1:{PORT}"]
+    # 走 TCP/HTTP2：TUN/代理环境下 QUIC(UDP) 常拨号超时，HTTP2 更稳定
+    cmd = [CF_BIN, "tunnel", "--no-autoupdate", "--protocol", "http2",
+           "--url", f"http://127.0.0.1:{PORT}"]
     _PROC = subprocess.Popen(
         cmd, stdout=logf, stderr=subprocess.STDOUT,
         stdin=subprocess.DEVNULL, env=clean_env(), cwd=BASE,

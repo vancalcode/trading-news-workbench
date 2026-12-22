@@ -52,16 +52,24 @@ WBN_TOKEN = os.environ.get("WBN_TOKEN", "").strip()
 RUNLOG_API_ALL = os.environ.get("RUNLOG_API_ALL", "").strip() == "1"
 
 
+def _is_local_host():
+    """本机直连（Host 为 localhost/127.0.0.1）放行；隧道转发带的是公网域名，仍需令牌。"""
+    host = (request.host or "").split(":")[0].strip().lower()
+    return host in ("127.0.0.1", "localhost", "::1", "[::1]")
+
+
 @app.before_request
 def _auth_guard():
     if not WBN_TOKEN or not request.path.startswith("/api/"):
+        return None
+    if _is_local_host():
         return None
     # 支持 Header: X-WBN-Token / Authorization: Bearer xxx / query ?token=xxx
     supplied = (request.headers.get("X-WBN-Token")
                 or request.headers.get("Authorization", "").removeprefix("Bearer ").strip()
                 or request.args.get("token", ""))
     if supplied != WBN_TOKEN:
-        return jsonify({"ok": False, "error": "unauthorized"}), 401
+        return jsonify({"ok": False, "error": "unauthorized", "need_token": True}), 401
     return None
 
 
@@ -260,7 +268,6 @@ def background_sector_scheduler():
 
 # ---------- 路由 ----------
 
-@app.route("/")
 def background_postclose_scheduler():
     """后台线程：交易日收盘后定稿资金流（15:10，配置 fund_flow.postclose）。
     用最终快照写正确交易日并检查历史覆盖缺口（缺口自动拉起后台回填），
@@ -278,6 +285,7 @@ def background_postclose_scheduler():
         time.sleep(60)
 
 
+@app.route("/")
 def index():
     return send_from_directory(BASE, "index.html")
 
@@ -368,6 +376,18 @@ def api_fundflow():
                 llm = json.load(f)
             if llm.get("rankings") and str(llm.get("data_date") or "") == str(data.get("data_date") or ""):
                 data["llm"] = llm
+        except Exception:
+            pass
+        # 附带板块/个股评分增强（图1 板块评分 + 图2 板内龙头），仅同数据日生效
+        try:
+            import board_metrics
+            board = board_metrics.build_all()
+            if str(board.get("data_date") or "") == str(data.get("data_date") or ""):
+                data["board"] = {
+                    "sectors": board.get("sectors") or {},
+                    "leaders": board.get("leaders") or {},
+                    "updated_at": board.get("updated_at"),
+                }
         except Exception:
             pass
         return jsonify(data)
