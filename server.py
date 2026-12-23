@@ -394,13 +394,13 @@ def api_fundflow():
 
 @app.route("/api/sector/llm/refresh", methods=["POST"])
 def api_sector_llm_refresh():
-    """手动触发：只采一轮对齐快照；排序与催化研判由 WorkBuddy 自动化 11:00/14:30 完成。"""
+    """手动触发：只采一轮对齐快照；排序与催化研判由 WorkBuddy 自动化 11:02/14:32 完成。"""
     try:
         import sector_snapshot
         col = sector_snapshot.collect(trigger="api")
         return jsonify({"ok": bool(col.get("ok")), "aligned": bool(col.get("aligned")),
                         "snapshot_id": col.get("snapshot_id"),
-                        "note": "排序与催化研判由 WorkBuddy 自动化产出（11:00/14:30），本次仅采集快照"})
+                        "note": "排序与催化研判由 WorkBuddy 自动化产出（11:02/14:32），本次仅采集快照"})
     except Exception as e:
         return jsonify({"ok": False, "error": f"{type(e).__name__}: {e}"}), 500
 

@@ -22,10 +22,10 @@
   llm_alert_view.py  → 融合层：客观量价(实时) + 研判结论(大模型落盘) → 告警
 
 链路 B · WorkBuddy 项目级自动化（定时 + MCP + 模型推理，共 7 条，全部绑定本项目）
-  个股：10:30 / 11:30 / 14:00 / 15:00(收盘定稿) / 17:00(盘后复盘，按 盘后研判_SOP.md)
+  个股：10:30 / 11:30 / 14:00 / 15:15(收盘定稿，晚于 15:10 资金流定稿) / 17:00(盘后复盘，按 盘后研判_SOP.md)
         MCP 取数(get_price_bars 等) → 模型推理 → save_deep_analysis 落盘 deep_analysis.json
         → push_wecom 下发企业微信（不再发邮件）
-  板块：11:00 / 14:30 读本地对齐快照 → sector_order.py prepare/commit 校验落盘 sector_llm.json
+  板块：11:00 / 14:30 本地采对齐快照 → 11:02 / 14:32 WorkBuddy 排序 → sector_order.py prepare/commit 校验落盘 sector_llm.json
 ```
 
 关键文件：
@@ -82,7 +82,7 @@
 - **持仓成本与盈亏比**：个股卡片可直接填成本价（`POST /api/watchlist/cost`，留空清除），卡片即时显示按当前立场方向计算的浮动盈亏和「盈亏比 = 到目标空间 ÷ 到失效空间」；已到目标/已破失效会直接标注。成本不参与研判与预警
 - **AI 操作建议（DeepSeek）**：卡片「操作提示」改由 DeepSeek 生成，输入包含持仓成本与方向、个股多周期技术面、所属板块资金趋势、大盘指数研判、流动性评分与消息分级；**每 5 分钟刷新，且只调用开启了预警的标的**，结果缓存避免重复计费。未生成时回退到原规则文案。**右上角「设置 → 操作建议 → 使用 DeepSeek」可随时切回本地规则判断**（关闭后不再调用模型）
 - **个股卡片行业信息（弹窗）**：A 股卡片右上角「行业信息」按钮，点击以**弹窗**展示该股所属行业及细分行业的缓存摘要（概况/情绪、催化、风险、来源与时点），不把内容塞进卡片。内容来自 `external_context.json` 的 L2 外部缓存（盘后研判/会话补数），不参与评分与 AI 排序；**板块观察不展示外部行业信息**。缓存内容有变化时按钮显示「新」，打开弹窗后消除，过期显示「待更新」。首次打开页面会把当时内容标记为已读，之后才提示更新
-- **板块观察**：31 个申万一级行业按规则观察分与 **WorkBuddy 排序（工作日 11:00 / 14:30）** 展示，提供「重点观察 / 资金转强 / 风险/优先」筛选；表格列含 WorkBuddy 序（相对规则分变化）与催化/研判摘要，**点观察状态**看行业均线与支撑压力，**点资金趋势**看近 20 日资金柱状 + 累计折线弹窗。点行业展开后：WorkBuddy 研判（催化/理由/风险）→ 图1 客观强度条 → **板内个股评分 Top10（唯一榜，图2 权重模型）**：5/3 日涨幅板内分位、5 日净流入排名、净流入占成交、成交额/换手分位、连续流入、跑赢板块、启动早晚、持续领涨、下跌修复 + 当日涨跌/主力净额/换手，按硬门槛筛出龙头/中军/弹性，只输出客观排名不生成买卖建议。不再展示跨行业关联个股 Top5 与顶部 AI 横幅。
+- **板块观察**：31 个申万一级行业按规则观察分与 **WorkBuddy 排序（工作日 11:02 / 14:32，读 11:00 / 14:30 快照）** 展示，提供「重点观察 / 资金转强 / 风险/优先」筛选；表格列含 WorkBuddy 序（相对规则分变化）与催化/研判摘要，**点观察状态**看行业均线与支撑压力，**点资金趋势**看近 20 日资金柱状 + 累计折线弹窗。点行业展开后：WorkBuddy 研判（催化/理由/风险）→ 图1 客观强度条 → **板内个股评分 Top10（唯一榜，图2 权重模型）**：5/3 日涨幅板内分位、5 日净流入排名、净流入占成交、成交额/换手分位、连续流入、跑赢板块、启动早晚、持续领涨、下跌修复 + 当日涨跌/主力净额/换手，按硬门槛筛出龙头/中军/弹性，只输出客观排名不生成买卖建议。不再展示跨行业关联个股 Top5 与顶部 AI 横幅。
 - **短线机会**：独立展示市场情绪阶段、涨停赚钱效应、当日热点概念和后排个股候选。候选要求个股资金净流入、题材不弱且没有显著资金流出、所属行业有观察价值、成交额达标且涨幅不过热；剔除 ST、一字板、二板以上、次新与日期不一致的数据。显示评分依据和风险项，不自动下单。**跟踪复盘**：每次生成候选自动把快照（市场阶段、排名、观察分、理由）只追加写入 data-infra，后续交易日收盘自动回填 T+1/T+3/T+5 收益与相对全 A 等权超额，页面展示胜率、平均超额与历史候选表现。
 - **行业位置研判**：每行业用**成分股等权合成的行业日 K**（与涨跌幅同口径、本地计算）看位置分位/EMA20·50·60/RSI，结合资金给"能不能追/要不要减仓"，**点研判标签弹窗看左 K 线 + 右大白话建议**，收盘确认、次日执行
 
@@ -479,7 +479,7 @@ A：升级 Cloudflare **Named Tunnel**（需账号 + 域名，把域名 NS 托�
 | 个股预警邮件队列 | `alerts._ensure_worker` / `_mail_worker` | 事件驱动（队列） | 有动作变化时 | 单工作线程 + `queue.Queue` | 汇总报告经 `notify.send` 推企微/邮件；`WB_ALERTS_DRY_RUN=1` 只打印 |
 | AI 建议 `ai-advice-round` / `pending` | `watchlist_view` 触发、`ai_advice.refresh` | 事件驱动（随自选股快照） | AI 建议开启 | `_refreshing` 非阻塞锁 + `_pending.asof` 补跑 | 仅订阅标的、数据门槛可操作时调 DeepSeek；同一快照只调一次；失败保留旧文本 |
 | 盘前简报 `premarket-loop` | `premarket_push.scheduler_loop` | 交易日 08:30（`fund_flow.premarket.push.time`），30 分钟补跑窗口 | `push.enabled=true` | `premarket_push_state.json` 同日去重 | 校验交易日、`data_date == 上一交易日`、`is_final` 后推企微/邮件；不满足拒绝推送 |
-| 板块快照采集 `sector-loop` | `background_sector_scheduler` → `sector_snapshot.collect` | 每 15 秒检查；时点 11:00 / 14:30 | 交易日且 `sector_schedule.enabled=true`（循环内热读） | `sector_schedule_state.json` 持久化去重 + `_collect_lock`；busy 不标记、下轮重试 | 只采集统一快照（资金流/新闻/涨停）→ 对齐校验 → 写 data-infra `sector_input_snapshot`；排序与催化研判由 WorkBuddy 自动化「板块排序 · 11:00 / 14:30」调用 `sector_order.py prepare/commit` 落 `sector_llm.json`；补跑窗口 15 分钟，超窗记 `missed` |
+| 板块快照采集 `sector-loop` | `background_sector_scheduler` → `sector_snapshot.collect` | 每 15 秒检查；时点 11:00 / 14:30 | 交易日且 `sector_schedule.enabled=true`（循环内热读） | `sector_schedule_state.json` 持久化去重 + `_collect_lock`；busy 不标记、下轮重试 | 只采集统一快照（资金流/新闻/涨停）→ 对齐校验 → 写 data-infra `sector_input_snapshot`；排序与催化研判由 WorkBuddy 自动化「板块排序 · 11:02 / 14:32」（错开 2 分钟等快照落盘）调用 `sector_order.py prepare/commit` 落 `sector_llm.json`；补跑窗口 15 分钟，超窗记 `missed` |
 
 ### 外部 LaunchAgent（macOS 开机自启）
 
@@ -793,7 +793,7 @@ A 股只在 09:30–11:30、13:00–15:00 评估；OKX 7×24 评估。参数在 
 - **输入**：① 31 行业资金/涨跌/趋势/位置（取自同一轮 `fund_flow.build(force_cache=True)`，**不含成分股 Top5**）；② 同轮回采的最近 48 小时新闻（同花顺 7x24 带 `field` 行业/概念标签与关联个股、东方财富快讯）；③ 当日盘中涨停原因、题材词频与涨停个股。新闻关联个股与涨停名单合并成候选池（最多 80 只，代码统一补市场前缀），名称与行业用成分股映射内部补全，不喂给模型。
 - **输出**：31 行业完整排名（1–31），每行业给方向（看多/中性/谨慎）、置信度、催化摘要、判断理由、风险。由 WorkBuddy 自动化产出，经 `sector_order.py commit` 校验 31 行业全覆盖、行业名一致、rank 1–31 不重复后原子写入 `sector_llm.json`（`source=workbuddy`）；校验失败保留上一份，页面自动回退规则观察分。
 - **排序决策**：WorkBuddy 排名与规则观察分并列展示；表格显示 `WorkBuddy 序 + 相对规则排名变化`（↑ 表示上调），展开行业可看催化/理由/风险与图1客观强度条、图2板内个股评分 Top10。
-- **调度（固定时点，盘中运行）**：交易日按 `sector_schedule.json` 在 **11:00 / 14:30** 采集统一快照（仅连续竞价时段 09:30-11:30 / 13:00-15:00），每时点当天只触发一次，状态写 `sector_schedule_state.json`；`catch_up_min`（默认 15 分钟）补跑最近一个到期时点。配套的 WorkBuddy 自动化「板块排序 · 11:00（WorkBuddy）」「板块排序 · 14:30（WorkBuddy）」在相同时点读快照做排序并落盘；若两者都缺失，页面回退规则分并提示「WorkBuddy 排序未生成」。配置可在 `sector_schedule.json` 修改，或调用 `GET/POST /api/sector/schedule` 热更新（无需重启）：
+- **调度（固定时点，盘中运行）**：交易日按 `sector_schedule.json` 在 **11:00 / 14:30** 采集统一快照（仅连续竞价时段 09:30-11:30 / 13:00-15:00），每时点当天只触发一次，状态写 `sector_schedule_state.json`；`catch_up_min`（默认 15 分钟）补跑最近一个到期时点。配套的 WorkBuddy 自动化「板块排序 · 11:02（WorkBuddy）」「板块排序 · 14:32（WorkBuddy）」顺延 2 分钟读已落盘的快照做排序并落盘（避免同分钟抢跑）；若两者都缺失，页面回退规则分并提示「WorkBuddy 排序未生成」。配置可在 `sector_schedule.json` 修改，或调用 `GET/POST /api/sector/schedule` 热更新（无需重启）：
   | 字段 | 含义 | 默认 |
   |---|---|---|
   | `enabled` | 总开关 | `true` |
@@ -939,7 +939,7 @@ python3 fetch_news.py              # 单次抓取消息并评分（--loop 在 se
 | `/api/monitor/mail/test` | POST | 发测试邮件 |
 | `/api/fundflow` | GET | 板块观察与盘前简报数据（含数据日期与定稿标记）；附带最近一次 AI 排序 `llm` 与板块/个股评分增强 `board`（`sectors` 图1 评分 + `leaders` 图2 板内排名，仅同数据日生效） |
 | `/api/fundflow/refresh` | POST | 手动刷新资金流（穿透缓存） |
-| `/api/sector/llm/refresh` | POST | 手动采集一轮对齐快照（不再调 DeepSeek）；排序由 WorkBuddy 11:00 / 14:30 自动化完成 |
+| `/api/sector/llm/refresh` | POST | 手动采集一轮对齐快照（不再调 DeepSeek）；排序由 WorkBuddy 11:02 / 14:32 自动化完成 |
 | `/api/sector/track` | GET | AI 排序快照的 T+1/3/5 回填命中率统计 `?days=60` |
 | `/api/short-term` | GET | 短线情绪候选（只读 data-infra 本地快照；`?refresh=1` 强制重排；生成时自动落库候选快照并回填 T+N，响应附紧凑 `tracking` 统计） |
 | `/api/short-term/track` | GET | 短线候选历史快照的 T+N 回填与命中率统计（`?days=60`，含最近快照候选明细与收益/超额） |
