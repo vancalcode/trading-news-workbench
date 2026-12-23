@@ -136,7 +136,7 @@ PORT=30111 WBN_TOKEN="$(cat .wbn_token.tmp)" python3 server.py
 [报价] 报价线程已启动（交易时段 60 秒）
 [个股] 个股盯盘线程已启动（A股，交易时段 5 分钟，报价/研判/预警/AI 同步）
 [盘前] 简报推送线程已启动（交易日 08:30）
-[板块排序] 定时采集+研判已启动（09:45, 10:00, 11:00, 13:10, 14:00, 14:45；当前启用）
+[板块采集] 定时统一快照采集已启动（11:00, 14:30；排序由 WorkBuddy 自动化完成）
 ```
 
 看到以上线程启动日志即说明调度已全部加载（启动后消息流会立即抓第一轮，不再有“首次报价完成”的预热步骤）。
@@ -478,7 +478,7 @@ A：升级 Cloudflare **Named Tunnel**（需账号 + 域名，把域名 NS 托�
 | 个股预警邮件队列 | `alerts._ensure_worker` / `_mail_worker` | 事件驱动（队列） | 有动作变化时 | 单工作线程 + `queue.Queue` | 汇总报告经 `notify.send` 推企微/邮件；`WB_ALERTS_DRY_RUN=1` 只打印 |
 | AI 建议 `ai-advice-round` / `pending` | `watchlist_view` 触发、`ai_advice.refresh` | 事件驱动（随自选股快照） | AI 建议开启 | `_refreshing` 非阻塞锁 + `_pending.asof` 补跑 | 仅订阅标的、数据门槛可操作时调 DeepSeek；同一快照只调一次；失败保留旧文本 |
 | 盘前简报 `premarket-loop` | `premarket_push.scheduler_loop` | 交易日 08:30（`fund_flow.premarket.push.time`），30 分钟补跑窗口 | `push.enabled=true` | `premarket_push_state.json` 同日去重 | 校验交易日、`data_date == 上一交易日`、`is_final` 后推企微/邮件；不满足拒绝推送 |
-| 板块排序 `sector-loop` | `background_sector_scheduler` → `llm_sector.refresh(force=True, collect_first=True)` | 每 15 秒检查；时点 09:45 / 10:00 / 11:00 / 13:10 / 14:00 / 14:45 | 交易日且 `sector_schedule.enabled=true`（循环内热读） | `sector_schedule_state.json` 持久化去重 + `_collect_lock` + `_refresh_lock`；busy 不标记、下轮重试 | 采集统一快照（资金流/新闻/涨停）→ 对齐校验 → AI 研判 → 写 `sector_llm.json` 并落库；补跑窗口 15 分钟，只补最近一个到期时点，超窗记 `missed` |
+| 板块快照采集 `sector-loop` | `background_sector_scheduler` → `sector_snapshot.collect` | 每 15 秒检查；时点 11:00 / 14:30 | 交易日且 `sector_schedule.enabled=true`（循环内热读） | `sector_schedule_state.json` 持久化去重 + `_collect_lock`；busy 不标记、下轮重试 | 只采集统一快照（资金流/新闻/涨停）→ 对齐校验 → 写 data-infra `sector_input_snapshot`；排序与催化研判由 WorkBuddy 自动化「板块排序 · 11:00 / 14:30」调用 `sector_order.py prepare/commit` 落 `sector_llm.json`；补跑窗口 15 分钟，超窗记 `missed` |
 
 ### 外部 LaunchAgent（macOS 开机自启）
 
@@ -516,7 +516,7 @@ A：升级 Cloudflare **Named Tunnel**（需账号 + 域名，把域名 NS 托�
 [报价] 报价线程已启动（交易时段 60 秒）
 [个股] 个股盯盘线程已启动（A股，交易时段 5 分钟，报价/研判/预警/AI 同步）
 [盘前] 简报推送线程已启动（交易日 08:30）
-[板块排序] 定时采集+研判已启动（09:45, 10:00, 11:00, 13:10, 14:00, 14:45；当前启用）
+[板块采集] 定时统一快照采集已启动（11:00, 14:30；排序由 WorkBuddy 自动化完成）
 ```
 
 若重复启动，第二个进程会打印：`[启动] 检测到已有实例在运行（.server.lock 被占用），本进程退出，不启动任何调度`。
@@ -763,7 +763,7 @@ A 股只在 09:30–11:30、13:00–15:00 评估；OKX 7×24 评估。参数在 
 
 在资金流与 AI 排序之外，补一套**纯客观评分**（不生成买卖建议，操作建议一律由 LLM 出）：
 
-**图1 · 板块评分（满分 100，再乘生命周期系数）**：3/5 日资金流强度 30 分、MA20/MA60 板块广度 30 分（成分股站上均线比例，防「少数股拉指数」）、3/5 日涨幅动量 15 分、资金/涨幅/广度变化 15 分、数据质量 10 分、新闻热度 ±4 分、人气拥挤最多扣 10 分、隔夜风险最多扣 10 分。生命周期按题材持续天数给启动 1.0 / 发酵 1.1 / 高潮 0.8 / 退潮 0.5 系数。结果随 `llm` 一起喂给 DeepSeek，并在点开行业的龙头表头展示强度、广度、拥挤与阶段。
+**图1 · 板块评分（满分 100，再乘生命周期系数）**：3/5 日资金流强度 30 分、MA20/MA60 板块广度 30 分（成分股站上均线比例，防「少数股拉指数」）、3/5 日涨幅动量 15 分、资金/涨幅/广度变化 15 分、数据质量 10 分、新闻热度 ±4 分、人气拥挤最多扣 10 分、隔夜风险最多扣 10 分。生命周期按题材持续天数给启动 1.0 / 发酵 1.1 / 高潮 0.8 / 退潮 0.5 系数。结果随统一快照一起供 WorkBuddy 排序读取，并在点开行业的龙头表头展示强度、广度、拥挤与阶段。
 
 **图2 · 板内选龙头（板内分位加权）**：5 日涨幅分位 20%、3 日涨幅分位 12%、5 日净流入排名 20%、净流入占成交额 12%、成交额分位 6% + 换手分位 6%、连续流入天数 8%、跑赢板块天数 6%、启动早晚 4%、持续领涨 4%、下跌修复 2%。硬门槛：5 日累计资金为正、至少 3 日流入、跑赢板块、强度靠前、资金领涨或容量中军、净流入占成交 ≥3%、非封板。按分数输出龙头/中军/弹性角色标签。成交额用**板内分位**而非绝对值，避免大市值股永久霸榜。
 
@@ -790,13 +790,13 @@ A 股只在 09:30–11:30、13:00–15:00 评估；OKX 7×24 评估。参数在 
 
 - **统一输入快照（解决时点错配）**：`sector_snapshot.py` 一轮采集把三类数据拉到同一时点，写进 data-infra `sector_input_snapshot`，各自记录真实采集时刻（资金流/新闻/涨停），统一 `asof`。三方采集时刻相差都在阈值内（默认 3 分钟）才标 `aligned=1`；**AI 只读 aligned=1 且未超龄的快照**（默认 20 分钟），从不再现场抓新闻。任一源失败则该源时刻留空 → `aligned=0`，留档但不研判。
 - **输入**：① 31 行业资金/涨跌/趋势/位置（取自同一轮 `fund_flow.build(force_cache=True)`，**不含成分股 Top5**）；② 同轮回采的最近 48 小时新闻（同花顺 7x24 带 `field` 行业/概念标签与关联个股、东方财富快讯）；③ 当日盘中涨停原因、题材词频与涨停个股。新闻关联个股与涨停名单合并成候选池（最多 80 只，代码统一补市场前缀），名称与行业用成分股映射内部补全，不喂给模型。
-- **输出**：① 31 行业完整排名（1–31），每行业给方向（看多/中性/谨慎）、置信度、催化摘要、判断理由、风险；② 全局 `top5_stocks`，从候选池中挑关联度最高的 5 只个股，每只给 `code/name/sector/relevance/role/why`。**个股只能来自候选池，模型不得编造代码、名称或行业**；无新闻支撑时催化必须写「无公开催化」。
-- **排序决策**：AI 排名即最终排名，规则分与规则排名保留作对照；表格显示 `AI 排名 + 相对规则排名变化`（↑ 表示 AI 上调），展开行业可看 AI 催化/理由/风险与本行业入选个股；页面顶部横幅展示关联个股 Top5，点名称看日 K。
-- **调度（固定时点，盘中运行）**：交易日按 `sector_schedule.json` 的固定时点采集+研判，默认 `09:45 / 10:00 / 11:00 / 13:10 / 14:00 / 14:45`（已移除午休 12:30；仅允许连续竞价时段 09:30-11:30 / 13:00-15:00）。每时点当天只触发一次，触发状态持久化到 `sector_schedule_state.json`；支持 `catch_up_min`（默认 15 分钟）补跑最近一个到期时点，上一轮仍在执行时不会重复调用 DeepSeek。配置全部可在 `sector_schedule.json` 修改，或调用 `GET/POST /api/sector/schedule` 热更新（无需重启）：
+- **输出**：31 行业完整排名（1–31），每行业给方向（看多/中性/谨慎）、置信度、催化摘要、判断理由、风险。由 WorkBuddy 自动化产出，经 `sector_order.py commit` 校验 31 行业全覆盖、行业名一致、rank 1–31 不重复后原子写入 `sector_llm.json`（`source=workbuddy`）；校验失败保留上一份，页面自动回退规则观察分。
+- **排序决策**：WorkBuddy 排名与规则观察分并列展示；表格显示 `WorkBuddy 序 + 相对规则排名变化`（↑ 表示上调），展开行业可看催化/理由/风险与图1客观强度条、图2板内个股评分 Top10。
+- **调度（固定时点，盘中运行）**：交易日按 `sector_schedule.json` 在 **11:00 / 14:30** 采集统一快照（仅连续竞价时段 09:30-11:30 / 13:00-15:00），每时点当天只触发一次，状态写 `sector_schedule_state.json`；`catch_up_min`（默认 15 分钟）补跑最近一个到期时点。配套的 WorkBuddy 自动化「板块排序 · 11:00（WorkBuddy）」「板块排序 · 14:30（WorkBuddy）」在相同时点读快照做排序并落盘；若两者都缺失，页面回退规则分并提示「WorkBuddy 排序未生成」。配置可在 `sector_schedule.json` 修改，或调用 `GET/POST /api/sector/schedule` 热更新（无需重启）：
   | 字段 | 含义 | 默认 |
   |---|---|---|
   | `enabled` | 总开关 | `true` |
-  | `times` | 固定采集+研判时点（仅连续竞价时段） | 上面 6 个 |
+  | `times` | 固定快照采集时点（仅连续竞价时段；WorkBuddy 排序自动化需同步） | `11:00 / 14:30` |
   | `catch_up_min` | 时点到期后的补跑窗口（分钟） | `15` |
   | `aligned_tol_min` | 三方采集时刻对齐阈值（分钟） | `3` |
   | `max_snap_age_min` | 快照最大可用年龄（分钟），超龄跳过 | `20` |
@@ -807,7 +807,7 @@ A 股只在 09:30–11:30、13:00–15:00 评估；OKX 7×24 评估。参数在 
   - 资金流：`force_cache=True` 穿透当日资金流/行情缓存重拉，不触发全量 backfill；其余时间 `fund_flow.json` 随评分任务 00:00/12:00 重建，前端每 2 分钟只读该文件。
   - 新闻：采集时增量抓同花顺 3 页 + 东财 2 页，按 id 去重入库，再读回 48 小时窗口；研判阶段只读库，不再现场抓。
   - 涨停：采集时用当日交易日盘中抓取涨停池（同花顺 `date=今日`），不再等盘后回填；盘后 `daily_backfill.py` 的 `emotion` 步骤仍照常回填历史。
-- **降级**：① 任一源失败 → 未对齐 → 跳过本轮研判（不调用 DeepSeek）；② 涨停 reason 盘中为空/滞后 → 用当日真实题材词频兜底（默认），不出个股时设 `limitup_fallback=skip`；③ DeepSeek 调用失败或输出校验失败 → 规则排序降级（页面标注「AI 不可用」）；④ 快照超龄 → 跳过。
+- **降级**：① 任一源失败 → 未对齐 → 跳过本轮采集；② 涨停 reason 盘中为空/滞后 → 用当日真实题材词频兜底（默认），不出个股时设 `limitup_fallback=skip`；③ WorkBuddy 排序自动化未运行或 `sector_order.py commit` 校验失败 → 保留上一份排序，当日无新排序时页面回退规则观察分并标注「WorkBuddy 排序未生成」；④ 快照超龄 → 跳过。
 - **手动入口**：点「✦ AI 研判」或 `python3 llm_sector.py refresh --force` 都是「立即采一轮 + 研判」；`POST /api/sector/snapshot/collect` 只采集不研判（审计/调试）；`python3 sector_snapshot.py collect` 等价 CLI。
 - **落库验证**：每次成功研判写入 data-infra `sector_judgement(_item)`（快照只追加，表头 `top5_stocks_json` 保存当日个股 Top5，旧库自动加列），工作台刷新时自动回填 T+1/3/5 收益（行业等权，基准为 31 行业等权平均）；`/api/sector/track` 可查 AI Top5 与规则 Top5 的平均超额、胜率，以及 AI 上调/下调组的表现。个股 Top5 暂未纳入收益回填。
 - **新闻源**：同花顺 7x24 已同时接入工作台消息流（`fetch_news.py`），行业催化明细走 data-infra 新闻表（标签更完整）。
@@ -938,7 +938,7 @@ python3 fetch_news.py              # 单次抓取消息并评分（--loop 在 se
 | `/api/monitor/mail/test` | POST | 发测试邮件 |
 | `/api/fundflow` | GET | 板块观察与盘前简报数据（含数据日期与定稿标记）；附带最近一次 AI 排序 `llm` 与板块/个股评分增强 `board`（`sectors` 图1 评分 + `leaders` 图2 板内排名，仅同数据日生效） |
 | `/api/fundflow/refresh` | POST | 手动刷新资金流（穿透缓存） |
-| `/api/sector/llm/refresh` | POST | 触发一次 AI 板块排序（DeepSeek + 落库 data-infra），返回完整排名 |
+| `/api/sector/llm/refresh` | POST | 手动采集一轮对齐快照（不再调 DeepSeek）；排序由 WorkBuddy 11:00 / 14:30 自动化完成 |
 | `/api/sector/track` | GET | AI 排序快照的 T+1/3/5 回填命中率统计 `?days=60` |
 | `/api/short-term` | GET | 短线情绪候选（只读 data-infra 本地快照；`?refresh=1` 强制重排；生成时自动落库候选快照并回填 T+N，响应附紧凑 `tracking` 统计） |
 | `/api/short-term/track` | GET | 短线候选历史快照的 T+N 回填与命中率统计（`?days=60`，含最近快照候选明细与收益/超额） |
