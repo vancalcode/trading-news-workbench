@@ -50,3 +50,12 @@ logs/run/
 deep_analysis.json
 llm_monitor/deep_analysis_history.jsonl
 external_context.json
+
+# 板块盘中检查与行情快照运行期产物
+fund_flow_quotes.json
+sector_noon_news.json
+sector_close_check.json
+sector_intraday_state.json
+
+# iFinD 概念成分原始 CSV（临时导出）
+concept_ifind_raw/
