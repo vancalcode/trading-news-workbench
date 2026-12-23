@@ -443,6 +443,22 @@
   .short-tag{display:inline-block;margin:1px 3px 1px 0;padding:1px 5px;border-radius:7px;background:var(--purple-bg);color:var(--purple);font-size:9px}
   .short-empty{padding:22px;text-align:center;color:var(--muted);font-size:11px}
   .short-sub{font-weight:400;color:var(--muted);font-size:10px;margin-left:4px}
+  .screen-main{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:8px}
+  .screen-main-card{border:1px solid var(--line);background:var(--surface-2);border-radius:8px;padding:8px 10px;min-width:0}
+  .screen-main-card b{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-size:11.5px;color:var(--primary)}
+  .screen-main-card b em{font-style:normal;font-weight:700;font-size:10px;color:var(--orange);font-variant-numeric:tabular-nums}
+  .screen-main-card span{display:block;font-size:9.5px;color:var(--muted);margin-top:3px;line-height:1.45}
+  .screen-level{font-variant-numeric:tabular-nums}
+  .screen-level small{display:block;font-size:9px;color:var(--muted)}
+  .screen-modes{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2)}
+  .screen-mode{border:0;background:transparent;color:var(--muted);font-size:10px;padding:4px 10px;border-radius:7px;cursor:pointer;font-family:inherit}
+  .screen-mode.on{background:var(--primary);color:#fff}
+  .screen-chips{display:flex;gap:6px;overflow:auto;padding-top:8px}
+  .screen-chip{flex:none;display:flex;align-items:baseline;gap:5px;border:1px solid var(--line);background:var(--surface-2);border-radius:8px;padding:4px 8px;font-size:9.5px;color:var(--muted);white-space:nowrap}
+  .screen-chip b{color:var(--text);font-weight:700}
+  .screen-chip.pass{border-color:var(--red);background:var(--red-bg)}
+  .screen-chip.pass b{color:var(--red)}
+  .screen-chip.on{color:var(--red)}
   .short-track-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
   .short-track-card{border:1px solid var(--line);background:var(--surface-2);border-radius:8px;padding:8px 10px}
   .short-track-card h4{margin:0 0 6px;font-size:10.5px;color:var(--primary);display:flex;justify-content:space-between;gap:6px}
@@ -552,6 +568,25 @@
   .ai-panel-t{font-size:10.5px;font-weight:600;color:var(--primary);margin-bottom:4px}
   .ai-panel-row{font-size:10.5px;color:#3d4a5c;line-height:1.6}
   .ai-panel-row b{color:var(--primary)}
+  .ff-mainline{font-size:11px;color:var(--primary);padding:8px 16px;border-bottom:1px solid var(--line);background:var(--surface-2);line-height:1.5}
+  .ff-mainline b{color:var(--accent)}
+  .sector-track{padding:14px 16px 6px;border-top:1px solid var(--line)}
+  .sector-track h3{margin:0 0 10px;font-size:12px;color:var(--primary);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .sector-track h3 span{font-weight:400;font-size:10px;color:var(--muted)}
+  .sector-track .st-slot{display:inline-flex;gap:4px;margin-left:auto}
+  .sector-track .st-slot button{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:2px 9px;font-size:10px;color:var(--muted);cursor:pointer}
+  .sector-track .st-slot button.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+  .sector-track .st-table{width:100%;border-collapse:collapse;font-size:10.5px;margin-top:10px}
+  .sector-track .st-table th{text-align:left;color:var(--muted);font-weight:600;padding:5px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+  .sector-track .st-table td{padding:5px 6px;border-bottom:1px dashed var(--line);vertical-align:middle}
+  .sector-track .st-sub{font-size:10px;color:var(--muted);margin:12px 0 2px;font-weight:600}
+  .sector-track .st-cal{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
+  .sector-track .st-cal>div{border:1px solid var(--line);background:var(--surface-2);border-radius:6px;padding:6px 8px;font-size:10px;color:var(--muted)}
+  .sector-track .st-cal b{display:block;color:var(--primary);font-size:11px;font-variant-numeric:tabular-nums}
+  .sector-track .st-intraday{margin:0 0 8px;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--surface-2);font-size:10.5px;line-height:1.6;color:var(--muted)}
+  .sector-track .st-intraday b{color:var(--primary)}
+  .sector-track .st-intraday .warn{color:#a32b1e}
+  @media(max-width:720px){.sector-track .st-cal{grid-template-columns:repeat(2,1fr)}}
   .ff-name.clickable{cursor:pointer;user-select:none;color:var(--primary)}
   .ff-name.clickable:hover{color:var(--accent)}
   .ff-name .caret{display:inline-block;width:12px;color:var(--muted);font-size:9px;transition:transform .15s}
@@ -932,6 +967,10 @@
         <span class="ic"><svg viewBox="0 0 24 24"><path d="M4 20h16"/><rect x="6" y="11" width="3" height="6" rx=".6"/><rect x="11" y="7" width="3" height="10" rx=".6"/><rect x="16" y="4" width="3" height="13" rx=".6"/></svg></span>
         <span class="sb-label">板块观察</span>
       </a>
+      <a class="sb-item" data-tab="screen" data-tip="个股筛选">
+        <span class="ic"><svg viewBox="0 0 24 24"><path d="M4 5h16l-6 8v6l-4-2v-4z"/></svg></span>
+        <span class="sb-label">个股筛选</span>
+      </a>
       <a class="sb-item" data-tab="short" data-tip="短线机会">
         <span class="ic"><svg viewBox="0 0 24 24"><path d="M4 18h4l3-5 3 2 5-8"/><path d="M15 7h4v4"/><circle cx="7" cy="18" r="1"/></svg></span>
         <span class="sb-label">短线机会</span>
@@ -1159,11 +1198,39 @@
             </div>
           </div>
           <div class="sector-summary" id="ffSummary"></div>
+          <div class="ff-mainline" id="ffMainLine" hidden></div>
           <div class="ff-body" id="ffBody">
             <div class="mon-empty">板块数据加载中…</div>
           </div>
+          <div class="sector-track" id="sectorTrack" hidden></div>
         </div>
       </section><!-- /pane-fund -->
+
+      <!-- ===== 个股筛选 ===== -->
+      <section class="tab-pane" id="pane-screen">
+        <div class="short-panel">
+          <div class="short-bar">
+            <h2><i></i>个股筛选 <span class="quality-chip" id="screenGate">数据加载中</span></h2>
+            <div class="screen-modes" id="screenModes">
+              <button class="screen-mode on" data-mode="concept">概念主题</button>
+              <button class="screen-mode" data-mode="industry">行业</button>
+            </div>
+            <div class="short-meta" id="screenMeta">—</div>
+            <button class="btn" id="screenRefreshBtn">↻ 重新筛选</button>
+          </div>
+          <div class="short-mood" id="screenMood"><div class="short-mood-cell"><small>市场阶段</small><b>加载中</b></div></div>
+          <div class="short-warning" id="screenWarning" hidden></div>
+          <div class="short-sec">
+            <div class="short-sec-title" id="screenMainTitle">主线概念</div>
+            <div class="screen-main" id="screenMain"><div class="short-empty">主线加载中…</div></div>
+            <div class="screen-chips" id="screenThemes" hidden></div>
+          </div>
+          <div class="short-sec">
+            <div class="short-sec-title">候选名单 <span class="short-sub" id="screenCount"></span></div>
+            <div class="short-table-wrap" id="screenCandidates"><div class="short-empty">候选加载中…</div></div>
+          </div>
+        </div>
+      </section><!-- /pane-screen -->
 
       <!-- ===== 短线机会 ===== -->
       <section class="tab-pane" id="pane-short">
@@ -1340,6 +1407,7 @@ const TABS={
   stock:{title:"持仓盯盘",sub:"我的持仓 · 动作建议 / 盈亏 / 仓位 同一时点"},
   fund:{title:"板块观察",sub:"资金趋势 · 观察状态 · 个股机会"},
   short:{title:"短线机会",sub:"市场情绪 + 热点概念 + 板块机会 + 个股资金，筛出后排观察名单"},
+  screen:{title:"个股筛选",sub:"情绪阶段 + 主线概念/行业 + 板内载体，筛出 3~5 只候选与关键位"},
   premarket:{title:"盘前简报",sub:"盘前 3 分钟：关注板块 / 异动个股 / 风险提示"}
 };
 function switchTab(name){
@@ -1354,6 +1422,7 @@ function switchTab(name){
   try{ history.replaceState(null,"",location.pathname+location.search+"#"+name); }catch(e){}
   const app=document.getElementById("app");
   if(app){ app.classList.remove("sb-open"); app.classList.toggle("no-top-title", name!=="news"); }
+  if(name==="screen" && typeof loadStockScreen==="function") loadStockScreen();
   window.scrollTo({top:0,behavior:"smooth"});
 }
 document.getElementById("sbNav").addEventListener("click",e=>{
@@ -3036,11 +3105,17 @@ function renderStockTable(s){
     }).join("")}</tbody></table>
   </div>`:'<div class="stk-empty">暂无符合评分门槛的板内个股</div>';
   const ai=s._llm;
+  const extraRows=[];
+  if(ai&&ai.trigger) extraRows.push(`<div class="ai-panel-row"><b>触发</b>：${escHtml(ai.trigger)}</div>`);
+  if(ai&&ai.invalidation) extraRows.push(`<div class="ai-panel-row"><b>失效</b>：${escHtml(ai.invalidation)}</div>`);
+  if(ai&&ai.horizon) extraRows.push(`<div class="ai-panel-row"><b>周期</b>：${escHtml(ai.horizon)}</div>`);
+  if(ai&&ai.veto) extraRows.push(`<div class="ai-panel-row"><b>风控否决</b>：${escHtml(ai.veto)}</div>`);
   const aiHtml=ai?`<div class="ai-panel">
-    <div class="ai-panel-t">WorkBuddy 研判 · ${escHtml(ai.direction||"中性")}${ai.confidence!=null?" · 置信度 "+Number(ai.confidence).toFixed(0):""} · 规则第 ${ai.rule_rank} 名 → WorkBuddy 第 ${ai.llm_rank} 名</div>
+    <div class="ai-panel-t">WorkBuddy 研判 · ${escHtml(ai.direction||"中性")}${ai.confidence!=null?" · 置信度 "+Number(ai.confidence).toFixed(0):""} · 规则第 ${ai.rule_rank} 名 → WorkBuddy 第 ${ai.llm_rank} 名${ai.llm_raw_rank&&ai.llm_raw_rank!==ai.llm_rank?"（模型原提第 "+ai.llm_raw_rank+"）":""}</div>
     <div class="ai-panel-row"><b>催化</b>：${escHtml(ai.catalyst||"—")}</div>
     <div class="ai-panel-row"><b>理由</b>：${escHtml(ai.reason||"—")}</div>
     <div class="ai-panel-row"><b>风险</b>：${escHtml(ai.risk||"—")}</div>
+    ${extraRows.join("")}
   </div>`:"";
   return aiHtml+leaderHtml;
 }
@@ -3172,12 +3247,17 @@ function renderFundFlow(d){
   }else{
     d.sectors.forEach(s=>{s._llm=null;});
   }
+  const mlEl=document.getElementById("ffMainLine");
+  if(mlEl){
+    const ml=sectorLlm&&sectorLlm.main_line?sectorLlm.main_line:"";
+    mlEl.hidden=!ml; mlEl.innerHTML=ml?`<b>主线</b> ${escHtml(ml)}`:"";
+  }
   document.getElementById("ffUpd").textContent="更新 "+(d.updated_at||"").slice(5);
   const quality=d.data_quality||{};
   const Q_NAME={flow:"资金流快照",quotes:"行情快照",industry_map:"行业分类",local_price:"板块涨跌"};
   const delayed=Object.entries(quality).filter(([,v])=>v.status!=="fresh").map(([k])=>Q_NAME[k]||k);
   const qualityUnknown=Object.keys(quality).length===0;
-  const dateLabel="数据 "+(d.data_date||"—")+(d.is_final?" · 收盘定稿":" · 盘中快照");
+  const dateLabel="数据 "+(d.data_date||"—")+(d.is_final?" · 收盘定稿":" · 盘中快照")+" · 采集 "+((d.updated_at||"").slice(11,16)||"—");
   const dateEl=document.getElementById("ffDataDate");
   dateEl.textContent=dateLabel+(delayed.length?" · 数据源延迟":(qualityUnknown?" · 来源状态未知":""));
   dateEl.title=delayed.length?"状态异常："+delayed.join("、"):(qualityUnknown?"本次接口未返回来源质量状态":"数据源状态正常");
@@ -3252,6 +3332,13 @@ document.addEventListener("click",function(e){
     renderFundFlow(fundFlowCache);
     return;
   }
+  // 0. 排序复盘时点切换
+  const slotBtn=t.closest("[data-stslot]");
+  if(slotBtn){
+    sectorTrackSlot=slotBtn.getAttribute("data-stslot")||"am";
+    loadSectorTrack();
+    return;
+  }
   // 0. 观察状态 -> 位置研判弹窗（按排序后索引取）
   const posTag=t.closest("[data-pos]");
   if(posTag && fundFlowCache){
@@ -3310,10 +3397,78 @@ async function loadFundFlow(){
     const d=await r.json();
     renderPremarketBrief(d);
     renderFundFlow(d);
+    loadSectorTrack();
   }catch(e){
     const box=document.getElementById("pmBrief");
     if(box&&!fundFlowCache) box.innerHTML='<div class="pm-empty">盘前简报加载失败，稍后自动重试</div>';
   }
+}
+let sectorTrackCache=null, sectorTrackSlot="am";
+async function loadSectorTrack(){
+  try{
+    const r=await fetch("/api/sector/track?days=90&slot="+sectorTrackSlot);
+    const d=await r.json();
+    renderSectorTrack(d);
+  }catch(e){
+    const box=document.getElementById("sectorTrack"); if(box){box.hidden=false;box.innerHTML='<div class="short-empty">排序复盘加载失败</div>';}
+  }
+}
+function renderSectorTrack(d){
+  const box=document.getElementById("sectorTrack"); if(!box) return;
+  if(!d||d.ok===false){ box.hidden=true; return; }
+  box.hidden=false; sectorTrackCache=d;
+  const used=d.slot||"am";
+  const cc=d.close_check, nn=d.noon_news;
+  const latestTrade=((d.recent||[]).slice(-1)[0]||{}).trade_date||"";
+  let intraHtml="";
+  if(cc&&cc.ok&&(!latestTrade||cc.trade_date===latestTrade)){
+    const al=(cc.alerts||[]);
+    intraHtml+=`<div class="st-intraday"><b>尾盘复核 ${escHtml((cc.updated_at||"").slice(11,16))}</b> · 14:30 Top5：${escHtml((cc.prev_top5||[]).join("、")||"—")} → 当前规则 Top5：${escHtml((cc.now_top5||[]).join("、")||"—")}`+
+      (al.length?`<br>${al.map(a=>`<span class="${a.level==="warn"?"warn":""}">${a.level==="warn"?"⚠":"·"} ${escHtml(a.name)}：${escHtml(a.reason)}</span>`).join("；")}`:`<br>尾盘资金/趋势未触发预警`)+`</div>`;
+  }else if(cc&&cc.error&&cc.trade_date&&(!latestTrade||cc.trade_date===latestTrade)){
+    intraHtml+=`<div class="st-intraday">尾盘复核：${escHtml(cc.error)}</div>`;
+  }
+  if(nn&&nn.ok&&(!latestTrade||nn.trade_date===latestTrade)){
+    const hits=nn.hits||[];
+    intraHtml+=`<div class="st-intraday"><b>午间消息 ${escHtml((nn.updated_at||"").slice(11,16))}</b> · 11:30 后新增 ${Number(nn.count||0)} 条`+
+      (hits.length?`<br>${hits.slice(0,5).map(h=>`· ${escHtml(h.t)} ${escHtml(h.title)}（${escHtml((h.watch||[]).join("、"))}）`).join("<br>")}`:`<br>未发现与当前 Top5/回避行业直接相关的新增消息`)+`</div>`;
+  }
+  const slotLabel={am:"11:00 档",pm:"14:30 档",all:"全部"};
+  const slotBtns=["am","pm"].map(k=>`<button data-stslot="${k}" class="${used===k?"on":""}">${slotLabel[k]}</button>`).join("");
+  const hs=d.horizons||{};
+  const keys=Object.keys(hs).sort((a,b)=>Number(a)-Number(b));
+  if(!keys.length){
+    box.innerHTML=`<h3>排序复盘 <span>已记录 ${Number(d.judgements||0)} 份研判，等待后续交易日收盘回填</span><div class="st-slot">${slotBtns}</div></h3>`;
+    return;
+  }
+  const fmtEx=(v)=>v==null?"—":`<b class="${clsOf(v)}">${v>=0?"+":""}${Number(v).toFixed(2)}%</b>`;
+  const cards=keys.map(h=>{
+    const x=hs[h], t5=x.llm_top5||{}, r5=x.rule_top5||{}, ls=x.long_short||{}, ic=x.rank_ic||{};
+    const row=(label,agg)=>`<div class="short-track-row"><span>${label}${agg.n?" · "+agg.n+" 条":""}</span><span>胜率 <b>${agg.win_rate==null?"—":Number(agg.win_rate).toFixed(0)+"%"}</b> · 超额 ${fmtEx(agg.avg_excess)}</span></div>`;
+    const icTxt=ic.mean==null?"—":`${Number(ic.mean).toFixed(2)}${ic.positive_rate!=null?" ("+Number(ic.positive_rate).toFixed(0)+"%)":""}`;
+    const lsTxt=ls.mean==null?"—":`${ls.mean>=0?"+":""}${Number(ls.mean).toFixed(2)}%`;
+    return `<div class="short-track-card"><h4>T+${h} <span>IC ${icTxt} · 多空 ${lsTxt}</span></h4>${row("WorkBuddy Top5",t5)}${row("规则 Top5",r5)}${row("WorkBuddy Top10",x.llm_top10||{})}</div>`;
+  }).join("");
+  // 校准（取第一个 horizon）：置信度分组
+  const h1=hs[keys[0]]||{};
+  const cal=h1.calibration||{};
+  const calKeys=Object.keys(cal);
+  const calHtml=calKeys.length?`<div class="st-sub">置信度校准（T+${keys[0]}，Top10 内）</div><div class="st-cal">${calKeys.map(k=>{
+    const a=cal[k]; return `<div>置信度 ${escHtml(k)}<b>${a.n?`${a.avg_excess==null?"—":(a.avg_excess>=0?"+":"")+Number(a.avg_excess).toFixed(2)+"%"} · 胜率 ${a.win_rate==null?"—":Number(a.win_rate).toFixed(0)+"%"}`:"—"}</b></div>`;
+  }).join("")}</div>`:"";
+  // 最近研判
+  const recent=(d.recent||[]).slice().reverse().slice(0,8);
+  const rows=recent.map(r=>{
+    const ex=r.llm_top5_excess||{};
+    const exTxt=keys.filter(h=>ex[h]!=null).map(h=>`T+${h} <span class="${clsOf(ex[h])}">${ex[h]>=0?"+":""}${Number(ex[h]).toFixed(2)}%</span>`).join(" · ")||"待回填";
+    const tv=r.turnover==null?"—":Number(r.turnover).toFixed(1);
+    return `<tr><td>${escHtml((r.asof||r.trade_date||"").slice(5,16))}</td><td>${slotLabel[r.slot]||r.slot||"—"}</td><td>${escHtml((r.top5||[]).join("、")||"—")}</td><td>${exTxt}</td><td>${tv}</td><td style="max-width:220px;color:var(--muted)">${escHtml(r.main_line||"—")}</td></tr>`;
+  }).join("");
+  box.innerHTML=`<h3>排序复盘 <span>${Number(d.judgements||0)} 份 · 入场=信号后首个收盘 · 基准=31行业等权</span><div class="st-slot">${slotBtns}</div></h3>${intraHtml}
+    <div class="short-track-stats">${cards}</div>
+    ${calHtml}
+    <div class="st-sub">最近研判（${slotLabel[used]||used}）</div>
+    <table class="st-table"><thead><tr><th>信号时刻</th><th>时点</th><th>WorkBuddy Top5</th><th>Top5 超额</th><th>换手</th><th>主线</th></tr></thead><tbody>${rows||'<tr><td colspan="6" style="color:var(--muted)">暂无</td></tr>'}</tbody></table>`;
 }
 function renderShortTerm(d){
   const gate=document.getElementById("shortGate"), meta=document.getElementById("shortMeta");
@@ -3362,6 +3517,104 @@ function renderShortTerm(d){
   }).join("")}</tbody></table>`;
 }
 function fmtPct(v){ return v==null?"—":((Number(v)>=0?"+":"")+Number(v).toFixed(2)+"%"); }
+let _screenMode="concept";
+function renderStockScreen(d){
+  const gate=document.getElementById("screenGate"), meta=document.getElementById("screenMeta");
+  const g=d.gate||{}, mood=d.market||{}, breadth=mood.breadth||{}, concept=d.mode==="concept";
+  if(gate){
+    const ok=!!g.ok;
+    gate.textContent=(ok?"可出手":"停手")+" · "+(g.stage||mood.stage||"—");
+    gate.className="quality-chip "+(ok?"warn":"bad");
+    gate.title=g.reason||"";
+  }
+  if(meta) meta.textContent=`数据 ${d.data_date||"—"} · ${d.candidate_count||0} 只 · 更新 ${(d.updated_at||"").slice(11,19)||"—"}`;
+  const title=document.getElementById("screenMainTitle"); if(title) title.textContent=concept?"主线概念":"主线行业";
+  const moodBox=document.getElementById("screenMood");
+  if(moodBox){
+    const cap=mood.position_cap==null?"—":Math.round(Number(mood.position_cap)*100)+"%";
+    const cells=[
+      ["市场阶段",mood.stage||"数据缺失",g.ok?"信号放行":"信号停手"],
+      ["强度轴",mood.strength==null?"—":Number(mood.strength).toFixed(1),"涨停 / 梯队 / 晋级"],
+      ["赚钱效应",mood.effect==null?"—":Number(mood.effect).toFixed(1),"昨日涨停 / 首板溢价"],
+      ["市场广度",breadth.limit_up==null?"—":`涨停 ${breadth.limit_up} · 跌停 ${breadth.limit_down}`,`炸板 ${breadth.broken_rate??"—"}% · 最高 ${breadth.max_boards??"—"} 板`],
+      ["仓位上限",cap,`${mood.strength==null?"":Number(mood.strength).toFixed(1)} 强度`]
+    ];
+    moodBox.innerHTML=cells.map(c=>`<div class="short-mood-cell"><small>${escHtml(c[0])}</small><b>${escHtml(String(c[1]))}</b><span>${escHtml(String(c[2]))}</span></div>`).join("");
+  }
+  const warning=document.getElementById("screenWarning");
+  const warns=(d.warnings||[]).filter(Boolean);
+  if(warning){warning.hidden=!warns.length;warning.textContent=warns.length?"数据提示："+warns.join("；"):"";}
+  const mainBox=document.getElementById("screenMain");
+  if(mainBox){
+    const list=d.main_sectors||[];
+    if(!list.length){
+      mainBox.innerHTML=`<div class="short-empty">${g.ok?(concept?"当日没有满足条件的主线概念":"当日没有满足条件的主线行业"):"情绪未放行："+(g.reason||"等待下一交易日")}</div>`;
+    }else if(concept){
+      mainBox.innerHTML=list.map(s=>`<div class="screen-main-card"><b>${escHtml(s.name)}<em>强度 ${Number(s.score||0).toFixed(1)}</em></b><span>涨幅 ${Number(s.pct_change||0)>=0?"+":""}${Number(s.pct_change||0).toFixed(2)}% · 主力 ${s.main_net_yi>=0?"+":""}${Number(s.main_net_yi||0).toFixed(1)}亿 · 占成交 ${Number(s.flow_ratio||0).toFixed(1)}%</span><span>涨 ${s.up||0} / 跌 ${s.down||0} · 龙头 ${escHtml(s.leader_name||"—")} ${Number(s.leader_pct||0)>=0?"+":""}${Number(s.leader_pct||0).toFixed(1)}%</span></div>`).join("");
+    }else{
+      mainBox.innerHTML=list.map(s=>`<div class="screen-main-card"><b>${escHtml(s.name)}<em>强度 ${s.score==null?"—":Number(s.score).toFixed(1)}</em></b><span>主力 ${s.today_main_yi>=0?"+":""}${Number(s.today_main_yi||0).toFixed(2)}亿 · 位置 ${s.pos_pct==null?"—":Number(s.pos_pct).toFixed(0)+"%"}</span><span>${escHtml(s.lifecycle||"—")} · 20日宽度 ${s.breadth_ma20==null?"—":Number(s.breadth_ma20).toFixed(0)+"%"}</span></div>`).join("");
+    }
+  }
+  const themes=document.getElementById("screenThemes");
+  if(themes){
+    const board=d.theme_board||[];
+    if(concept && board.length){
+      themes.hidden=false;
+      themes.innerHTML=board.map(b=>`<span class="screen-chip ${b.passed?"pass":""}" title="${escHtml((b.fails||[]).join("；"))}"><b>${escHtml(b.name)}</b>${Number(b.pct_change||0)>=0?"+":""}${Number(b.pct_change||0).toFixed(2)}% · 主力${Number(b.main_net_yi||0)>=0?"+":""}${Number(b.main_net_yi||0).toFixed(1)}亿</span>`).join("");
+    }else{ themes.hidden=true; themes.innerHTML=""; }
+  }
+  const box=document.getElementById("screenCandidates"), rows=d.candidates||[];
+  const cnt=document.getElementById("screenCount"); if(cnt) cnt.textContent=rows.length?rows.length+" 只":"";
+  if(!box) return;
+  if(!rows.length){box.innerHTML=`<div class="short-empty">${g.ok?"当日没有符合条件的候选":"情绪未放行，空仓等待"}</div>`;return;}
+  const px=v=>v==null?"—":Number(v).toFixed(2);
+  const col=concept?"主线概念":"主线行业";
+  box.innerHTML=`<table class="short-table"><thead><tr><th>个股</th><th>角色</th><th>评分</th><th>${col}</th><th>当日</th><th>近5日</th><th>5日主力</th><th>现价</th><th title="回踩不破的参考买点：max(EMA20, MA5)，高于现价取现价">入场</th><th title="收盘跌破视为逻辑失效：min(EMA20, 20日最低收盘)">止损</th><th title="20日最高收盘，已在高点则按 1R 测算">止盈</th><th>成交额/换手</th></tr></thead><tbody>${rows.map(s=>{
+    const p=Number(s.price)||0, en=Number(s.entry)||0, sl=Number(s.stop_loss)||0, tp=Number(s.take_profit)||0;
+    const rr=(en>sl && tp>en)?((tp-en)/(en-sl)).toFixed(1):null;
+    const hitEntry=(en && p && en<p*0.998);
+    return `<tr><td><span class="short-stock" data-kline="${escHtml(s.code)}" data-kn="${escHtml(s.name)}" data-kp="${p}" data-kc="${Number(s.change)||0}">${escHtml(s.name)} · ${escHtml(s.code)}</span></td>
+      <td><span class="leader-role ${s.role==="龙头"?"long":""}">${escHtml(s.role||"—")}</span><br><span style="font-size:9px;color:var(--muted)">#${Number(s.sector_rank)||"—"}</span></td>
+      <td><span class="opp-badge wait">${Number(s.score||0).toFixed(1)}</span></td>
+      <td>${escHtml(s.industry||"—")}</td>
+      <td class="${clsOf(Number(s.change||0))}">${fmtPct(s.change)}</td>
+      <td class="${clsOf(Number(s.return_5d||0))}">${fmtPct(s.return_5d)}</td>
+      <td>${fmtYi(Number(s.flow5_yi||0))}</td>
+      <td>${px(p)}</td>
+      <td class="screen-level" title="${hitEntry?"低于现价，等回踩":"高于现价，按现价"}">${px(s.entry)}${hitEntry?"<small>等回踩</small>":""}</td>
+      <td class="screen-level">${px(s.stop_loss)}</td>
+      <td class="screen-level">${px(s.take_profit)}${rr?`<small>盈亏比 ${rr}</small>`:""}</td>
+      <td>${Number(s.amount_yi||0).toFixed(2)} 亿 / ${Number(s.turnover||0).toFixed(1)}%</td></tr>`;
+  }).join("")}</tbody></table>`;
+}
+async function loadStockScreen(force=false){
+  try{
+    const qs=new URLSearchParams({mode:_screenMode}); if(force) qs.set("refresh","1");
+    const r=await fetch("/api/stock-screen?"+qs.toString());
+    const d=await r.json();
+    if(!r.ok||d.ok===false) throw new Error(d.error||"http "+r.status);
+    renderStockScreen(d);
+  }catch(e){
+    const gate=document.getElementById("screenGate"); if(gate){gate.textContent="数据不可用";gate.className="quality-chip bad";}
+    const box=document.getElementById("screenCandidates"); if(box) box.innerHTML=`<div class="short-empty">个股筛选加载失败：${escHtml(e.message||"未知错误")}</div>`;
+  }
+}
+document.querySelectorAll("#screenModes .screen-mode").forEach(btn=>btn.addEventListener("click",function(){
+  const m=this.dataset.mode; if(m===_screenMode) return;
+  _screenMode=m;
+  document.querySelectorAll("#screenModes .screen-mode").forEach(b=>b.classList.toggle("on",b===this));
+  loadStockScreen();
+}));
+document.getElementById("screenRefreshBtn").addEventListener("click",async function(){
+  const btn=this; if(btn.disabled) return;
+  setBtnBusy(btn,true,"筛选中…");
+  try{ await loadStockScreen(true); }
+  finally{ setBtnBusy(btn,false); }
+});
+setInterval(()=>{
+  const pane=document.getElementById("pane-screen");
+  if(pane && pane.classList.contains("on")) loadStockScreen();
+}, 120000);
 function renderShortTrack(d){
   const statsBox=document.getElementById("shortTrackStats"), histBox=document.getElementById("shortTrackHistory");
   if(!statsBox) return;

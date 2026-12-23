@@ -203,7 +203,7 @@ def background_sector_scheduler():
         runlog.log_event("sector", "scheduler", event="startup", trigger="startup",
                          input={"enabled": bool(_scfg.get("enabled")), "times": _scfg.get("times"),
                                 "catch_up_min": _scfg.get("catch_up_min"),
-                                "check_interval_seconds": 15})
+                                "check_interval_seconds": 5})
     except Exception:
         pass
     while True:
@@ -212,7 +212,7 @@ def background_sector_scheduler():
             cfg = sector_schedule.load()
             now = datetime.now()
             if not cfg.get("enabled") or not sector_schedule.is_trading_day(now):
-                time.sleep(15)
+                time.sleep(5)
                 continue
             today = now.strftime("%Y-%m-%d")
             state = sector_schedule.load_state(today)
@@ -260,7 +260,7 @@ def background_sector_scheduler():
         except Exception as e:
             print(f"[板块排序] 调度检查失败: {type(e).__name__} {e}")
             runlog.log_exception("sector", "scheduler", e, trigger="scheduler")
-        time.sleep(15)
+        time.sleep(5)
 
 
 # ---------- 路由 ----------
@@ -438,11 +438,20 @@ def api_sector_schedule():
 
 @app.route("/api/sector/track")
 def api_sector_track():
-    """AI 排序快照的 T+N 回填命中率统计（读 data-infra）。"""
+    """AI 排序快照的 T+N 回填命中率统计（读 data-infra）。slot: am（默认）/pm/all。"""
     try:
         import llm_sector
         days = int(request.args.get("days") or 60)
-        return jsonify(llm_sector.track_summary(days=days))
+        slot = (request.args.get("slot") or "am").lower()
+        res = llm_sector.track_summary(days=days, slot=slot)
+        for key, fn in (("noon_news", "sector_noon_news.json"),
+                        ("close_check", "sector_close_check.json")):
+            try:
+                with open(os.path.join(BASE, fn), "r", encoding="utf-8") as f:
+                    res[key] = json.load(f)
+            except Exception:
+                res[key] = None
+        return jsonify(res)
     except Exception as e:
         return jsonify({"ok": False, "error": f"{type(e).__name__}: {e}"}), 500
 
@@ -464,6 +473,20 @@ def api_short_term_track():
         import short_term
         days = int(request.args.get("days") or 60)
         return jsonify(short_term.track_summary(days=days))
+    except Exception as e:
+        return jsonify({"ok": False, "error": f"{type(e).__name__}: {e}"}), 500
+
+
+@app.route("/api/stock-screen")
+def api_stock_screen():
+    """个股筛选：情绪 gate → 主线题材/行业 → 板内载体（3~5 只 + 关键位）。mode=concept(默认)/industry。"""
+    try:
+        import stock_screen
+        return jsonify(stock_screen.build(
+            force=request.args.get("refresh") == "1",
+            mode=request.args.get("mode") or "concept",
+            day=request.args.get("day") or None,
+        ))
     except Exception as e:
         return jsonify({"ok": False, "error": f"{type(e).__name__}: {e}"}), 500
 
@@ -1004,6 +1027,15 @@ def main():
         print(f"[板块排序] 定时采集+研判已启动（{', '.join(scfg['times'])}；当前{'启用' if scfg.get('enabled') else '关闭'}）")
     except Exception as e:
         print(f"[板块排序] 线程启动失败: {type(e).__name__} {e}")
+
+    # 板块盘中辅助检查线程（12:55 午间新闻 / 14:50 收盘前复核）
+    try:
+        import sector_intraday_check
+        it = threading.Thread(target=sector_intraday_check.scheduler_loop, daemon=True, name="sector-intraday")
+        it.start()
+        print("[板块盘中] 午间新闻检查 / 尾盘复核线程已启动（12:55 / 14:50）")
+    except Exception as e:
+        print(f"[板块盘中] 线程启动失败: {type(e).__name__} {e}")
 
     # AI 建议不单独起线程：每轮个股数据落盘后（5 分钟）由 watchlist_view 触发。
 
