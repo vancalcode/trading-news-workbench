@@ -21,10 +21,11 @@
   watchlist_view.py  → 只产客观量价 + 数据门槛，无 stance/关键位/建议
   llm_alert_view.py  → 融合层：客观量价(实时) + 研判结论(大模型落盘) → 告警
 
-链路 B · WorkBuddy 自动化（定时 + MCP + 模型推理）
-  10:30 / 11:30 / 14:00 / 15:00(收盘定稿) / 17:00(盘后复盘) 五个自动化
-  MCP 取数(get_price_bars 等) → 模型推理 → save_deep_analysis 落盘 deep_analysis.json
-  → push_wecom 下发企业微信（不再发邮件）
+链路 B · WorkBuddy 项目级自动化（定时 + MCP + 模型推理，共 7 条，全部绑定本项目）
+  个股：10:30 / 11:30 / 14:00 / 15:00(收盘定稿) / 17:00(盘后复盘，按 盘后研判_SOP.md)
+        MCP 取数(get_price_bars 等) → 模型推理 → save_deep_analysis 落盘 deep_analysis.json
+        → push_wecom 下发企业微信（不再发邮件）
+  板块：11:00 / 14:30 读本地对齐快照 → sector_order.py prepare/commit 校验落盘 sector_llm.json
 ```
 
 关键文件：
