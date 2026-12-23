@@ -425,6 +425,7 @@ def _concept_metrics(boards, members_map, raw, day):
             "ret3": ret3, "ret5": ret5, "ret20": ret20, "pct1": pct1,
             "pos_pct": pos, "coef": coef, "lifecycle": stage, "theme_age": age,
             "board_pct": b["pct_change"], "up": b["up"], "down": b["down"],
+            "board_turnover_yi": b["board_turnover_yi"],
             "leader_name": b["leader_name"], "leader_pct": b["leader_pct"],
             "member_count": len(mem),
         }
@@ -464,6 +465,10 @@ def _concept_metrics(boards, members_map, raw, day):
         v["five_day_flow_yi"] = round(v["fm"]["main5_yi"], 2)
         v["flow_pos_days"] = v["fm"]["pos_days"]
         v["flow_streak"] = v["fm"]["streak"]
+        v["pct_change"] = v["board_pct"]
+        v["main_net_yi"] = v["today_main_yi"]
+        v["flow_ratio"] = (round(v["today_main_yi"] / v["board_turnover_yi"] * 100, 1)
+                           if v["board_turnover_yi"] else None)
         v["score_v2"] = v["score"]
         fails = []
         if v["today_main_yi"] <= 0:
@@ -644,7 +649,9 @@ def build(force=False, mode="concept", day=None, sync=False):
             if approx:
                 warnings.append(f"{len(approx)} 个概念成分用最新全量快照近似")
         ups = _concept_metrics(boards, members_map, raw, cutoff)
-        theme_board = [{k: b.get(k) for k in ("name", "score", "board_pct", "today_main_yi", "trend",
+        theme_board = [{k: b.get(k) for k in ("name", "score", "board_pct", "pct_change",
+                                              "today_main_yi", "main_net_yi", "flow_ratio",
+                                              "up", "down", "leader_name", "leader_pct", "trend",
                                               "pos_pct", "lifecycle", "crowding", "breadth_ma20",
                                               "five_day_flow_yi", "member_count", "passed", "fails")}
                        for b in ups]
