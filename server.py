@@ -15,7 +15,7 @@
   - /api/quotes        返回 30 秒级报价（前端局部更新价格用）
   - 个股盯盘线程：A股自选股每 5 分钟同步刷新报价与技术面研判（PA + 均线/量价/相对强弱）
   - 个股预警：每轮研判后评估失效/关键位/触发/目标/异动/量价/均线/相对强弱，触发发邮件
-  - 板块 AI 排序线程：交易日固定时点（sector_schedule.json 可配置）采集统一快照+研判
+  - 板块排序采集线程：交易日固定时点（sector_schedule.json，默认 11:00/14:30）只采集统一快照；排序与催化研判由 WorkBuddy 自动化完成
   - 盘前简报线程：交易日 08:30 推送（校验简报数据日为上一交易日）
   - /api/sector/schedule  板块排序调度配置读写
   - /api/sector/snapshot/collect  手动采集一轮统一快照
@@ -190,12 +190,12 @@ def background_news_scheduler():
 
 
 def background_sector_scheduler():
-    """后台线程：交易日固定时点采集统一输入快照 + AI 研判。
+    """后台线程：交易日固定时点只采集统一输入快照，不调用 DeepSeek。
 
-    - 时点从 sector_schedule.json 热读取（仅连续竞价时段）
+    - 时点从 sector_schedule.json 热读取（默认 11:00 / 14:30，仅连续竞价时段）
+    - 排序与催化研判交由 WorkBuddy 自动化，读对齐快照+board_metrics 后落 sector_llm.json
     - 容差/补跑：到点后 catch_up_min 分钟内仍可补跑；只补最近一个到期时点
-    - 去重持久化到 sector_schedule_state.json，进程重启不会重复调用 DeepSeek
-    - 上一轮仍在执行（busy）时不标记已触发，下个检查周期重试
+    - 去重持久化到 sector_schedule_state.json，进程重启不会重复采集
     """
     try:
         import sector_schedule
@@ -224,40 +224,37 @@ def background_sector_scheduler():
                                  trigger="scheduler", scheduled_for=f"{today} {old}",
                                  input={"slot": old}, detail=detail)
             if slot:
-                print(f"[板块排序] 到点 {slot}（容差内），开始采集+研判")
+                print(f"[板块采集] 到点 {slot}（容差内），开始采集统一输入快照")
                 runlog.log_event("sector", "scheduler", event="fire", trigger="scheduler",
                                  scheduled_for=f"{today} {slot}", input={"slot": slot},
-                                 detail="到点触发采集+研判")
+                                 detail="到点触发统一快照采集（排序交 WorkBuddy）")
                 try:
-                    import llm_sector
-                    out = llm_sector.refresh(force=True, collect_first=True, trigger="scheduler")
-                    if out.get("busy"):
-                        print(f"[板块排序] {slot} 上一轮仍在执行，稍后重试")
+                    import sector_snapshot
+                    col = sector_snapshot.collect(cfg=cfg, verbose=False, trigger="scheduler")
+                    if col.get("busy"):
+                        print(f"[板块采集] {slot} 上一轮仍在执行，稍后重试")
                         runlog.log_event("sector", "slot_result", event="skip", status="busy",
                                          trigger="scheduler", scheduled_for=f"{today} {slot}",
                                          input={"slot": slot}, detail="上一轮仍在执行，稍后重试")
                     else:
-                        status = "跳过" if out.get("skipped") else ("降级" if out.get("fallback") else "完成")
-                        detail = str(out.get("error") or out.get("snapshot_id") or "")[:160]
+                        status = "完成" if col.get("aligned") else "降级"
+                        detail = str(col.get("error") or col.get("snapshot_id") or "")[:160]
                         sector_schedule.mark_fired(today, slot, status=status, detail=detail)
-                        print(f"[板块排序] {slot} {status}: {detail[:120]}")
-                        log_status = {"完成": "ok", "跳过": "skipped", "降级": "degraded"}.get(status, "ok")
-                        runlog.log_event("sector", "slot_result", event="run", status=log_status,
+                        print(f"[板块采集] {slot} {status}: {detail[:120]}")
+                        runlog.log_event("sector", "slot_result", event="run",
+                                         status="ok" if col.get("aligned") else "degraded",
                                          trigger="scheduler", scheduled_for=f"{today} {slot}",
                                          input={"slot": slot},
-                                         output={"ok": out.get("ok"), "fallback": out.get("fallback"),
-                                                 "skipped": out.get("skipped"),
-                                                 "snapshot_id": out.get("snapshot_id"),
-                                                 "data_date": out.get("data_date"),
-                                                 "main_line": out.get("main_line"),
-                                                 "rankings": len(out.get("rankings") or []),
-                                                 "top5_stocks": [s.get("name") for s in (out.get("top5_stocks") or [])],
-                                                 "error": out.get("error")},
+                                         output={"ok": bool(col.get("ok")),
+                                                 "aligned": bool(col.get("aligned")),
+                                                 "snapshot_id": col.get("snapshot_id"),
+                                                 "degraded": col.get("degraded"),
+                                                 "error": col.get("error")},
                                          detail=detail)
                 except Exception as e:
                     sector_schedule.mark_fired(today, slot, status="error",
                                                detail=f"{type(e).__name__}: {e}"[:160])
-                    print(f"[板块排序] 研判失败: {type(e).__name__} {e}")
+                    print(f"[板块采集] 采集失败: {type(e).__name__} {e}")
                     runlog.log_exception("sector", "slot_run", e, trigger="scheduler",
                                          input={"slot": slot, "scheduled_for": f"{today} {slot}"})
         except Exception as e:
@@ -397,11 +394,13 @@ def api_fundflow():
 
 @app.route("/api/sector/llm/refresh", methods=["POST"])
 def api_sector_llm_refresh():
-    """手动触发：立即采一轮统一快照（对齐）再研判，落库 data-infra。"""
+    """手动触发：只采一轮对齐快照；排序与催化研判由 WorkBuddy 自动化 11:00/14:30 完成。"""
     try:
-        import llm_sector
-        out = llm_sector.refresh(force=True, collect_first=True, trigger="api")
-        return jsonify(out)
+        import sector_snapshot
+        col = sector_snapshot.collect(trigger="api")
+        return jsonify({"ok": bool(col.get("ok")), "aligned": bool(col.get("aligned")),
+                        "snapshot_id": col.get("snapshot_id"),
+                        "note": "排序与催化研判由 WorkBuddy 自动化产出（11:00/14:30），本次仅采集快照"})
     except Exception as e:
         return jsonify({"ok": False, "error": f"{type(e).__name__}: {e}"}), 500
 
